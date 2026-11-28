@@ -1,0 +1,458 @@
+// UI 문자열 · 숫자/시간 포맷 · 언어 토글
+export const UI = {
+  ko: {
+    'app.title': '이세계 마을',
+    'app.sub': '여관 하나에서 시작하는 마을',
+    'tab.village': '마을',
+    'tab.adventure': '모험',
+    'tab.fellows': '동료',
+    'tab.summon': '소환',
+    'top.settings': '설정',
+    'top.income': '초당 수익',
+
+    'village.title': '마을',
+    'village.offline': '방치 보상',
+    'village.offlineFor': '{time} 동안 쌓였어요',
+    'village.offlineCap': '12시간 상한',
+    'village.claim': '받기',
+    'village.locked': '{stage} 클리어 시 개업',
+    'village.staff': '직원 {n}',
+    'village.empty': '빈자리',
+    'village.quests': '오늘의 의뢰 {a}/{b}',
+    'village.achievements': '영지 업적 {a}/{b}',
+    'village.incomeNote': '업적 보너스 +{n}%',
+    'village.tapHint': '건물을 눌러 성장시키세요',
+
+    'bld.info': '시설',
+    'bld.income': '초당 수익',
+    'bld.staff': '직원',
+    'bld.hire': '고용',
+    'bld.staffMax': '상한',
+    'bld.fellow': '동료 배치',
+    'bld.fellowEmpty': '아무도 배치되지 않음',
+    'bld.remove': '배치 해제',
+    'bld.match': '속성 일치',
+    'bld.mismatch': '속성 불일치 30%',
+    'bld.upgrade': '업그레이드',
+    'bld.maxlv': '최대 레벨',
+    'bld.next': '다음',
+    'bld.bonus': '배치 보너스',
+    'bld.staffBonus': '직원 보너스',
+
+    'adv.chapter': '제{n}장',
+    'adv.stage': '스테이지',
+    'adv.dungeon': '던전',
+    'adv.boss': '주간 보스',
+    'adv.myPower': '내 전투력',
+    'adv.reqPower': '요구 전투력',
+    'adv.challenge': '도전',
+    'adv.replay': '다시',
+    'adv.cleared': '클리어',
+    'adv.locked': '잠김',
+    'adv.firstClear': '첫 클리어',
+    'adv.replayReward': '반복 보상',
+    'adv.boss8': '보스',
+    'adv.battleSkip': '스킵',
+    'adv.victory': '승리',
+    'adv.defeat': '패배',
+    'adv.defeatBody': '전투력이 조금 부족합니다. 동료를 키우거나 건물을 올려보세요.',
+    'adv.reward': '보상 획득',
+    'adv.close': '닫기',
+    'adv.again': '한 번 더',
+    'adv.stageClear': '스테이지 클리어',
+    'adv.newBuilding': '새 건물 개업',
+    'adv.newFellow': '새 동료',
+    'adv.dungeonLeft': '오늘 {n}/{max}',
+    'adv.use': '이용',
+    'adv.start': '파견',
+    'adv.claim': '회수',
+    'adv.running': '파견 중',
+    'adv.remain': '남은 시간 {time}',
+    'adv.floor': '현재 {n}층',
+    'adv.trialNext': '다음 층 요구 전투력 {n}',
+    'adv.trialBest': '최고 기록 {n}층',
+    'adv.bossWeek': '이번 주',
+    'adv.bossName': '주간 보스',
+    'adv.damage': '누적 피해 {a} / {b}',
+    'adv.attempts': '도전 {n}/3',
+    'adv.attack': '공격',
+    'adv.noRank': '랭킹 없음 · 내 기록만',
+    'adv.bossLimit': '이번 주 도전을 모두 썼습니다',
+    'adv.tierReward': '누적 보상',
+    'adv.quests': '오늘의 의뢰',
+    'adv.achievements': '영지 업적',
+    'adv.claimAll': '전부 완료 보상',
+    'adv.progress': '{a}/{b}',
+    'adv.done': '완료',
+    'adv.achieved': '달성',
+    'adv.lockedHint': '이전 스테이지를 먼저 클리어하세요',
+
+    'fel.count': '{a}/15',
+    'fel.sortGrade': '등급',
+    'fel.sortLevel': '레벨',
+    'fel.sortPower': '전투력',
+    'fel.notOwned': '미보유',
+    'fel.level': 'Lv {n}',
+    'fel.power': '전투력',
+    'fel.placement': '배치 보너스',
+    'fel.assignedTo': '{b}에 배치 중',
+    'fel.notAssigned': '배치되지 않음',
+    'fel.lines': '대사',
+    'fel.levelUp': '레벨업',
+    'fel.lb': '한계돌파',
+    'fel.lbShort': '한계 {n}/4',
+    'fel.reset': '무료 리셋',
+    'fel.assign': '배치',
+    'fel.unassign': '배치 해제',
+    'fel.shards': '조각 {a}/{b}',
+    'fel.howto': '획득 경로',
+    'fel.start': '시작 동료',
+    'fel.stage': '{stage} 첫 클리어',
+    'fel.token': '인연의 증표 10개 교환',
+    'fel.cap': '한계돌파로 레벨 상한을 올리세요',
+    'fel.resetBody': 'Lv1로 되돌리고 투자한 골드를 100% 돌려받습니다. 한계돌파는 유지됩니다.',
+    'fel.skill': '역할',
+    'role.manage': '경영',
+    'role.battle': '전투',
+    'role.balance': '균형',
+    'el.happy': '행복',
+    'el.diligent': '근면',
+    'el.wisdom': '지식',
+    'el.brave': '도전',
+    'el.free': '자유',
+
+    'sum.pity': '천장까지 {n}회',
+    'sum.pityDesc': '80회 내 SSR 확정 · 카운터는 상시 표시',
+    'sum.once': '1회 소환',
+    'sum.ten': '10연 소환',
+    'sum.free': '무료 소환',
+    'sum.freeUsed': '오늘 무료 소환 완료',
+    'sum.ticket': '소환권 {n}',
+    'sum.crystal': '수정 {n}',
+    'sum.exchange': '인연의 증표 교환',
+    'sum.dex': '도감 {a}/15',
+    'sum.new': '새 동료',
+    'sum.dup': '조각 +{n}',
+    'sum.again': '다시 소환',
+    'sum.exchangeBody': '증표 10개로 원하는 동료 1명을 확정합니다. 이미 보유 중이면 조각 40개.',
+    'sum.exchangeBtn': '교환',
+    'sum.owned': '보유 중 · 조각 +40',
+    'sum.rate': 'SSR 2% · SR 18% · R 80%',
+    'sum.freeNote': '하루 1회 무료',
+
+    'set.title': '설정',
+    'set.lang': '언어',
+    'set.save': '저장',
+    'set.export': '내보내기',
+    'set.import': '불러오기',
+    'set.reset': '처음부터',
+    'set.saveNote': '저장은 이 브라우저에만 있습니다. 내보내기로 파일을 남겨두세요.',
+    'set.resetBody': '정말 처음부터 시작할까요? 지금 저장은 삭제됩니다.',
+    'set.about': 'v1 · 무과금 · 상점 없음 · 광고 없음',
+    'set.saved': '저장했습니다',
+    'set.imported': '불러왔습니다',
+    'set.importFail': '불러올 수 없는 파일입니다',
+
+    'common.ok': '확인',
+    'common.cancel': '취소',
+    'common.close': '닫기',
+    'common.max': '최대',
+    'common.need': '{x} 부족',
+    'common.reward': '보상',
+    'common.total': '합계',
+    'common.hour': '시간',
+    'common.min': '분',
+    'common.sec': '초',
+    'common.day': '일',
+    'common.perSec': '/초',
+    'common.ea': '개',
+    'common.lv': 'Lv {n}',
+    'toast.gold': '골드가 부족해요',
+    'toast.crystal': '수정이 부족해요',
+    'toast.ticket': '소환권이 부족해요',
+    'toast.token': '인연의 증표가 부족해요',
+    'toast.shards': '조각이 부족해요',
+    'toast.max': '이미 최대예요',
+    'toast.cap': '한계돌파로 상한을 올려주세요',
+    'toast.locked': '아직 잠겨 있어요',
+    'toast.claimed': '이미 받았어요',
+    'toast.notDone': '아직 완료되지 않았어요',
+    'toast.needLevel': '레벨을 상한까지 올려주세요',
+    'toast.running': '이미 파견 중이에요',
+    'toast.wait': '아직 돌아오지 않았어요',
+    'toast.limit': '오늘 횟수를 다 썼어요',
+    'toast.power': '전투력이 부족해요',
+    'toast.upgraded': '강화 완료',
+    'toast.hired': '직원을 고용했어요',
+    'toast.saved': '저장했습니다',
+    'toast.newAchieve': '업적 달성 · {name}',
+    'toast.newBuilding': '새 건물 개업 · {name}',
+    'toast.newFellow': '새 동료 · {name}',
+    'toast.scene': '이야기가 도착했어요',
+    'toast.freeDone': '무료 소환 완료',
+  },
+
+  ja: {
+    'app.title': '異世界の村',
+    'app.sub': '宿ひとつから始まる村',
+    'tab.village': '村',
+    'tab.adventure': '冒険',
+    'tab.fellows': '仲間',
+    'tab.summon': '召喚',
+    'top.settings': '設定',
+    'top.income': '毎秒収入',
+
+    'village.title': '村',
+    'village.offline': '放置報酬',
+    'village.offlineFor': '{time}の間たまりました',
+    'village.offlineCap': '12時間上限',
+    'village.claim': '受け取る',
+    'village.locked': '{stage}クリアで開業',
+    'village.staff': '従業員{n}',
+    'village.empty': '空き',
+    'village.quests': '今日の依頼 {a}/{b}',
+    'village.achievements': '領地実績 {a}/{b}',
+    'village.incomeNote': '実績ボーナス +{n}%',
+    'village.tapHint': '建物を押して育てよう',
+
+    'bld.info': '施設',
+    'bld.income': '毎秒収入',
+    'bld.staff': '従業員',
+    'bld.hire': '雇用',
+    'bld.staffMax': '上限',
+    'bld.fellow': '仲間の配置',
+    'bld.fellowEmpty': '誰も配置されていません',
+    'bld.remove': '配置を外す',
+    'bld.match': '属性一致',
+    'bld.mismatch': '属性不一致 30%',
+    'bld.upgrade': '強化',
+    'bld.maxlv': '最大レベル',
+    'bld.next': '次',
+    'bld.bonus': '配置ボーナス',
+    'bld.staffBonus': '従業員ボーナス',
+
+    'adv.chapter': '第{n}章',
+    'adv.stage': 'ステージ',
+    'adv.dungeon': 'ダンジョン',
+    'adv.boss': '週間ボス',
+    'adv.myPower': '自分の戦力',
+    'adv.reqPower': '必要戦力',
+    'adv.challenge': '挑戦',
+    'adv.replay': '再挑戦',
+    'adv.cleared': 'クリア',
+    'adv.locked': 'ロック',
+    'adv.firstClear': '初クリア',
+    'adv.replayReward': '繰り返し報酬',
+    'adv.boss8': 'ボス',
+    'adv.battleSkip': 'スキップ',
+    'adv.victory': '勝利',
+    'adv.defeat': '敗北',
+    'adv.defeatBody': '戦力が少し足りません。仲間を育てるか建物を強化しましょう。',
+    'adv.reward': '報酬獲得',
+    'adv.close': '閉じる',
+    'adv.again': 'もう一度',
+    'adv.stageClear': 'ステージクリア',
+    'adv.newBuilding': '新しい建物が開業',
+    'adv.newFellow': '新しい仲間',
+    'adv.dungeonLeft': '本日 {n}/{max}',
+    'adv.use': '利用',
+    'adv.start': '派遣',
+    'adv.claim': '回収',
+    'adv.running': '派遣中',
+    'adv.remain': '残り時間 {time}',
+    'adv.floor': '現在 {n}階',
+    'adv.trialNext': '次の階の必要戦力 {n}',
+    'adv.trialBest': '最高記録 {n}階',
+    'adv.bossWeek': '今週',
+    'adv.bossName': '週間ボス',
+    'adv.damage': '累計ダメージ {a} / {b}',
+    'adv.attempts': '挑戦 {n}/3',
+    'adv.attack': '攻撃',
+    'adv.noRank': 'ランキングなし・自分の記録のみ',
+    'adv.bossLimit': '今週の挑戦を使い切りました',
+    'adv.tierReward': '累計報酬',
+    'adv.quests': '今日の依頼',
+    'adv.achievements': '領地実績',
+    'adv.claimAll': '全達成報酬',
+    'adv.progress': '{a}/{b}',
+    'adv.done': '完了',
+    'adv.achieved': '達成',
+    'adv.lockedHint': '前のステージを先にクリアしてください',
+
+    'fel.count': '{a}/15',
+    'fel.sortGrade': 'レア度',
+    'fel.sortLevel': 'レベル',
+    'fel.sortPower': '戦力',
+    'fel.notOwned': '未所持',
+    'fel.level': 'Lv {n}',
+    'fel.power': '戦力',
+    'fel.placement': '配置ボーナス',
+    'fel.assignedTo': '{b}に配置中',
+    'fel.notAssigned': '配置されていません',
+    'fel.lines': 'セリフ',
+    'fel.levelUp': 'レベルアップ',
+    'fel.lb': '限界突破',
+    'fel.lbShort': '限界 {n}/4',
+    'fel.reset': '無料リセット',
+    'fel.assign': '配置',
+    'fel.unassign': '配置を外す',
+    'fel.shards': '欠片 {a}/{b}',
+    'fel.howto': '入手経路',
+    'fel.start': '開始仲間',
+    'fel.stage': '{stage} 初クリア',
+    'fel.token': '縁の証10個と交換',
+    'fel.cap': '限界突破でレベル上限を上げましょう',
+    'fel.resetBody': 'Lv1に戻し、投資したゴールドを100%返還します。限界突破は維持されます。',
+    'fel.skill': '役割',
+    'role.manage': '経営',
+    'role.battle': '戦闘',
+    'role.balance': '均衡',
+    'el.happy': '幸福',
+    'el.diligent': '勤勉',
+    'el.wisdom': '知識',
+    'el.brave': '挑戦',
+    'el.free': '自由',
+
+    'sum.pity': '天井まで {n}回',
+    'sum.pityDesc': '80回以内にSSR確定・カウンター常時表示',
+    'sum.once': '1回召喚',
+    'sum.ten': '10連召喚',
+    'sum.free': '無料召喚',
+    'sum.freeUsed': '本日の無料召喚済み',
+    'sum.ticket': '召喚券 {n}',
+    'sum.crystal': '水晶 {n}',
+    'sum.exchange': '縁の証と交換',
+    'sum.dex': '図鑑 {a}/15',
+    'sum.new': '新しい仲間',
+    'sum.dup': '欠片 +{n}',
+    'sum.again': 'もう一度',
+    'sum.exchangeBody': '証10個で好きな仲間1人を確定。すでに所持していれば欠片40個。',
+    'sum.exchangeBtn': '交換',
+    'sum.owned': '所持済み・欠片+40',
+    'sum.rate': 'SSR 2% · SR 18% · R 80%',
+    'sum.freeNote': '1日1回無料',
+
+    'set.title': '設定',
+    'set.lang': '言語',
+    'set.save': 'セーブ',
+    'set.export': 'エクスポート',
+    'set.import': 'インポート',
+    'set.reset': '最初から',
+    'set.saveNote': 'セーブはこのブラウザにのみ保存されます。エクスポートでファイルを残してください。',
+    'set.resetBody': '本当に最初から始めますか？今のセーブは削除されます。',
+    'set.about': 'v1・無課金・ショップなし・広告なし',
+    'set.saved': 'セーブしました',
+    'set.imported': '読み込みました',
+    'set.importFail': '読み込めないファイルです',
+
+    'common.ok': 'OK',
+    'common.cancel': 'キャンセル',
+    'common.close': '閉じる',
+    'common.max': '最大',
+    'common.need': '{x}不足',
+    'common.reward': '報酬',
+    'common.total': '合計',
+    'common.hour': '時間',
+    'common.min': '分',
+    'common.sec': '秒',
+    'common.day': '日',
+    'common.perSec': '/秒',
+    'common.ea': '個',
+    'common.lv': 'Lv {n}',
+    'toast.gold': 'ゴールドが足りません',
+    'toast.crystal': '水晶が足りません',
+    'toast.ticket': '召喚券が足りません',
+    'toast.token': '縁の証が足りません',
+    'toast.shards': '欠片が足りません',
+    'toast.max': 'すでに最大です',
+    'toast.cap': '限界突破で上限を上げてください',
+    'toast.locked': 'まだロックされています',
+    'toast.claimed': '受け取り済みです',
+    'toast.notDone': 'まだ達成していません',
+    'toast.needLevel': 'レベルを上限まで上げてください',
+    'toast.running': 'すでに派遣中です',
+    'toast.wait': 'まだ戻っていません',
+    'toast.limit': '本日の回数を使い切りました',
+    'toast.power': '戦力が足りません',
+    'toast.upgraded': '強化しました',
+    'toast.hired': '従業員を雇用しました',
+    'toast.saved': 'セーブしました',
+    'toast.newAchieve': '実績達成・{name}',
+    'toast.newBuilding': '新しい建物が開業・{name}',
+    'toast.newFellow': '新しい仲間・{name}',
+    'toast.scene': '物語が届きました',
+    'toast.freeDone': '無料召喚完了',
+  },
+};
+
+let LANG = 'ko';
+
+export function setLang(l) { LANG = l === 'ja' ? 'ja' : 'ko'; }
+export function lang() { return LANG; }
+export function isJa() { return LANG === 'ja'; }
+
+export function t(key, vars) {
+  const dict = UI[LANG] || UI.ko;
+  let s = dict[key];
+  if (s == null) s = UI.ko[key];
+  if (s == null) return key;
+  if (vars) {
+    for (const k of Object.keys(vars)) s = s.split('{' + k + '}').join(String(vars[k]));
+  }
+  return s;
+}
+
+/** { ko, ja } 콘텐츠 문자열 */
+export function L(obj) {
+  if (obj == null) return '';
+  if (typeof obj === 'string') return obj;
+  return obj[LANG] != null ? obj[LANG] : (obj.ko || '');
+}
+
+const UNITS = {
+  ko: [[1e16, '경'], [1e12, '조'], [1e8, '억'], [1e4, '만']],
+  ja: [[1e16, '京'], [1e12, '兆'], [1e8, '億'], [1e4, '万']],
+};
+
+function trim(n, d) {
+  let s = n.toFixed(d);
+  s = s.replace(/\.0+$/, '').replace(/(\.\d*?)0+$/, '$1');
+  return s;
+}
+
+/** 12,340 → 1.23만 / 12.3K 같은 압축 표기 */
+export function fmt(n) {
+  if (n == null || isNaN(n)) return '0';
+  const neg = n < 0 ? '-' : '';
+  n = Math.abs(n);
+  const units = UNITS[LANG] || UNITS.ko;
+  for (const [v, u] of units) {
+    if (n >= v) {
+      const x = n / v;
+      return neg + trim(x, x >= 100 ? 0 : x >= 10 ? 1 : 2) + u;
+    }
+  }
+  if (n >= 1000) return neg + Math.round(n).toLocaleString(LANG === 'ja' ? 'ja-JP' : 'ko-KR');
+  if (n >= 100) return neg + Math.round(n);
+  if (n >= 10) return neg + trim(n, 1);
+  return neg + trim(n, n >= 1 ? 1 : 2);
+}
+
+/** 정확한 정수 표기 (가격) */
+export function fmtInt(n) {
+  return Math.round(n || 0).toLocaleString(LANG === 'ja' ? 'ja-JP' : 'ko-KR');
+}
+
+/** 초 → 9시간 32분 */
+export function fmtTime(sec) {
+  sec = Math.max(0, Math.floor(sec));
+  const d = Math.floor(sec / 86400);
+  const h = Math.floor((sec % 86400) / 3600);
+  const m = Math.floor((sec % 3600) / 60);
+  const s = sec % 60;
+  const H = t('common.hour'), M = t('common.min'), S = t('common.sec'), D = t('common.day');
+  if (d > 0) return `${d}${D} ${h}${H}`;
+  if (h > 0) return `${h}${H} ${m}${M}`;
+  if (m > 0) return `${m}${M}`;
+  return `${s}${S}`;
+}

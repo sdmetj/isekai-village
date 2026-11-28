@@ -1,0 +1,20 @@
+{
+  "name": "이세계 마을",
+  "short_name": "이세계 마을",
+  "description": "여관 하나에서 시작하는 세로형 수집·경영 방치 RPG. 돈은 쓰지 않고, 시간만 씁니다.",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "id": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FDF7EE",
+  "theme_color": "#FDF7EE",
+  "categories": ["games", "simulation"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
