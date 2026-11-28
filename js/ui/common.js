@@ -39,20 +39,24 @@ export function act(name, fn) { ACT[name] = fn; }
 
 export function bindActions() {
   document.addEventListener('click', (e) => {
+    const target = e.target.closest('[data-act]');
+    if (target) {
+      if (target.hasAttribute('disabled') || target.classList.contains('is-disabled')) return;
+      const fn = ACT[target.dataset.act];
+      if (!fn) return;
+      e.preventDefault();
+      fn(target.dataset, target, e);
+      return;
+    }
     const closeEl = e.target.closest('[data-close]');
     if (closeEl) {
+      // 배경(백드롭)은 자기 자신을 눌렀을 때만 닫는다 (내부 클릭으로 닫히지 않게)
+      const isBackdrop = closeEl.classList.contains('modal-back') || closeEl.classList.contains('sheet-back');
+      if (isBackdrop && e.target !== closeEl) return;
       const kind = closeEl.dataset.close;
       if (kind === 'modal') closeModal();
       else if (kind === 'sheet') closeSheet();
-      return;
     }
-    const target = e.target.closest('[data-act]');
-    if (!target) return;
-    if (target.hasAttribute('disabled') || target.classList.contains('is-disabled')) return;
-    const fn = ACT[target.dataset.act];
-    if (!fn) return;
-    e.preventDefault();
-    fn(target.dataset, target, e);
   });
 }
 

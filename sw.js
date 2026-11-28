@@ -1,5 +1,5 @@
 /* 이세계 마을 — 서비스 워커 (오프라인 플레이) */
-const CACHE = 'isekai-village-v1';
+const CACHE = 'isekai-village-v2';
 const ASSETS = [
   './',
   './index.html',
