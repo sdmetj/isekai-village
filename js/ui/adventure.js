@@ -131,7 +131,7 @@ function renderDungeons() {
             <div class="dun-foot">
               ${run
                 ? (run.remain > 0
-                  ? `<span class="dun-left">${t('adv.remain', { time: fmtTime(run.remain / 1000) })}</span><button class="btn btn-ghost sm is-disabled">${t('adv.running')}</button>`
+                  ? `<span class="dun-left" data-remain="${run.end}">${t('adv.remain', { time: fmtTime(run.remain / 1000) })}</span><button class="btn btn-ghost sm is-disabled">${t('adv.running')}</button>`
                   : `<span class="dun-left">${t('adv.running')}</span><button class="btn btn-primary sm" data-act="claimGolem">${t('adv.claim')}</button>`)
                 : `<span class="dun-left">${t('adv.dungeonLeft', { n: 3 - info.left, max: 3 })}</span><button class="btn btn-primary sm ${info.left ? '' : 'is-disabled'}" data-act="startGolem">${t('adv.start')}</button>`}
             </div>
@@ -253,6 +253,6 @@ act('trial', () => {
 act('attackBoss', () => {
   const r = A.attackBoss();
   if (!r.ok) { toast(t('adv.bossLimit'), { kind: 'warn' }); return; }
-  toast(`${icon('sword')} ${fmtInt(r.dmg)}`, { icon: 'power' });
+  toast(`+${fmtInt(r.dmg)}`, { icon: 'power' });
   refreshUI();
 });

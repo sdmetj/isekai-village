@@ -451,7 +451,9 @@ small { font-size: 11px; }
 .fart-img.ok { opacity: 1; }
 .fart-badge { position: absolute; right: 6px; bottom: 6px; font-size: 9px; font-weight: 900; letter-spacing: .04em; color: #fff; background: var(--gc); padding: 1px 5px; border-radius: 5px; box-shadow: 0 1px 4px rgba(0,0,0,.18); }
 .fart.big .fart-ini { font-size: 56px; }
-.fart.big .fart-badge { font-size: 11px; padding: 2px 7px; right: 10px; bottom: 10px; }
+.fart.big .fart-badge { display: none; }
+.fcard.unowned .fart-img { filter: saturate(.35) brightness(.96); }
+.fcard.unowned .fart-ini { opacity: .8; }
 
 /* 동료 상세 */
 .modal.modal-fellow { padding: 0; overflow: hidden; }
@@ -628,9 +630,12 @@ small { font-size: 11px; }
 .b-stage { font-size: 13px; font-weight: 800; letter-spacing: .02em; }
 .b-skip { color: #F5EEFF; border-color: rgba(255,255,255,.25); background: rgba(255,255,255,.12); }
 .b-field { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 28px; position: relative; }
-.b-side { display: flex; justify-content: center; gap: 10px; align-items: flex-end; }
+.b-side { display: flex; justify-content: center; gap: 10px; align-items: flex-end; position: relative; padding: 10px 0 14px; }
+.b-side::after { content: ''; position: absolute; left: 8%; right: 8%; bottom: 4px; height: 10px; border-radius: 50%; background: radial-gradient(ellipse at center, rgba(255,255,255,.14), rgba(255,255,255,0) 70%); }
 .b-unit { position: relative; width: 88px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.b-unit.enemy .bu-spr .spr { width: 76px; height: 76px; filter: drop-shadow(0 6px 10px rgba(0,0,0,.35)); }
+.b-unit.enemy .bu-spr { position: relative; display: grid; place-items: center; }
+.b-unit.enemy .bu-spr::before { content: ''; position: absolute; width: 96px; height: 96px; border-radius: 50%; background: radial-gradient(circle, rgba(195,184,255,.30), rgba(195,184,255,0) 68%); }
+.b-unit.enemy .bu-spr .spr { width: 76px; height: 76px; position: relative; filter: drop-shadow(0 6px 10px rgba(0,0,0,.35)); }
 .b-unit.enemy .bu-spr .boss { width: 96px; height: 96px; }
 .bu-hp { width: 74px; height: 6px; border-radius: 999px; background: rgba(255,255,255,.18); overflow: hidden; }
 .bu-hp i { display: block; height: 100%; background: linear-gradient(90deg, #FFD08A, #F0879F); transition: width .18s ease; }

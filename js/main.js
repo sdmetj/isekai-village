@@ -271,6 +271,20 @@ function tick() {
   if (refreshTimers(G.s)) renderAll();
   G.s.gold += A.income() * dt;
   updateTopbar();
+
+  // 파견 카운트다운
+  const rem = document.querySelectorAll('[data-remain]');
+  if (rem.length) {
+    rem.forEach((node) => {
+      const left = Math.max(0, (Number(node.dataset.remain) - now) / 1000);
+      node.textContent = t('adv.remain', { time: fmtTime(left) });
+      if (left <= 0 && node.dataset.done !== '1') {
+        node.dataset.done = '1';
+        renderAll();
+      }
+    });
+  }
+
   if (now - G.lastSave > 5000) saveNow();
 }
 
