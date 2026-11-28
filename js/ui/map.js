@@ -4,7 +4,7 @@ import { FELLOW_BY_ID } from '../data/fellows.js';
 import * as B from '../core/balance.js';
 import * as A from '../core/actions.js';
 import { G } from '../core/state.js';
-import { t, L, fmt, icon, act, esc, UIState, openModal, closeModal, toast, bar, refreshUI, openSheet, closeSheet, confirmBox } from './common.js';
+import { t, L, fmt, fmtInt, fmtTime, icon, act, esc, UIState, openModal, closeModal, toast, bar, refreshUI, openSheet, closeSheet, confirmBox } from './common.js';
 import { asset, buildingImg, chibiImg, rankEmblem } from './sprites.js';
 import { sfx } from '../audio.js';
 
