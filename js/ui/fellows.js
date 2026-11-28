@@ -1,14 +1,14 @@
-// [동료] — 15인 도감 · 상세 · 육성 · 배치
-import { FELLOWS, FELLOW_BY_ID, GRADE_META, GRADE_ORDER } from '../data/fellows.js';
-import { BUILDINGS, BUILDING_BY_ID, ELEMENT_META } from '../data/buildings.js';
+// [동료] — 15인 도감 · 상세 · 육성 · 배치 · 편성
+import { FELLOWS, FELLOW_BY_ID, GRADE_META } from '../data/fellows.js';
+import { BUILDING_BY_ID, ELEMENT_META } from '../data/buildings.js';
 import * as B from '../core/balance.js';
 import * as A from '../core/actions.js';
 import { G } from '../core/state.js';
 import {
-  t, L, fmt, fmtInt, icon, openModal, closeModal, toast, act,
-  UIState, esc, bar, fellowArtHTML, wireArt, refreshUI, lang,
+  t, L, fmt, fmtInt, icon, act, esc, UIState, openModal, closeModal, toast, bar, refreshUI, portrait, gradeTag, confirmBox,
 } from './common.js';
-import { STAGE_BY_N } from '../data/stages.js';
+import { chibiImg } from './sprites.js';
+import { sfx } from '../audio.js';
 
 const s = () => G.s;
 
@@ -19,7 +19,8 @@ function sortList(list) {
     if (ownedRank(a) !== ownedRank(b)) return ownedRank(b) - ownedRank(a);
     if (mode === 'level') return (b.f ? b.f.lv : 0) - (a.f ? a.f.lv : 0);
     if (mode === 'power') return (b.power || 0) - (a.power || 0);
-    if (GRADE_ORDER[a.def.grade] !== GRADE_ORDER[b.def.grade]) return GRADE_ORDER[b.def.grade] - GRADE_ORDER[a.def.grade];
+    const go = { R: 1, SR: 2, SSR: 3 };
+    if (go[a.def.grade] !== go[b.def.grade]) return go[b.def.grade] - go[a.def.grade];
     return (b.f ? b.f.lv : 0) - (a.f ? a.f.lv : 0);
   });
 }
@@ -34,41 +35,45 @@ export function renderFellows(root) {
   const mode = UIState.felSort || 'grade';
 
   root.innerHTML = `
-  <section class="view view-fellows">
+  <section class="view view-fel">
     <div class="fel-head">
-      <div>
-        <div class="pc-label">${t('adv.myPower')}</div>
-        <div class="pc-value">${icon('power')}<b>${fmtInt(A.power())}</b></div>
+      <div class="fel-count-box">
+        <span class="fc-label">${esc(t('fel.count', { a: owned }))}</span>
+        <span class="fc-bar">${bar(owned / 15, 'thin')}</span>
       </div>
-      <div class="fel-count">${t('fel.count', { a: owned })}</div>
+      <div class="fel-power">${icon('power')}<b>${fmtInt(A.power())}</b></div>
     </div>
     <div class="segbar slim">
-      <button class="seg ${mode === 'grade' ? 'on' : ''}" data-act="felSort" data-mode="grade">${t('fel.sortGrade')}</button>
-      <button class="seg ${mode === 'level' ? 'on' : ''}" data-act="felSort" data-mode="level">${t('fel.sortLevel')}</button>
-      <button class="seg ${mode === 'power' ? 'on' : ''}" data-act="felSort" data-mode="power">${t('fel.sortPower')}</button>
+      <button class="seg ${mode === 'grade' ? 'on' : ''}" data-act="felSort" data-mode="grade">${esc(t('fel.sortGrade'))}</button>
+      <button class="seg ${mode === 'level' ? 'on' : ''}" data-act="felSort" data-mode="level">${esc(t('fel.sortLevel'))}</button>
+      <button class="seg ${mode === 'power' ? 'on' : ''}" data-act="felSort" data-mode="power">${esc(t('fel.sortPower'))}</button>
     </div>
     <div class="fel-grid">
       ${list.map(({ def, f, power }) => {
         const g = GRADE_META[def.grade];
-        const ownedNow = !!f;
-        return `<button class="fcard ${ownedNow ? '' : 'unowned'}" data-act="fellow" data-id="${def.id}" style="--gc:${g.color};--gs:${g.soft}">
-          <div class="fcard-art">${fellowArtHTML(def)}</div>
+        const on = !!f;
+        const inParty = A.isInParty(def.id);
+        return `<button class="fcard ${on ? '' : 'unowned'}" data-act="fellow" data-id="${def.id}" style="--gc:${g.color};--gs:${g.soft}">
+          <div class="fcard-art">
+            ${on ? `<img src="assets/chars/${def.id}.webp" alt="${esc(L(def.name))}" loading="lazy" draggable="false" />`
+              : `<div class="fcard-sil">${icon('lock')}</div>`}
+            <span class="fcard-grade">${def.grade}</span>
+            ${inParty && on ? `<span class="fcard-party">${icon('sword')}</span>` : ''}
+          </div>
           <div class="fcard-body">
             <div class="fcard-name">${esc(L(def.name))}</div>
-            ${ownedNow
-              ? `<div class="fcard-lv">${t('fel.level', { n: f.lv })}${f.lb ? ` · ${t('fel.lbShort', { n: f.lb })}` : ''}</div>
-                 <div class="fcard-power">${icon('power')}${fmt(power)}</div>`
-              : `<div class="fcard-lock">${icon('lock')} ${t('fel.notOwned')}</div>`}
+            ${on
+              ? `<div class="fcard-meta"><span>Lv ${f.lv}</span><span>${icon('power')}${fmt(power)}</span></div>`
+              : `<div class="fcard-meta dim">${esc(t('fel.notOwned'))}</div>`}
           </div>
           <span class="el-dot" style="--ec:${ELEMENT_META[def.el].color}"></span>
         </button>`;
       }).join('')}
     </div>
   </section>`;
-  wireArt(root);
 }
 
-/* ---------- 상세 ---------- */
+/* ---------------- 상세 ---------------- */
 export function openFellow(id) {
   const def = FELLOW_BY_ID[id];
   const st = s();
@@ -83,74 +88,90 @@ export function openFellow(id) {
   const assignedB = assignedBuilding ? BUILDING_BY_ID[assignedBuilding] : null;
   const bonusPct = ownedNow && assignedB ? B.placementBonusPct(f, def, assignedB.el) : 0;
   const lvCost = ownedNow ? B.levelUpCost(def, f.lv) : 0;
+  const lv10 = ownedNow ? [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].reduce((sum, k) => sum + (f.lv + k < cap ? B.levelUpCost(def, f.lv + k) : 0), 0) : 0;
   const lbShards = ownedNow && f.lb < 4 ? B.LB_SHARDS[f.lb] : 0;
   const lbCrystal = ownedNow && f.lb < 4 ? B.LB_CRYSTAL[f.lb] : 0;
   const canLv = ownedNow && f.lv < cap;
-  const lineList = (def.lines && (def.lines[lang()] || def.lines.ko)) || [];
+  const inParty = ownedNow && A.isInParty(id);
+  const lines = (def.lines && (def.lines[G.s.lang === 'ja' ? 'ja' : 'ko'] || def.lines.ko)) || [];
+  const lordName = st.lordName || L({ ko: '영주', ja: '領主' });
 
   const howto = def.unlock.type === 'start'
     ? t('fel.start')
     : `${t('fel.stage', { stage: `${Math.floor((def.unlock.stage - 1) / 10) + 1}-${((def.unlock.stage - 1) % 10) + 1}` })} · ${t('fel.token')}`;
 
   const body = `
-    <div class="fdetail">
-      <div class="fd-hero ${ownedNow ? '' : 'lock'}">
-        ${fellowArtHTML(def, { cls: 'big' })}
+    <div class="fdetail" style="--gc:${g.color};--gs:${g.soft}">
+      <div class="fd-hero">
+        <img class="fd-img" src="assets/chars/${def.id}.webp" alt="${esc(L(def.name))}" draggable="false" />
+        <div class="fd-fade"></div>
         <div class="fd-hero-tags">
-          <span class="grade-tag" style="--gc:${g.color}">${def.grade}</span>
+          ${gradeTag(def.grade)}
           <span class="el-tag" style="--ec:${em.color};--es:${em.soft}">${esc(L(em.name))}</span>
           <span class="role-tag">${esc(t('role.' + def.role))}</span>
         </div>
+        <div class="fd-namebox">
+          <div class="fd-name">${esc(L(def.name))}</div>
+          <div class="fd-title">${esc(L(def.title))}</div>
+        </div>
       </div>
-      <div class="fd-name">${esc(L(def.name))}</div>
-      <div class="fd-title">${esc(L(def.title))}</div>
 
       ${ownedNow ? `
       <div class="fd-stats">
-        <div class="fd-stat"><span>${t('fel.power')}</span><b>${icon('power')}${fmtInt(power)}</b></div>
-        <div class="fd-stat"><span>${t('fel.placement')}</span><b>${assignedB ? `+${Math.round(bonusPct * 100)}%` : '—'}</b></div>
-        <div class="fd-stat"><span>${t('fel.skill')}</span><b>${t('role.' + def.role)}</b></div>
+        <div class="fd-stat"><span>${esc(t('fel.power'))}</span><b>${icon('power')}${fmtInt(power)}</b></div>
+        <div class="fd-stat"><span>${esc(t('fel.placement'))}</span><b>${assignedB ? `+${Math.round(bonusPct * 100)}%` : '—'}</b></div>
+        <div class="fd-stat"><span>${esc(t('fel.skill'))}</span><b>${esc(t('role.' + def.role))}</b></div>
       </div>
 
       <div class="fd-lbrow">
         <div class="fd-lb">${[0, 1, 2, 3].map((i) => `<span class="lbstar ${i < f.lb ? 'on' : ''}">★</span>`).join('')}
-          <span class="fd-lbnum">${t('fel.lbShort', { n: f.lb })}</span>
+          <span class="fd-lbnum">${esc(t('fel.lbShort', { n: f.lb }))}</span>
         </div>
-        <div class="fd-assign-txt">${assignedB ? t('fel.assignedTo', { b: esc(L(assignedB.name)) }) : t('fel.notAssigned')}</div>
+        <div class="fd-assign-txt">${assignedB ? esc(t('fel.assignedTo', { b: L(assignedB.name) })) : esc(t('fel.notAssigned'))}</div>
       </div>
 
       <div class="fd-shards">
-        <div class="fd-shard-top"><span>${t('fel.shards', { a: f.shards, b: f.lb < 4 ? lbShards : 0 })}</span>
+        <div class="fd-shard-top"><span>${esc(t('fel.shards', { a: f.shards, b: f.lb < 4 ? lbShards : 0 }))}</span>
         <span class="crys">${icon('crystal')}${f.lb < 4 ? lbCrystal : 0}</span></div>
-        ${f.lb < 4 ? bar(f.shards / lbShards) : `<div class="max-note">${t('common.max')}</div>`}
+        ${f.lb < 4 ? bar(f.shards / lbShards) : `<div class="max-note">${esc(t('common.max'))}</div>`}
       </div>
 
       <div class="fd-actions">
         <button class="btn btn-primary ${canLv && st.gold >= lvCost ? '' : 'is-disabled'}" data-act="lvup" data-id="${id}" ${!canLv ? 'disabled' : ''}>
-          ${t('fel.levelUp')}<small>${canLv ? `${t('common.lv', { n: f.lv + 1 })} · ${fmtInt(lvCost)} G` : `${t('common.max')} Lv ${cap}`}</small>
+          ${esc(t('fel.levelUp'))}<small>${canLv ? `Lv ${f.lv + 1} · ${fmtInt(lvCost)} G` : `${t('common.max')} Lv ${cap}`}</small>
         </button>
-        <button class="btn btn-soft ${f.lb < 4 && f.lv >= cap && f.shards >= lbShards && st.crystal >= lbCrystal ? '' : 'is-disabled'}" data-act="lbup" data-id="${id}" ${f.lb >= 4 ? 'disabled' : ''}>
-          ${f.lb >= 4 ? `${t('fel.lb')} ${t('common.max')}` : t('fel.lb')}<small>${f.lb < 4 ? `${icon('star')}${lbShards} · ${icon('crystal')}${lbCrystal}` : ''}</small>
+        <button class="btn btn-soft ${canLv ? '' : 'is-disabled'}" data-act="lvup10" data-id="${id}" ${!canLv ? 'disabled' : ''}>
+          ${esc(L({ ko: '10레벨', ja: '10レベル' }))}<small>${fmtInt(lv10)} G</small>
         </button>
       </div>
-      ${f.lv >= cap && f.lb < 4 ? `<div class="fd-hint">${t('fel.cap')}</div>` : ''}
+      <div class="fd-actions">
+        <button class="btn btn-soft ${f.lb < 4 && f.lv >= cap && f.shards >= lbShards && st.crystal >= lbCrystal ? '' : 'is-disabled'}" data-act="lbup" data-id="${id}" ${f.lb >= 4 ? 'disabled' : ''}>
+          ${f.lb >= 4 ? `${esc(t('fel.lb'))} ${esc(t('common.max'))}` : esc(t('fel.lb'))}<small>${f.lb < 4 ? `${icon('star')}${lbShards} · ${icon('crystal')}${lbCrystal}` : ''}</small>
+        </button>
+        <button class="btn ${inParty ? 'btn-accent' : 'btn-ghost'}" data-act="felParty" data-id="${id}">
+          ${icon('sword')} ${inParty ? esc(t('fel.partyNow')) : esc(t('adv.party'))}
+        </button>
+      </div>
+      ${f.lv >= cap && f.lb < 4 ? `<div class="fd-hint">${esc(t('fel.cap'))}</div>` : ''}
 
       <div class="fd-assign">
-        <div class="sec-label">${t('bld.fellow')}</div>
+        <div class="sec-label">${esc(t('bld.fellow'))}</div>
         <div class="bld-chips">
-          ${BUILDINGS.map((bdef) => {
-            const b = st.buildings[bdef.id];
+          ${Object.keys(st.buildings).map((bid) => {
+            const bdef = BUILDING_BY_ID[bid];
+            if (!bdef) return '';
+            const b = st.buildings[bid];
             const open = b && b.lv > 0;
-            const on = assignedBuilding === bdef.id;
-            return `<button class="bld-chip ${on ? 'on' : ''} ${open ? '' : 'off'}" data-act="felAssign" data-id="${id}" data-bid="${bdef.id}" ${open ? '' : 'disabled'}>
+            const on = assignedBuilding === bid;
+            return `<button class="bld-chip ${on ? 'on' : ''} ${open ? '' : 'off'}" data-act="felAssign" data-id="${id}" data-bid="${bid}" ${open ? '' : 'disabled'}>
               ${esc(L(bdef.name))}${bdef.el === def.el ? `<span class="mt-dot" style="--ec:${ELEMENT_META[bdef.el].color}"></span>` : ''}
             </button>`;
           }).join('')}
         </div>
-        ${assignedBuilding ? `<button class="btn btn-ghost sm wide" data-act="felAssign" data-id="${id}" data-bid="">${t('fel.unassign')}</button>` : ''}
+        ${assignedBuilding ? `<button class="btn btn-ghost sm wide" data-act="felAssign" data-id="${id}" data-bid="">${esc(t('fel.unassign'))}</button>` : ''}
       </div>
 
-      <button class="btn btn-ghost sm wide fd-reset" data-act="felReset" data-id="${id}">${t('fel.reset')}</button>
+      <button class="btn btn-ghost sm wide fd-reset" data-act="felReset" data-id="${id}">${esc(t('fel.reset'))}</button>
       ` : `
       <div class="fd-locked">
         <div class="lock-big">${icon('lock')}</div>
@@ -158,28 +179,40 @@ export function openFellow(id) {
       </div>`}
 
       <div class="fd-lines">
-        <div class="sec-label">${t('fel.lines')}</div>
-        ${lineList.map((ln) => `<div class="bubble"><span class="bubble-ini">${esc(L(def.name).slice(0, 1))}</span>${esc(ln)}</div>`).join('')}
+        <div class="sec-label">${esc(t('fel.lines'))}</div>
+        ${lines.map((ln) => `<div class="bubble"><span class="bubble-ini">${esc(L(def.name).slice(0, 1))}</span>${esc(ln.replace(/\{lord\}/g, lordName))}</div>`).join('')}
       </div>
 
-      <div class="fd-howto"><span class="sec-label">${t('fel.howto')}</span> ${esc(howto)}</div>
+      <div class="fd-howto"><span class="sec-label">${esc(t('fel.howto'))}</span> ${esc(howto)}</div>
+      <button class="btn btn-ghost wide" data-close="modal" style="margin-bottom:16px">${esc(t('common.close'))}</button>
     </div>`;
 
-  openModal({ title: '', body, cls: 'modal-fellow' });
-  wireArt(document.getElementById('modal-root'));
+  openModal({ title: '', body, cls: 'modal-fellow', bare: true });
 }
 
-act('fellow', (d) => openFellow(d.id));
+act('fellow', (d) => { sfx('open'); openFellow(d.id); });
 act('felSort', (d) => { UIState.felSort = d.mode; refreshUI(); });
 
 act('lvup', (d) => {
-  const r = A.levelUpFellow(d.id);
+  const r = A.levelUpFellow(d.id, 1);
   if (!r.ok) {
-    if (r.reason === 'gold') toast(t('toast.gold'), { kind: 'warn', icon: 'gold' });
-    else toast(t('toast.cap'), { kind: 'warn' });
-    refreshUI();
+    toast(r.reason === 'gold' ? t('toast.gold') : t('toast.cap'), { kind: 'warn', icon: 'gold' });
+    sfx('error');
     return;
   }
+  sfx('level');
+  openFellow(d.id);
+  refreshUI();
+});
+
+act('lvup10', (d) => {
+  const r = A.levelUpFellow(d.id, 10);
+  if (!r.ok) {
+    toast(r.reason === 'gold' ? t('toast.gold') : t('toast.cap'), { kind: 'warn', icon: 'gold' });
+    sfx('error');
+    return;
+  }
+  sfx('level');
   openFellow(d.id);
   refreshUI();
 });
@@ -189,9 +222,10 @@ act('lbup', (d) => {
   if (!r.ok) {
     const map = { shards: 'toast.shards', crystal: 'toast.crystal', needLevel: 'toast.needLevel', max: 'toast.max' };
     toast(t(map[r.reason] || 'toast.locked'), { kind: 'warn' });
-    refreshUI();
+    sfx('error');
     return;
   }
+  sfx('win');
   toast(`${t('fel.lb')} ${r.lb}`, { icon: 'star' });
   openFellow(d.id);
   refreshUI();
@@ -202,30 +236,13 @@ act('felReset', async (d) => {
   const def = FELLOW_BY_ID[d.id];
   if (!f || !def) return;
   const refund = B.investedGold(def, f.lv);
-  const ok = await confirmReset(refund);
+  const ok = await confirmBox({ title: t('fel.reset'), body: `${t('fel.resetBody')}\n+${fmtInt(refund)} G`, ok: t('common.ok'), cancel: t('common.cancel') });
   if (!ok) return;
   const r = A.resetFellow(d.id);
-  if (r.ok) toast(`${t('fel.reset')} · +${fmt(r.refund)}`, { icon: 'gold' });
+  if (r.ok) toast(`+${fmt(r.refund)}`, { icon: 'gold' });
   openFellow(d.id);
   refreshUI();
 });
-
-let resetResolver = null;
-function confirmReset(refund) {
-  return new Promise((resolve) => {
-    resetResolver = resolve;
-    openModal({
-      title: t('fel.reset'),
-      cls: 'modal-sm',
-      body: `<p class="confirm-body">${esc(t('fel.resetBody'))}</p><p class="confirm-strong">+${fmtInt(refund)} G</p>`,
-      foot: `<button class="btn btn-ghost" id="rs-no">${t('common.cancel')}</button>
-             <button class="btn btn-primary" id="rs-ok">${t('common.ok')}</button>`,
-    });
-    const node = document.getElementById('modal-root');
-    node.querySelector('#rs-ok').addEventListener('click', () => { closeModal(); if (resetResolver) resetResolver(true); });
-    node.querySelector('#rs-no').addEventListener('click', () => { closeModal(); if (resetResolver) resetResolver(false); });
-  });
-}
 
 act('felAssign', (d) => {
   const st = s();
@@ -235,6 +252,16 @@ act('felAssign', (d) => {
   } else {
     A.assignFellow(d.bid, d.id);
   }
+  sfx('click');
+  openFellow(d.id);
+  refreshUI();
+});
+
+act('felParty', (d) => {
+  const r = A.togglePartyMember(d.id);
+  if (!r.ok) { toast(t('adv.partyMax'), { kind: 'warn', icon: 'users' }); sfx('error'); return; }
+  sfx('click');
+  toast(r.added ? t('adv.partyCount', { n: s().party.length }) : t('adv.partyCount', { n: s().party.length }), { icon: 'sword' });
   openFellow(d.id);
   refreshUI();
 });

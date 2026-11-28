@@ -1,5 +1,6 @@
-// 저장 · 불러오기 · 내보내기/가져오기
-import { SAVE_KEY, SAVE_VERSION, G, normalize, dayKey, weekKey } from './state.js';
+// 저장 · 불러오기 · 일일/주간 리셋 · 방치 보상
+import { SAVE_KEY, LEGACY_KEY, G, normalize, dayKey, weekKey } from './state.js';
+import { GRAD_POINTS, GROW_PER_MIN } from '../data/domain.js';
 
 export function saveNow() {
   if (!G.s) return false;
@@ -15,28 +16,31 @@ export function saveNow() {
 }
 
 export function loadSaved() {
-  let raw = null;
-  try {
-    raw = localStorage.getItem(SAVE_KEY);
-  } catch (e) {
-    return null;
+  const read = (key) => {
+    try { return localStorage.getItem(key); } catch (e) { return null; }
+  };
+  const v2 = read(SAVE_KEY);
+  if (v2) {
+    try { return normalize(JSON.parse(v2)); } catch (e) { return null; }
   }
-  if (!raw) return null;
-  try {
-    const obj = JSON.parse(raw);
-    if (!obj || obj.v !== SAVE_VERSION) {
-      // 알 수 없는 버전은 보존해 두고 새로 시작
-      try { localStorage.setItem(SAVE_KEY + '_backup_' + Date.now(), raw); } catch (e) {}
-      return normalize(obj);
-    }
-    return normalize(obj);
-  } catch (e) {
-    return null;
+  const v1 = read(LEGACY_KEY);
+  if (v1) {
+    try {
+      const s = normalize(JSON.parse(v1));
+      if (s) {
+        try { localStorage.setItem(SAVE_KEY, JSON.stringify(s)); } catch (e) {}
+      }
+      return s;
+    } catch (e) { return null; }
   }
+  return null;
 }
 
 export function clearSaved() {
-  try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
+  try {
+    localStorage.removeItem(SAVE_KEY);
+    localStorage.removeItem(LEGACY_KEY);
+  } catch (e) {}
 }
 
 export function exportJSON() {
@@ -47,7 +51,7 @@ export function exportJSON() {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `isekai-village-save-${stamp}.json`;
+  a.download = `isekai-territory-save-${stamp}.json`;
   document.body.appendChild(a);
   a.click();
   a.remove();
@@ -70,7 +74,7 @@ export function readJSONFile(file) {
   });
 }
 
-/** 일일/주간 리셋 */
+/** 일일/주간 리셋 + 학교 아이 성장 */
 export function refreshTimers(s) {
   const now = new Date();
   const dk = dayKey(now);
@@ -83,6 +87,21 @@ export function refreshTimers(s) {
   if (s.quests.day !== dk) {
     s.quests = { day: dk, prog: { clear: 0, dungeon: 0, summon: 0, upgrade: 0, level: 0 }, claimedIds: [], bonusClaimed: false };
     changed = true;
+  }
+  // 학교 아이들은 시간이 지나면 자란다 (방치 중에도)
+  const now2 = Date.now();
+  for (const c of s.domain.students || []) {
+    if (c.grad) continue;
+    const mins = Math.max(0, (now2 - (c.lastGrow || now2)) / 60000);
+    if (mins <= 0) continue;
+    c.lastGrow = now2;
+    const before = c.pts || 0;
+    c.pts = Math.min(GRAD_POINTS, before + mins * GROW_PER_MIN);
+    changed = true;
+    if (c.pts >= GRAD_POINTS && before < GRAD_POINTS) {
+      c.grad = true;
+      s.domain.newGrad = (s.domain.newGrad || 0) + 1;
+    }
   }
   return changed;
 }

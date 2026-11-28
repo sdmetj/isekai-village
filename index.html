@@ -2,32 +2,35 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>이세계 마을</title>
-<meta name="description" content="여관 하나에서 시작하는 세로형 수집·경영 방치 RPG. 돈은 쓰지 않고, 시간만 씁니다." />
-<meta name="theme-color" content="#FDF7EE" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1" />
+<title>이세계 영지</title>
+<meta name="description" content="빈터 하나에서 시작해 성을 세우는 세로형 수집·경영 방치 RPG. 돈은 쓰지 않고, 시간만 씁니다." />
+<meta name="theme-color" content="#10162a" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
-<meta name="apple-mobile-web-app-status-bar-style" content="default" />
-<meta name="apple-mobile-web-app-title" content="이세계 마을" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="이세계 영지" />
 <link rel="manifest" href="./manifest.webmanifest" />
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
 <link rel="icon" href="./icons/icon.svg" type="image/svg+xml" />
 <link rel="stylesheet" href="./css/ui.css" />
 </head>
-<body>
+<body class="locked">
 <div id="app">
   <div id="splash">
     <div class="splash-logo">
-      <svg viewBox="0 0 64 64" width="84" height="84" aria-hidden="true">
-        <path d="M8 30 L32 10 L56 30" fill="none" stroke="#9B8CFF" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-        <rect x="14" y="30" width="36" height="24" rx="4" fill="#FFF4E3" stroke="#3D3A4B" stroke-width="3"/>
-        <rect x="27" y="40" width="10" height="14" rx="2" fill="#EFA96B" stroke="#3D3A4B" stroke-width="2.4"/>
-        <rect x="18" y="35" width="7" height="7" rx="1.5" fill="#BFE6F0" stroke="#3D3A4B" stroke-width="2"/>
-        <rect x="39" y="35" width="7" height="7" rx="1.5" fill="#BFE6F0" stroke="#3D3A4B" stroke-width="2"/>
+      <svg viewBox="0 0 64 64" width="76" height="76" aria-hidden="true">
+        <defs>
+          <linearGradient id="spg" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#FFF0BE"/><stop offset="0.5" stop-color="#E7BE6C"/><stop offset="1" stop-color="#B4862F"/>
+          </linearGradient>
+        </defs>
+        <path d="M10 46V30l6-4 6 4v-8l6-5 6 5v8l6-4 6 4v16z" fill="#EAF1FA" stroke="url(#spg)" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M26 46V38a6 6 0 0 1 12 0v8" fill="#8EA2C0" stroke="url(#spg)" stroke-width="1.6"/>
+        <path d="M22 18V10h4v8M38 18V10h4v8" stroke="url(#spg)" stroke-width="2" stroke-linecap="round"/>
       </svg>
     </div>
-    <div class="splash-title">이세계 마을</div>
-    <div class="splash-sub">여관 하나에서 시작하는 마을</div>
+    <div class="splash-title">이세계 영지</div>
+    <div class="splash-sub">빈터 하나에서 시작하는 영지</div>
     <div class="splash-dots"><span></span><span></span><span></span></div>
   </div>
 

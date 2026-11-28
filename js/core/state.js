@@ -1,8 +1,9 @@
-// 게임 상태 — 생성 · 시간 키 · 마이그레이션
+// 게임 상태 — 생성 · 시간 키 · 마이그레이션 (v1 저장도 이어서 쓸 수 있다)
 import { FELLOWS } from '../data/fellows.js';
 
-export const SAVE_KEY = 'isekai_village_save_v1';
-export const SAVE_VERSION = 1;
+export const SAVE_KEY = 'isekai_territory_save_v2';
+export const LEGACY_KEY = 'isekai_village_save_v1';
+export const SAVE_VERSION = 2;
 
 export const G = { s: null, lastSave: 0, dirty: false };
 
@@ -19,19 +20,27 @@ export function weekKey(d = new Date()) {
   return dayKey(t);
 }
 
+export function defaultTerritory(lang) {
+  return lang === 'ja' ? '暁の領地' : '새벽빛 영지';
+}
+
 export function newState() {
   const now = Date.now();
+  const lang = (navigator.language || 'ko').toLowerCase().startsWith('ja') ? 'ja' : 'ko';
   const s = {
     v: SAVE_VERSION,
     createdAt: now,
     lastSeen: now,
-    lang: (navigator.language || 'ko').toLowerCase().startsWith('ja') ? 'ja' : 'ko',
-    gold: 800,
-    crystal: 60,
+    lang,
+    lordName: '',
+    territory: '',
+    gold: 2600,
+    crystal: 80,
     ticket: 5,
     token: 0,
     buildings: {},
     fellows: {},
+    party: [],
     progress: { stage: 0 },
     dungeon: {
       mine: { day: dayKey(), used: 0 },
@@ -43,25 +52,60 @@ export function newState() {
     achieve: {},
     pity: 0,
     pendingOffline: null,
-    stats: { summons: 0, upgrades: 0, lb: 0, stageClears: 0, dungeons: 0, bossAttacks: 0, offlineClaims: 0 },
-    flags: { seenIntro: false, ending: false, freeDay: '', scenes: {} },
+    stats: { summons: 0, upgrades: 0, lb: 0, stageClears: 0, dungeons: 0, bossAttacks: 0, offlineClaims: 0, conquests: 0 },
+    flags: { seenIntro: false, ending: false, freeDay: '', scenes: {}, named: false },
+    sound: { muted: false, bgm: 0.42, sfx: 0.7 },
+    domain: {
+      wall: false,
+      castle: false,
+      knightLv: 1,
+      soldiers: 20,
+      train: 1,
+      students: [],
+      nodes: {},
+      tax: 0,
+    },
   };
   s.buildings.inn = { lv: 1, staff: 0, fellow: null };
   for (const f of FELLOWS) {
     if (f.unlock.type === 'start') s.fellows[f.id] = { lv: 1, lb: 0, shards: 0 };
   }
+  s.party = ['ria', 'tomi', 'sera'];
+  for (const n of ['n1', 'n2', 'n3', 'n4', 'n5', 'n6']) s.domain.nodes[n] = { owned: false, tries: 0 };
   return s;
 }
 
-/** 저장 데이터를 현재 스키마에 맞춰 보정 */
+/** 저장 데이터를 현재 스키마에 맞춰 보정 (v1 → v2 포함) */
 export function normalize(raw) {
   if (!raw || typeof raw !== 'object') return null;
   if (!raw.buildings || typeof raw.buildings !== 'object') return null;
   const base = newState();
   const s = Object.assign(base, raw);
   s.v = SAVE_VERSION;
-  s.buildings = Object.assign({}, raw.buildings);
+
+  s.buildings = {};
+  for (const id of Object.keys(raw.buildings || {})) {
+    const b = raw.buildings[id];
+    if (!b || typeof b !== 'object') continue;
+    s.buildings[id] = {
+      lv: Math.max(0, Math.floor(b.lv || 0)),
+      staff: Math.max(0, Math.floor(b.staff || 0)),
+      fellow: b.fellow || null,
+    };
+  }
+  if (!s.buildings.inn || !s.buildings.inn.lv) s.buildings.inn = { lv: 1, staff: 0, fellow: null };
+
   s.fellows = Object.assign({}, base.fellows, raw.fellows || {});
+  for (const id of Object.keys(s.fellows)) {
+    const f = s.fellows[id];
+    if (!f || typeof f !== 'object') { delete s.fellows[id]; continue; }
+    s.fellows[id] = {
+      lv: Math.max(1, Math.min(50, Math.floor(f.lv || 1))),
+      lb: Math.max(0, Math.min(4, Math.floor(f.lb || 0))),
+      shards: Math.max(0, Math.floor(f.shards || 0)),
+    };
+  }
+
   s.progress = Object.assign({ stage: 0 }, raw.progress || {});
   s.dungeon = Object.assign(base.dungeon, raw.dungeon || {});
   s.dungeon.mine = Object.assign({ day: dayKey(), used: 0 }, (raw.dungeon || {}).mine || {});
@@ -72,17 +116,48 @@ export function normalize(raw) {
   if (!Array.isArray(s.quests.claimedIds)) s.quests.claimedIds = [];
   if (!s.quests.prog) s.quests.prog = { clear: 0, dungeon: 0, summon: 0, upgrade: 0, level: 0 };
   s.achieve = Object.assign({}, raw.achieve || {});
-  s.stats = Object.assign({ summons: 0, upgrades: 0, lb: 0, stageClears: 0, dungeons: 0, bossAttacks: 0, offlineClaims: 0 }, raw.stats || {});
-  s.flags = Object.assign({ seenIntro: false, ending: false, freeDay: '', scenes: {} }, raw.flags || {});
-  s.lang = raw.lang === 'ja' ? 'ja' : 'ko';
-  if (!s.buildings.inn || !s.buildings.inn.lv) s.buildings.inn = { lv: 1, staff: 0, fellow: null };
-  for (const id of Object.keys(s.fellows)) {
-    const f = s.fellows[id];
-    if (!f || typeof f !== 'object') { delete s.fellows[id]; continue; }
-    f.lv = Math.max(1, Math.min(50, Math.floor(f.lv || 1)));
-    f.lb = Math.max(0, Math.min(4, Math.floor(f.lb || 0)));
-    f.shards = Math.max(0, Math.floor(f.shards || 0));
+  s.stats = Object.assign({ summons: 0, upgrades: 0, lb: 0, stageClears: 0, dungeons: 0, bossAttacks: 0, offlineClaims: 0, conquests: 0 }, raw.stats || {});
+  s.flags = Object.assign({ seenIntro: false, ending: false, freeDay: '', scenes: {}, named: false }, raw.flags || {});
+  s.flags.scenes = s.flags.scenes || {};
+  s.sound = Object.assign({ muted: false, bgm: 0.42, sfx: 0.7 }, raw.sound || {});
+
+  const d = Object.assign({
+    wall: false, castle: false, knightLv: 1, soldiers: 20, train: 1,
+    students: [], nodes: {}, tax: 0,
+  }, raw.domain || {});
+  d.students = Array.isArray(d.students) ? d.students.filter((c) => c && c.id).map((c) => ({
+    id: String(c.id),
+    name: c.name || null,
+    pts: Math.max(0, Math.min(100, Number(c.pts) || 0)),
+    grad: !!c.grad,
+    assigned: c.assigned || null,
+    lastGrow: Number(c.lastGrow) || Date.now(),
+  })) : [];
+  d.nodes = Object.assign({}, d.nodes || {});
+  for (const n of ['n1', 'n2', 'n3', 'n4', 'n5', 'n6']) {
+    d.nodes[n] = Object.assign({ owned: false, tries: 0 }, d.nodes[n] || {});
   }
+  d.knightLv = Math.max(1, Math.min(10, Math.floor(d.knightLv || 1)));
+  d.soldiers = Math.max(0, Math.floor(d.soldiers || 0));
+  d.train = Math.max(1, Math.min(20, Math.floor(d.train || 1)));
+  s.domain = d;
+
+  // 파티 — 보유 동료만, 최대 5명
+  const ownedIds = Object.keys(s.fellows);
+  let party = Array.isArray(raw.party) ? raw.party.filter((id) => ownedIds.includes(id)) : [];
+  if (!party.length) {
+    const ORDER = { SSR: 3, SR: 2, R: 1 };
+    party = ownedIds
+      .slice()
+      .sort((a, b) => (ORDER[(FELLOWS.find((f) => f.id === b) || {}).grade] || 0) - (ORDER[(FELLOWS.find((f) => f.id === a) || {}).grade] || 0))
+      .slice(0, 5);
+  }
+  s.party = party.slice(0, 5);
+
+  s.lang = raw.lang === 'ja' ? 'ja' : 'ko';
+  s.lordName = String(raw.lordName || '').slice(0, 16);
+  s.territory = String(raw.territory || '').slice(0, 18);
+
   s.gold = Math.max(0, Number(s.gold) || 0);
   s.crystal = Math.max(0, Number(s.crystal) || 0);
   s.ticket = Math.max(0, Number(s.ticket) || 0);
