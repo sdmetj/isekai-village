@@ -105,6 +105,8 @@ function updateTopbar() {
 function renderTabbar() {
   const nav = document.getElementById('tabbar');
   if (!nav) return;
+  nav.setAttribute('aria-label', t('nav.label'));
+  document.title = t('app.title');
   nav.innerHTML = TABS.map((tb) => `
     <button class="tab ${UIState.tab === tb.id ? 'on' : ''}" data-act="tab" data-tab="${tb.id}">
       ${icon(tb.icon)}<span>${esc(t('tab.' + tb.id))}</span>

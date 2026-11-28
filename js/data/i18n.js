@@ -2,6 +2,7 @@
 export const UI = {
   ko: {
     'app.title': '이세계 마을',
+    'nav.label': '주요 메뉴',
     'app.sub': '여관 하나에서 시작하는 마을',
     'tab.village': '마을',
     'tab.adventure': '모험',
@@ -195,6 +196,7 @@ export const UI = {
 
   ja: {
     'app.title': '異世界の村',
+    'nav.label': 'メインメニュー',
     'app.sub': '宿ひとつから始まる村',
     'tab.village': '村',
     'tab.adventure': '冒険',
