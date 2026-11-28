@@ -1,5 +1,7 @@
-/* 이세계 마을 — 서비스 워커 (오프라인 플레이) */
-const CACHE = 'isekai-village-v2';
+/* 이세계 마을 — 서비스 워커 (오프라인 플레이)
+   온라인일 때는 항상 네트워크 우선 → 배포 직후에도 최신 코드가 바로 반영됩니다.
+   오프라인이면 설치 시점에 받아둔 캐시로 실행됩니다. */
+const CACHE = 'isekai-village-v3';
 const ASSETS = [
   './',
   './index.html',
@@ -61,37 +63,25 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET') return;
+  let url;
+  try { url = new URL(req.url); } catch (err) { return; }
+  if (url.origin !== self.location.origin) return;
 
-  // 화면(HTML)은 네트워크 우선 → 배포 직후에도 최신 화면
-  if (req.mode === 'navigate') {
-    e.respondWith(
-      fetch(req, { cache: 'no-store' })
-        .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put(req, copy));
-          return res;
-        })
-        .catch(() => caches.match(req).then((r) => r || caches.match('./index.html')))
-    );
-    return;
-  }
-
-  // 그 외 자산은 캐시 우선 + 백그라운드 갱신
   e.respondWith(
-    caches.match(req).then((cached) => {
-      if (cached) {
-        fetch(req).then((res) => {
-          if (res && res.ok) caches.open(CACHE).then((c) => c.put(req, res));
-        }).catch(() => {});
-        return cached;
-      }
-      return fetch(req).then((res) => {
-        if (res && res.ok && res.type === 'basic') {
+    fetch(req, { cache: 'no-store' })
+      .then((res) => {
+        if (res && res.ok) {
           const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put(req, copy));
+          caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
         }
         return res;
-      }).catch(() => cached);
-    })
+      })
+      .catch(() =>
+        caches.match(req).then((r) => {
+          if (r) return r;
+          if (req.mode === 'navigate') return caches.match('./index.html');
+          return null;
+        })
+      )
   );
 });
