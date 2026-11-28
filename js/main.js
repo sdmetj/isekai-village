@@ -87,7 +87,7 @@ function renderTopbar() {
       <span class="res crystal">${icon('crystal')}<b id="res-crystal">${fmt(st.crystal)}</b></span>
       <span class="res ticket">${icon('ticket')}<b id="res-ticket">${fmt(st.ticket)}</b></span>
       <span class="res token">${icon('token')}<b id="res-token">${fmt(st.token)}</b></span>
-      <span class="res"><b id="res-incc">${fmt(A.income())}<small>${t('common.perSec')}</small></b></span>
+      <span class="res">${icon('gold')}<b id="res-inc">${fmt(A.income())}</b><small>${t('common.perSec')}</small></span>
     </div>`;
 }
 
@@ -99,7 +99,7 @@ function updateTopbar() {
   document.getElementById('res-crystal').textContent = fmt(st.crystal);
   document.getElementById('res-ticket').textContent = fmt(st.ticket);
   document.getElementById('res-token').textContent = fmt(st.token);
-  document.getElementById('res-incc').textContent = fmt(A.income());
+  document.getElementById('res-inc').textContent = fmt(A.income());
 }
 
 function renderTabbar() {

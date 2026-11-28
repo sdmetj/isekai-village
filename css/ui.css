@@ -454,7 +454,7 @@ small { font-size: 11px; }
 .fart.big .fart-badge { font-size: 11px; padding: 2px 7px; right: 10px; bottom: 10px; }
 
 /* 동료 상세 */
-.modal-fellow .modal { padding: 0; overflow: hidden; }
+.modal.modal-fellow { padding: 0; overflow: hidden; }
 .fd-hero { position: relative; aspect-ratio: 3 / 2; background: #F4EDE3; }
 .fd-hero .fart-img { object-position: 50% 22%; }
 .fd-hero-tags { position: absolute; left: 12px; bottom: 10px; display: flex; gap: 5px; align-items: center; }
@@ -528,7 +528,7 @@ small { font-size: 11px; }
 .dex-cell small { display: block; font-size: 8px; opacity: .75; }
 .dex-cell.off { opacity: .33; filter: grayscale(.6); }
 
-.modal-summon .modal { padding: 0; overflow: hidden; }
+.modal.modal-summon { padding: 0; overflow: hidden; }
 .sum-result { padding: 14px 14px 18px; }
 .sr-title { text-align: center; font-size: 18px; font-weight: 900; color: #C99A2E; letter-spacing: .1em; height: 22px; }
 .pull-grid { display: grid; gap: 6px; margin: 8px 0; }
@@ -709,7 +709,7 @@ small { font-size: 11px; }
 .set-note { font-size: 11px; color: var(--muted); margin: 2px 0 6px; line-height: 1.45; }
 .set-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
 .set-btns .btn { padding: 9px 8px; font-size: 12.5px; }
-.modal-story .modal { max-width: 400px; }
+.modal.modal-story { max-width: 400px; }
 
 /* 토스트 */
 .toast-root { position: fixed; left: 0; right: 0; bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px) + 14px); z-index: 180; display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; }
