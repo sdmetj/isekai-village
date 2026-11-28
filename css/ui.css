@@ -629,22 +629,23 @@ small { font-size: 11px; }
 .b-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .b-stage { font-size: 13px; font-weight: 800; letter-spacing: .02em; }
 .b-skip { color: #F5EEFF; border-color: rgba(255,255,255,.25); background: rgba(255,255,255,.12); }
-.b-field { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 28px; position: relative; }
+.b-field { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 14px; position: relative; margin: 12px 0; padding: 16px 0; border-radius: 22px; overflow: hidden; background: linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,.015) 55%, rgba(0,0,0,.12)); border: 1px solid rgba(255,255,255,.09); }
+.b-field::before { content: ''; position: absolute; left: 10%; right: 10%; top: 58%; height: 1px; background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.22), rgba(255,255,255,0)); }
 .b-side { display: flex; justify-content: center; gap: 10px; align-items: flex-end; position: relative; padding: 10px 0 14px; }
 .b-side::after { content: ''; position: absolute; left: 8%; right: 8%; bottom: 4px; height: 10px; border-radius: 50%; background: radial-gradient(ellipse at center, rgba(255,255,255,.14), rgba(255,255,255,0) 70%); }
-.b-unit { position: relative; width: 88px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.b-unit { position: relative; width: 96px; display: flex; flex-direction: column; align-items: center; gap: 5px; }
 .b-unit.enemy .bu-spr { position: relative; display: grid; place-items: center; }
 .b-unit.enemy .bu-spr::before { content: ''; position: absolute; width: 96px; height: 96px; border-radius: 50%; background: radial-gradient(circle, rgba(195,184,255,.30), rgba(195,184,255,0) 68%); }
-.b-unit.enemy .bu-spr .spr { width: 76px; height: 76px; position: relative; filter: drop-shadow(0 6px 10px rgba(0,0,0,.35)); }
+.b-unit.enemy .bu-spr .spr { width: 86px; height: 86px; position: relative; filter: drop-shadow(0 8px 12px rgba(0,0,0,.4)); }
 .b-unit.enemy .bu-spr .boss { width: 96px; height: 96px; }
-.bu-hp { width: 74px; height: 6px; border-radius: 999px; background: rgba(255,255,255,.18); overflow: hidden; }
+.bu-hp { width: 82px; height: 6px; border-radius: 999px; background: rgba(255,255,255,.18); overflow: hidden; }
 .bu-hp i { display: block; height: 100%; background: linear-gradient(90deg, #FFD08A, #F0879F); transition: width .18s ease; }
 .b-unit.ally .bu-hp i { background: linear-gradient(90deg, #BFE8D0, #6FB58C); }
 .b-unit.dead { opacity: .3; filter: grayscale(1); }
 .b-unit.hit .bu-spr { animation: shake .16s; }
 @keyframes shake { 0%,100% { transform: none } 25% { transform: translateX(-4px) } 75% { transform: translateX(4px) } }
 .bu-card {
-  width: 52px; height: 62px; border-radius: 11px; position: relative; overflow: hidden;
+  width: 60px; height: 72px; border-radius: 12px; position: relative; overflow: hidden;
   background: linear-gradient(160deg, var(--gc), #FFF6FB);
   border: 2px solid rgba(255,255,255,.75); box-shadow: 0 6px 14px rgba(0,0,0,.3);
   display: grid; place-items: center;
