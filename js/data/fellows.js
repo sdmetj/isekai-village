@@ -1,7 +1,7 @@
 // 동료 메타 — 이름·등급·속성·역할·소속 시설·해금 경로
 // lines는 fellow_stories.js, skill은 fellow_skills.js에서 합쳐 FELLOWS를 만든다(기존 import 경로 유지).
-import { FELLOW_STORIES } from './fellow_stories.js?v=4.0.0-beta1';
-import { FELLOW_SKILLS } from './fellow_skills.js?v=4.0.0-beta1';
+import { FELLOW_STORIES } from './fellow_stories.js?v=4.0.0-beta2';
+import { FELLOW_SKILLS } from './fellow_skills.js?v=4.0.0-beta2';
 
 export const FELLOW_META = [
   {
@@ -243,6 +243,186 @@ export const FELLOW_META = [
     name: { ko: '서린', ja: 'ソリン' },
     title: { ko: '룬 해독가', ja: 'ルーン解読師' },
     unlock: { type: 'summon' },
+  },
+  {
+    id: 'n11', grade: 'R', el: 'happy', role: 'balance', home: 'bakery',
+    name: { ko: '누리', ja: 'ヌリ' },
+    title: { ko: '제과점 사탕 장인', ja: '菓子屋の飴細工師' },
+    unlock: { type: 'stage', stage: 6 },
+  },
+  {
+    id: 'n12', grade: 'R', el: 'diligent', role: 'battle', home: 'forge',
+    name: { ko: '무진', ja: 'ムジン' },
+    title: { ko: '담금질 장인', ja: '焼き入れ職人' },
+    unlock: { type: 'stage', stage: 8 },
+  },
+  {
+    id: 'n13', grade: 'R', el: 'brave', role: 'battle', home: 'guild',
+    name: { ko: '백호', ja: 'ベクホ' },
+    title: { ko: '결투장 챔피언', ja: '決闘場の王者' },
+    unlock: { type: 'stage', stage: 11 },
+  },
+  {
+    id: 'n14', grade: 'R', el: 'diligent', role: 'battle', home: 'forge',
+    name: { ko: '수련', ja: 'スリョン' },
+    title: { ko: '갑주 수선공', ja: '甲冑の繕い手' },
+    unlock: { type: 'stage', stage: 14 },
+  },
+  {
+    id: 'n15', grade: 'R', el: 'brave', role: 'manage', home: 'guild',
+    name: { ko: '한울', ja: 'ハヌル' },
+    title: { ko: '길드의 북수', ja: 'ギルドの太鼓手' },
+    unlock: { type: 'stage', stage: 18 },
+  },
+  {
+    id: 'n16', grade: 'SR', el: 'happy', role: 'manage', home: 'bakery',
+    name: { ko: '보미', ja: 'ボミ' },
+    title: { ko: '새벽 제빵공', ja: '夜明けのパン焼き' },
+    unlock: { type: 'stage', stage: 19 },
+  },
+  {
+    id: 'n17', grade: 'SR', el: 'brave', role: 'battle', home: 'guild',
+    name: { ko: '테온', ja: 'テオン' },
+    title: { ko: '성문의 기사', ja: '城門の騎士' },
+    unlock: { type: 'stage', stage: 21 },
+  },
+  {
+    id: 'n18', grade: 'SR', el: 'diligent', role: 'balance', home: 'forge',
+    name: { ko: '라온', ja: 'ラオン' },
+    title: { ko: '톱니 장인', ja: '歯車職人' },
+    unlock: { type: 'stage', stage: 23 },
+  },
+  {
+    id: 'n19', grade: 'SR', el: 'brave', role: 'balance', home: 'guild',
+    name: { ko: '베라', ja: 'ベラ' },
+    title: { ko: '용병 계약관', ja: '傭兵の契約役' },
+    unlock: { type: 'stage', stage: 24 },
+  },
+  {
+    id: 'n20', grade: 'SR', el: 'happy', role: 'battle', home: 'bakery',
+    name: { ko: '재이', ja: 'ジェイ' },
+    title: { ko: '축제의 광대', ja: '祭りの道化' },
+    unlock: { type: 'stage', stage: 27 },
+  },
+  {
+    id: 'n21', grade: 'SR', el: 'happy', role: 'battle', home: 'bakery',
+    name: { ko: '온유', ja: 'オンユ' },
+    title: { ko: '제과점 주방장', ja: '菓子屋の厨房長' },
+    unlock: { type: 'stage', stage: 28 },
+  },
+  {
+    id: 'n22', grade: 'SR', el: 'brave', role: 'battle', home: 'guild',
+    name: { ko: '석호', ja: 'ソクホ' },
+    title: { ko: '선봉대장', ja: '突撃隊長' },
+    unlock: { type: 'stage', stage: 31 },
+  },
+  {
+    id: 'n23', grade: 'SR', el: 'wisdom', role: 'battle', home: 'herbal',
+    name: { ko: '초롱', ja: 'チョロン' },
+    title: { ko: '독초 사냥꾼', ja: '毒草の狩人' },
+    unlock: { type: 'stage', stage: 32 },
+  },
+  {
+    id: 'n24', grade: 'SR', el: 'diligent', role: 'manage', home: 'weaver',
+    name: { ko: '실비', ja: 'シルビ' },
+    title: { ko: '직조 치유사', ja: '織りの癒し手' },
+    unlock: { type: 'stage', stage: 33 },
+  },
+  {
+    id: 'n25', grade: 'SR', el: 'brave', role: 'battle', home: 'guild',
+    name: { ko: '새벽', ja: 'セビョク' },
+    title: { ko: '성벽 방패수', ja: '城壁の盾兵' },
+    unlock: { type: 'stage', stage: 37 },
+  },
+  {
+    id: 'n26', grade: 'SR', el: 'wisdom', role: 'battle', home: 'magic',
+    name: { ko: '주아', ja: 'ジュア' },
+    title: { ko: '마탑 전투마법사', ja: '魔塔の戦闘術士' },
+    unlock: { type: 'stage', stage: 38 },
+  },
+  {
+    id: 'n27', grade: 'SR', el: 'happy', role: 'manage', home: 'bakery',
+    name: { ko: '자몽', ja: 'ジャモン' },
+    title: { ko: '잼 장인', ja: 'ジャム職人' },
+    unlock: { type: 'stage', stage: 41 },
+  },
+  {
+    id: 'n28', grade: 'SR', el: 'diligent', role: 'balance', home: 'weaver',
+    name: { ko: '윤슬', ja: 'ユンスル' },
+    title: { ko: '물레 도공', ja: 'ろくろの陶工' },
+    unlock: { type: 'stage', stage: 43 },
+  },
+  {
+    id: 'n29', grade: 'SR', el: 'free', role: 'battle', home: 'onsen',
+    name: { ko: '연수', ja: 'ヨンス' },
+    title: { ko: '온천 검술사', ja: '湯宿の剣術師' },
+    unlock: { type: 'stage', stage: 45 },
+  },
+  {
+    id: 'n30', grade: 'SR', el: 'free', role: 'balance', home: 'onsen',
+    name: { ko: '민트', ja: 'ミント' },
+    title: { ko: '탕의 조율사', ja: '湯の調律師' },
+    unlock: { type: 'summon' },
+  },
+  {
+    id: 'n31', grade: 'SR', el: 'happy', role: 'balance', home: 'inn',
+    name: { ko: '봄결', ja: 'ボムギョル' },
+    title: { ko: '여관 흥정꾼', ja: '宿の値踏み役' },
+    unlock: { type: 'summon' },
+  },
+  {
+    id: 'n32', grade: 'SR', el: 'free', role: 'balance', home: 'onsen',
+    name: { ko: '고은', ja: 'コウン' },
+    title: { ko: '탕의 안내인', ja: '湯の案内人' },
+    unlock: { type: 'summon' },
+  },
+  {
+    id: 'n33', grade: 'SR', el: 'free', role: 'manage', home: 'onsen',
+    name: { ko: '태오', ja: 'テオ' },
+    title: { ko: '온천 관리인', ja: '温泉の湯番' },
+    unlock: { type: 'summon' },
+  },
+  {
+    id: 'n34', grade: 'SR', el: 'diligent', role: 'balance', home: 'forge',
+    name: { ko: '단호', ja: 'ダンホ' },
+    title: { ko: '대장간 화부', ja: '鍛冶場の火守' },
+    unlock: { type: 'summon' },
+  },
+  {
+    id: 'n35', grade: 'SR', el: 'free', role: 'balance', home: 'onsen',
+    name: { ko: '류안', ja: 'リュアン' },
+    title: { ko: '탕의 등불지기', ja: '湯の灯番' },
+    unlock: { type: 'summon' },
+  },
+  {
+    id: 'n36', grade: 'SR', el: 'diligent', role: 'manage', home: 'forge',
+    name: { ko: '레나', ja: 'レナ' },
+    title: { ko: '대장간 응급 치료사', ja: '鍛冶場の救護係' },
+    unlock: { type: 'summon' },
+  },
+  {
+    id: 'n37', grade: 'SR', el: 'happy', role: 'manage', home: 'inn',
+    name: { ko: '희솔', ja: 'ヒソル' },
+    title: { ko: '여관 조리사', ja: '宿の料理番' },
+    unlock: { type: 'summon' },
+  },
+  {
+    id: 'n38', grade: 'SR', el: 'wisdom', role: 'manage', home: 'magic',
+    name: { ko: '설아', ja: 'ソラ' },
+    title: { ko: '마법상점 조제사', ja: '魔法商店の調合師' },
+    unlock: { type: 'summon' },
+  },
+  {
+    id: 'n39', grade: 'SR', el: 'free', role: 'manage', home: 'onsen',
+    name: { ko: '지안', ja: 'ジアン' },
+    title: { ko: '온천 접수인', ja: '湯宿の受付' },
+    unlock: { type: 'summon' },
+  },
+  {
+    id: 'n40', grade: 'SSR', el: 'happy', role: 'battle', home: 'bakery',
+    name: { ko: '엘리', ja: 'エリ' },
+    title: { ko: '제과점 대표 겸 검객', ja: '菓子屋の店主兼剣士' },
+    unlock: { type: 'stage', stage: 50 },
   },
 
 ];

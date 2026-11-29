@@ -1,16 +1,16 @@
 // [영지] — 애니메 일러스트 맵 · 발판·foot 좌표계 · SD 동료 산책 · 낮/밤 · 말풍선
-import { BUILDINGS, BUILDING_BY_ID } from '../data/buildings.js?v=4.0.0-beta1';
-import { FELLOW_BY_ID } from '../data/fellows.js?v=4.0.0-beta1';
-import * as B from '../core/balance.js?v=4.0.0-beta1';
-import * as A from '../core/actions.js?v=4.0.0-beta1';
-import { G } from '../core/state.js?v=4.0.0-beta1';
-import { t, L, fmt, fmtInt, fmtTime, icon, act, ACT, esc, UIState, openModal, closeModal, toast, bar, refreshUI, openSheet, closeSheet } from './common.js?v=4.0.0-beta1';
-import { fillNames } from '../data/i18n.js?v=4.0.0-beta1';
-import { asset, buildingImg, chibiImg, rankEmblem } from './sprites.js?v=4.0.0-beta1';
-import { sfx } from '../audio.js?v=4.0.0-beta1';
+import { BUILDINGS, BUILDING_BY_ID } from '../data/buildings.js?v=4.0.0-beta2';
+import { FELLOW_BY_ID } from '../data/fellows.js?v=4.0.0-beta2';
+import * as B from '../core/balance.js?v=4.0.0-beta2';
+import * as A from '../core/actions.js?v=4.0.0-beta2';
+import { G } from '../core/state.js?v=4.0.0-beta2';
+import { t, L, fmt, fmtInt, fmtTime, icon, act, ACT, esc, UIState, openModal, closeModal, toast, bar, refreshUI, openSheet, closeSheet } from './common.js?v=4.0.0-beta2';
+import { fillNames } from '../data/i18n.js?v=4.0.0-beta2';
+import { asset, buildingImg, chibiImg, rankEmblem } from './sprites.js?v=4.0.0-beta2';
+import { sfx } from '../audio.js?v=4.0.0-beta2';
 import {
   MAP_ART, BUILDING_ART_W, padOf, stageOf, zOfFoot, zOfPctY,
-} from '../data/map_plots.js?v=4.0.0-beta1';
+} from '../data/map_plots.js?v=4.0.0-beta2';
 
 const s = () => G.s;
 

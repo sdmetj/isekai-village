@@ -1,11 +1,13 @@
 // 일일 의뢰 5종 · 영지 업적
-import { FELLOWS } from './fellows.js?v=4.0.0-beta1';
+import { FELLOWS } from './fellows.js?v=4.0.0-beta2';
+import { BONDS, bondStage } from './bonds.js?v=4.0.0-beta2';
 
 const builtList = (s) => Object.values(s.buildings || {}).filter((b) => b && b.lv > 0);
 const sumBuildingLv = (s) => builtList(s).reduce((a, b) => a + (b.lv || 0), 0);
 const builtCount = (s) => builtList(s).length;
 const minBuiltLv = (s) => (builtList(s).length >= 8 ? Math.min(...builtList(s).map((b) => b.lv)) : 0);
 const owned = (s) => Object.keys(s.fellows || {}).length;
+const bondsInked = (s) => BONDS.filter((b) => bondStage(s, b) >= 1).length;
 const gradeOwned = (s, g) => Object.keys(s.fellows || {}).filter((id) => (FELLOWS.find((f) => f.id === id) || {}).grade === g).length;
 const ssrOwned = (s) => gradeOwned(s, 'SSR');
 const urOwned = (s) => gradeOwned(s, 'UR');
@@ -124,6 +126,8 @@ export const ACHIEVEMENTS = [
     name: { ko: '서른 사람', ja: '三十人' }, desc: { ko: '동료 30명', ja: '仲間30人' } },
   { id: 'a32b', goal: 40, value: owned, reward: { crest: 3, token: 5, imperial: 10 },
     name: { ko: '마흔 사람', ja: '四十人' }, desc: { ko: '동료 40명 (도감 40인)', ja: '仲間40人（図鑑40人）' } },
+  { id: 'a32c', goal: 70, value: owned, reward: { crest: 6, token: 10, imperial: 20 },
+    name: { ko: '일흔 사람', ja: '七十人' }, desc: { ko: '동료 70명 (도감 70인)', ja: '仲間70人（図鑑70人）' } },
   { id: 'a33', goal: 1, value: urOwned, reward: { crest: 1, crystal: 500 },
     name: { ko: '전설과 함께', ja: '伝説と共に' }, desc: { ko: 'UR 동료 1명', ja: 'UR仲間1人' } },
   { id: 'a34', goal: 50, value: (s) => s.progress.stage, reward: { ticket: 4 },
@@ -154,4 +158,8 @@ export const ACHIEVEMENTS = [
     name: { ko: '첫 각성', ja: '最初の覚醒' }, desc: { ko: '동료 각성 1단계', ja: '仲間の覚醒1段階' } },
   { id: 'a47', goal: 10, value: (s) => (s.stats.aw || 0), reward: { imperial: 20, crest: 2 },
     name: { ko: '별이 열 번', ja: '星十度' }, desc: { ko: '동료 각성 10단계', ja: '仲間の覚醒10段階' } },
+  { id: 'a48', goal: 1, value: bondsInked, reward: { token: 2, crystal: 100 },
+    name: { ko: '첫 인연', ja: '最初の絆' }, desc: { ko: '인연 각인 1쌍', ja: '絆の刻印1組' } },
+  { id: 'a49', goal: 10, value: bondsInked, reward: { crest: 2, imperial: 10 },
+    name: { ko: '이어진 사람들', ja: '繋がる人々' }, desc: { ko: '인연 각인 10쌍', ja: '絆の刻印10組' } },
 ];

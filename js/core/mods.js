@@ -2,14 +2,15 @@
 // 수익·전투력·병력의 모든 배율을 여기 한 곳에서 더하고, 항목별 기여도(breakdown)를 함께 낸다.
 // UI(수익 분해·기여도 분해)와 전투 판정이 같은 데이터를 쓰므로 화면과 판정이 어긋나지 않는다.
 // 새 시스템(정책·연구·인연·시장)은 이 파일의 리듀서에 항목을 한 줄 더하면 끝난다.
-import { BUILDINGS, BUILDING_BY_ID, ELEMENT_META } from '../data/buildings.js?v=4.0.0-beta1';
-import { FELLOW_BY_ID } from '../data/fellows.js?v=4.0.0-beta1';
-import { NODES, GRAD_BONUS, gradIncomeBonus } from '../data/domain.js?v=4.0.0-beta1';
+import { BUILDINGS, BUILDING_BY_ID, ELEMENT_META } from '../data/buildings.js?v=4.0.0-beta2';
+import { FELLOW_BY_ID } from '../data/fellows.js?v=4.0.0-beta2';
+import { NODES, GRAD_BONUS, gradIncomeBonus } from '../data/domain.js?v=4.0.0-beta2';
 import {
   knightIncomeBonus, knightPowerBonus, knightArmyBonus,
   castleIncomeBonus, castlePowerBonus, castleArmyBonus, armyPower,
-} from '../data/domain.js?v=4.0.0-beta1';
-import { kingdomBonus } from '../data/kingdom.js?v=4.0.0-beta1';
+} from '../data/domain.js?v=4.0.0-beta2';
+import { kingdomBonus } from '../data/kingdom.js?v=4.0.0-beta2';
+import { BONDS, BOND_INCOME, BOND_POWER, bondStage } from '../data/bonds.js?v=4.0.0-beta2';
 
 /* ---------- 기본 수치 ---------- */
 export const GRADE_POWER = { R: 150, SR: 450, SSR: 1150, UR: 3200 };
@@ -178,6 +179,16 @@ export function powerIncomeBonus(state) {
   return Math.min(0.5, powerMods(state).base / 100000 * 0.10);
 }
 
+/**
+ * 인연(§5.8-3) — 둘 다 Lv20을 넘긴 쌍만 계정 전체에 보탠다.
+ * 한 명만 키우면 0이라, 100명 육성에 "짝을 같이 키우는" 이유가 생긴다.
+ */
+export function bondMods(state) {
+  let pairs = 0;
+  for (const b of BONDS) if (bondStage(state, b) >= 1) pairs += 1;
+  return { pairs, income: BOND_INCOME * pairs, power: BOND_POWER * pairs };
+}
+
 /** 성주 이후의 % 배율 묶음 */
 export function stewardMuls(state) {
   const d = state.domain;
@@ -194,7 +205,7 @@ export function stewardMuls(state) {
 
 export function incomeMul(state) {
   const m = stewardMuls(state);
-  return 1 + m.knight + m.castle + m.nodes + m.kingdom + m.prestige;
+  return 1 + m.knight + m.castle + m.nodes + m.kingdom + m.prestige + bondMods(state).income;
 }
 
 export function baseIncome(state) {
@@ -253,6 +264,7 @@ export function incomeMods(state) {
   const achieve = (core + place + grad) * (achievementBonus(state) - 1);
   const sub = core + place + grad + achieve;
   const m = stewardMuls(state);
+  const bond = bondMods(state);
   const tax = domainTax(state);
   const rows = [
     { k: 'facility', amt: core, value: core },
@@ -263,6 +275,7 @@ export function incomeMods(state) {
     { k: 'castle', pct: m.castle, amt: sub * m.castle, value: sub * m.castle },
     { k: 'nodes', pct: m.nodes, amt: sub * m.nodes, value: sub * m.nodes },
     { k: 'kingdom', pct: m.kingdom, amt: sub * m.kingdom, value: sub * m.kingdom },
+    { k: 'bond', pct: bond.income, amt: sub * bond.income, value: sub * bond.income },
     { k: 'prestige', pct: m.prestige, amt: sub * m.prestige, value: sub * m.prestige },
     { k: 'tax', amt: tax, value: tax },
   ];
@@ -271,7 +284,7 @@ export function incomeMods(state) {
   const net = gross - upkeep.cost;
   return {
     rows, gross, net, total: net, tax, sub, facilities: core, placement: place, grad, achieve,
-    muls: m, upkeep, upkeepRow: { k: 'upkeep', amt: -upkeep.cost, value: -upkeep.cost },
+    muls: m, bond, upkeep, upkeepRow: { k: 'upkeep', amt: -upkeep.cost, value: -upkeep.cost },
   };
 }
 
@@ -291,25 +304,28 @@ export function teamCorePower(state) {
   return sum;
 }
 
-/** 기본 전투력 = 편성 합계 × 기사단 × 영주성 × 대륙 */
+/** 기본 전투력 = 편성 합계 × 기사단 × 영주성 × 대륙 × 인연 */
 export function powerMods(state) {
   const d = state.domain || {};
   const core = teamCorePower(state);
   const kn = knightPowerBonus(d.knightLv || 1);
   const ca = d.castle ? castlePowerBonus(d.castleLv || 1) : 0;
   const kg = kingdomBonus(state).powerMul;
-  const base = Math.round(core * (1 + kn) * (1 + ca) * (1 + kg));
+  const bd = bondMods(state).power;
+  const base = Math.round(core * (1 + kn) * (1 + ca) * (1 + kg) * (1 + bd));
   const r1 = Math.round(core);
   const r2 = Math.round(core * kn);
   const r3 = Math.round(core * (1 + kn) * ca);
-  const r4 = base - r1 - r2 - r3;
+  const r4 = Math.round(core * (1 + kn) * (1 + ca) * kg);
+  const r5 = base - r1 - r2 - r3 - r4;
   return {
-    core, base, knight: kn, castle: ca, kingdom: kg,
+    core, base, knight: kn, castle: ca, kingdom: kg, bond: bd,
     rows: [
       { k: 'base', amt: r1, value: core },
       { k: 'knight', pct: kn, amt: r2, value: core * kn },
       { k: 'castle', pct: ca, amt: r3, value: core * (1 + kn) * ca },
       { k: 'kingdom', pct: kg, amt: r4, value: core * (1 + kn) * (1 + ca) * kg },
+      { k: 'bond', pct: bd, amt: r5, value: core * (1 + kn) * (1 + ca) * (1 + kg) * bd },
     ],
   };
 }

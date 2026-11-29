@@ -1,13 +1,13 @@
 // [소환] — 위시리스트 · 주간 순환 픽업 · 천장 분리(UR 80 / SSR 20) · 1회/10연 · 무료 · 증표 교환 · 도감
-import { FELLOWS, FELLOW_BY_ID, GRADE_META, GRADE_ORDER } from '../data/fellows.js?v=4.0.0-beta1';
-import { ELEMENT_META } from '../data/buildings.js?v=4.0.0-beta1';
-import * as A from '../core/actions.js?v=4.0.0-beta1';
-import { G } from '../core/state.js?v=4.0.0-beta1';
+import { FELLOWS, FELLOW_BY_ID, GRADE_META, GRADE_ORDER } from '../data/fellows.js?v=4.0.0-beta2';
+import { ELEMENT_META } from '../data/buildings.js?v=4.0.0-beta2';
+import * as A from '../core/actions.js?v=4.0.0-beta2';
+import { G } from '../core/state.js?v=4.0.0-beta2';
 import {
   t, L, fmt, fmtInt, icon, act, esc, openModal, closeModal, toast, bar, refreshUI, gradeTag,
-} from './common.js?v=4.0.0-beta1';
-import { summonPortal, chibiImg } from './sprites.js?v=4.0.0-beta1';
-import { sfx } from '../audio.js?v=4.0.0-beta1';
+} from './common.js?v=4.0.0-beta2';
+import { summonPortal, chibiImg } from './sprites.js?v=4.0.0-beta2';
+import { sfx } from '../audio.js?v=4.0.0-beta2';
 
 const s = () => G.s;
 const SHARDS = { R: 10, SR: 20, SSR: 40, UR: 80 };

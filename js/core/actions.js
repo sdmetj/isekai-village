@@ -1,24 +1,27 @@
 // 게임 액션 — 상태 변경은 전부 여기를 지나간다.
-import { BUILDINGS, BUILDING_BY_ID, CASTLE } from '../data/buildings.js?v=4.0.0-beta1';
-import { FELLOWS, FELLOW_BY_ID } from '../data/fellows.js?v=4.0.0-beta1';
-import { STAGE_BY_N, SCENES } from '../data/stages.js?v=4.0.0-beta1';
-import { DAILY_QUESTS, DAILY_BONUS, ACHIEVEMENTS } from '../data/quests.js?v=4.0.0-beta1';
+import { BUILDINGS, BUILDING_BY_ID, CASTLE } from '../data/buildings.js?v=4.0.0-beta2';
+import { FELLOWS, FELLOW_BY_ID } from '../data/fellows.js?v=4.0.0-beta2';
+import {
+  BONDS, bondStage, BOND_INCOME, BOND_POWER, BOND_REWARD,
+} from '../data/bonds.js?v=4.0.0-beta2';
+import { STAGE_BY_N, SCENES } from '../data/stages.js?v=4.0.0-beta2';
+import { DAILY_QUESTS, DAILY_BONUS, ACHIEVEMENTS } from '../data/quests.js?v=4.0.0-beta2';
 import {
   DUNGEONS, trialReq, bossHp, BOSS_TIERS, BOSS_NAMES, BOSS_ATTEMPTS, GOLEM_HOURS,
-} from '../data/dungeons.js?v=4.0.0-beta1';
+} from '../data/dungeons.js?v=4.0.0-beta2';
 import {
   NODES, NODE_BY_ID, KNIGHT_MAX, knightCost, SCHOOL_MAX_STUDENTS, SCHOOL_TOTAL, GRAD_POINTS,
   GROW_PER_MIN, enrollCost, CHILD_NAMES, soldierCap, recruitCost, trainCost,
   ARMY_MAX_TRAIN, STEWARD_REQ, KING_REQ,
   CASTLE_MAX_LV, castleCost, castleIncomeBonus,
-} from '../data/domain.js?v=4.0.0-beta1';
+} from '../data/domain.js?v=4.0.0-beta2';
 import {
   KINGDOMS, KINGDOM_BY_ID, campaignPhase, campaignRemain, marchMs, siegeMs, kingdomBonus,
-} from '../data/kingdom.js?v=4.0.0-beta1';
-import * as B from './balance.js?v=4.0.0-beta1';
-import * as M from './mods.js?v=4.0.0-beta1';
-import { G, touch, dayKey } from './state.js?v=4.0.0-beta1';
-import { refreshTimers } from './save.js?v=4.0.0-beta1';
+} from '../data/kingdom.js?v=4.0.0-beta2';
+import * as B from './balance.js?v=4.0.0-beta2';
+import * as M from './mods.js?v=4.0.0-beta2';
+import { G, touch, dayKey } from './state.js?v=4.0.0-beta2';
+import { refreshTimers } from './save.js?v=4.0.0-beta2';
 
 export const S = () => G.s;
 export const income = () => B.totalIncome(G.s);
@@ -207,6 +210,7 @@ export function levelUpFellow(id, times = 1) {
   }
   if (!done) return { ok: false, reason: 'cap', cap };
   questProgress('level', 1);
+  checkBondRewards();
   touch();
   checkAchievements();
   return { ok: true, cost: spent, lv: f.lv, count: done };
@@ -451,6 +455,58 @@ export function combatInfo(kind, id) {
 
 export function isInParty(id) {
   return (S().party || []).includes(id);
+}
+
+/* ---------- 인연 (4B-2, §5.8-3) — 두 사람이 함께 자라야 각인된다 ---------- */
+/** 인연 도감용 — 35쌍의 단계·보유·수령 상태 */
+export function bondInfo(s = S()) {
+  const marks = (s.v4 && s.v4.bonds && s.v4.bonds.marks) || {};
+  const list = BONDS.map((b) => {
+    const fa = s.fellows[b.a];
+    const fb = s.fellows[b.b];
+    const stage = bondStage(s, b);
+    return {
+      ...b, stage, owned: !!(fa && fb),
+      lvA: fa ? fa.lv || 1 : 0, lvB: fb ? fb.lv || 1 : 0,
+      lv: (fa && fb) ? Math.min(fa.lv || 1, fb.lv || 1) : 0,
+      rewarded: marks[b.id] || 0,
+    };
+  });
+  const inked = list.filter((x) => x.stage >= 1).length;
+  return {
+    list, inked, total: BONDS.length,
+    income: BOND_INCOME * inked, power: BOND_POWER * inked,
+  };
+}
+
+/** 2·3단계 보상 — 레벨이 닿은 순간 한 번만 지급한다(멱등) */
+export function checkBondRewards() {
+  const s = S();
+  if (!s || !s.v4 || !s.v4.bonds) return [];
+  const marks = s.v4.bonds.marks || (s.v4.bonds.marks = {});
+  const got = [];
+  for (const b of BONDS) {
+    const stage = bondStage(s, b);
+    const done = marks[b.id] || 0;
+    for (let lv = 2; lv <= stage; lv++) {
+      if (lv <= done) continue;
+      const rw = BOND_REWARD[lv];
+      if (!rw) continue;
+      if (rw.shards) {
+        s.fellows[b.a].shards += rw.shards;
+        s.fellows[b.b].shards += rw.shards;
+      }
+      if (rw.token) s.token += rw.token;
+      if (rw.crystal) s.crystal += rw.crystal;
+      marks[b.id] = lv;
+      got.push({ id: b.id, stage: lv, reward: rw });
+    }
+  }
+  if (got.length) {
+    touch();
+    checkAchievements();
+  }
+  return got;
 }
 
 /* ---------- 소환 (4B) — 위시리스트 · 주간 순환 픽업 · 천장 분리 ---------- */
