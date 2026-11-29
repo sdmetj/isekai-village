@@ -344,10 +344,10 @@ body::before {
 .mb-sign::after { right: 3px; }
 .mb-sign b { font-size: 9px; color: #ffe0a0; opacity: .95; }
 .mb-inc {
-  display: inline-flex; align-items: center; gap: 2px; margin-top: 3px;
+  display: inline-flex; align-items: center; gap: 2px; margin-top: 2px;
   padding: 1px 6px; border-radius: 999px;
-  background: rgba(10,16,28,.72); border: 1px solid rgba(232,192,122,.35);
-  font-size: 9.5px; font-weight: 800; color: #ffe6b3;
+  background: rgba(10,16,28,.6); border: 1px solid rgba(232,192,122,.3);
+  font-size: 9px; font-weight: 800; color: #ffe6b3; opacity: .9;
 }
 .mb-inc .ic { width: 9px; height: 9px; }
 .mb-face { position: absolute; right: -2px; bottom: 2px; width: 26%; }
@@ -355,15 +355,18 @@ body::before {
 
 .map-plot {
   position: absolute; transform: translate(-50%, -50%) scale(var(--s, 1));
-  display: flex; flex-direction: column; align-items: center; gap: 1px;
-  padding: 6px 10px; border-radius: 12px;
-  border: 1.5px dashed rgba(255,246,220,.5);
-  background: rgba(18,26,42,.28);
+  width: 44px; height: 44px; border-radius: 50%;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0;
+  padding: 0;
+  border: 1.5px dashed rgba(255,246,220,.55);
+  background: rgba(18,26,42,.32);
   backdrop-filter: blur(1px);
   color: #fff4dc;
-  transition: background .15s ease;
 }
-.map-plot:active { background: rgba(232,192,122,.25); }
+.map-plot .plot-mark { font-size: 12px; opacity: .8; }
+.map-plot .plot-hint { font-size: 8px; font-weight: 800; letter-spacing: .2px; opacity: .85; }
+.map-plot .plot-name { display: none; }
+.map-plot:active { background: rgba(232,192,122,.28); border-style: solid; }
 .plot-mark { font-size: 13px; opacity: .85; display: flex; }
 .plot-name { font-size: 9.5px; font-weight: 800; letter-spacing: .6px; opacity: .9; }
 .plot-hint { font-size: 8.5px; opacity: .8; white-space: nowrap; }
@@ -451,12 +454,14 @@ body::before {
 .ms-info .ic { width: 12px; height: 12px; }
 
 .offline-card {
-  position: absolute; left: 10px; right: 10px; bottom: 10px; z-index: 4;
+  position: absolute; left: 10px; right: 10px; top: 38px; z-index: 4;
   display: flex; align-items: center; gap: 7px;
   padding: 7px 9px; border-radius: 13px;
   background: linear-gradient(180deg, rgba(38,50,80,.96), rgba(20,27,46,.96));
   border: 1px solid var(--line-2); box-shadow: var(--sh);
+  animation: offIn .3s ease both;
 }
+@keyframes offIn { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
 .oc-main { display: flex; align-items: center; gap: 4px; font-size: 10.5px; color: #e8d6b4; }
 .oc-main .ic { width: 12px; height: 12px; }
 .oc-main b { font-weight: 800; color: #fff1d8; white-space: nowrap; }

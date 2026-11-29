@@ -66,10 +66,10 @@ export function renderVillage(root, preservedWalkers) {
             if (!built) {
               const n = def.unlockStage;
               const label = `${Math.floor((n - 1) / 10) + 1}-${((n - 1) % 10) + 1}`;
-              return `<button class="map-plot" style="left:${x}%;top:${y}%;--s:${sc}" data-act="plot" data-id="${def.id}">
+              return `<button class="map-plot" style="left:${x}%;top:${y}%;--s:${sc}" data-act="plot" data-id="${def.id}" aria-label="${esc(L(def.name))}">
                 <span class="plot-mark">${icon('lock')}</span>
-                <span class="plot-name">${esc(t('village.emptyPlot'))}</span>
-                <span class="plot-hint">${esc(t('village.locked', { stage: label }))}</span>
+                <span class="plot-hint">${label}</span>
+                <span class="plot-name">${esc(L(def.name))}</span>
               </button>`;
             }
             const income = B.buildingIncome(st, def.id);
@@ -125,10 +125,17 @@ export function renderVillage(root, preservedWalkers) {
 
   startWalkers(preservedWalkers);
   fitMapCanvas();
+  requestAnimationFrame(fitMapCanvas);
+  setTimeout(fitMapCanvas, 80);
+  setTimeout(fitMapCanvas, 350);
   if (!fitBound) {
     fitBound = true;
     window.addEventListener('resize', fitMapCanvas);
     window.addEventListener('orientationchange', () => setTimeout(fitMapCanvas, 120));
+    if (window.ResizeObserver) {
+      const stage = document.querySelector('.map-stage');
+      if (stage) new ResizeObserver(() => fitMapCanvas()).observe(stage);
+    }
   }
 }
 
@@ -413,7 +420,7 @@ act('plot', (d) => {
   if (!def) return;
   const n = def.unlockStage;
   const label = `${Math.floor((n - 1) / 10) + 1}-${((n - 1) % 10) + 1}`;
-  toast(t('village.locked', { stage: label }), { kind: 'warn', icon: 'lock' });
+  toast(`${L(def.name)} · ${t('village.locked', { stage: label })}`, { kind: 'warn', icon: 'lock' });
 });
 
 act('upgrade', (d) => {
