@@ -1,5 +1,5 @@
 // 모험 — 4챕터 40스테이지 (보스 8) + 챕터·계급 스토리
-// 요구 전투력 = round(280 * 1.15^(n-1))
+// 요구 전투력 = round(280 * 1.13^(n-1))
 
 export const CHAPTERS = [
   { n: 1, start: 1,  end: 10, name: { ko: '여명의 초원', ja: '黎明の草原' },
@@ -119,7 +119,7 @@ const REWARD_OVERRIDE = {
 };
 
 export const REQ_BASE = 280;
-export const REQ_GROWTH = 1.15;
+export const REQ_GROWTH = 1.13;
 
 export function reqPower(n) {
   return Math.round(REQ_BASE * Math.pow(REQ_GROWTH, n - 1));
