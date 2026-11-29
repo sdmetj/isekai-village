@@ -1,5 +1,5 @@
 // 게임 상태 — 생성 · 시간 키 · 마이그레이션 (v1·v2 저장도 이어서 쓸 수 있다)
-import { FELLOWS } from '../data/fellows.js?v=3.0.10';
+import { FELLOWS } from '../data/fellows.js?v=3.0.11';
 
 export const SAVE_KEY = 'isekai_territory_save_v2';
 export const LEGACY_KEY = 'isekai_village_save_v1';
