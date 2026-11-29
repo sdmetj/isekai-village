@@ -1,13 +1,13 @@
 // 전투 — 3초 자동 + 즉시 스킵 · 5인 편성 아레나
 // 편성 동료가 타이밍마다 고유 스킬을 발동한다 (컷인 배너 + 플래시 + 실제 수치).
-import { FELLOW_BY_ID, GRADE_META } from '../data/fellows.js?v=4.0.0-beta3';
-import { STAGE_BY_N, MOB_NAMES } from '../data/stages.js?v=4.0.0-beta3';
-import * as A from '../core/actions.js?v=4.0.0-beta3';
-import * as B from '../core/balance.js?v=4.0.0-beta3';
-import { G } from '../core/state.js?v=4.0.0-beta3';
-import { t, L, fmt, fmtInt, icon, esc, haptic, contribBar, contribRows } from './common.js?v=4.0.0-beta3';
-import { monsterImg, chibiImg, asset } from './sprites.js?v=4.0.0-beta3';
-import { sfx } from '../audio.js?v=4.0.0-beta3';
+import { FELLOW_BY_ID, GRADE_META } from '../data/fellows.js?v=4.0.0-rc1';
+import { STAGE_BY_N, MOB_NAMES } from '../data/stages.js?v=4.0.0-rc1';
+import * as A from '../core/actions.js?v=4.0.0-rc1';
+import * as B from '../core/balance.js?v=4.0.0-rc1';
+import { G } from '../core/state.js?v=4.0.0-rc1';
+import { t, L, fmt, fmtInt, icon, esc, haptic, contribBar, contribRows } from './common.js?v=4.0.0-rc1';
+import { monsterImg, chibiImg, asset } from './sprites.js?v=4.0.0-rc1';
+import { sfx } from '../audio.js?v=4.0.0-rc1';
 
 let timers = [];
 let open = false;

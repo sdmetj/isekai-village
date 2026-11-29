@@ -1,9 +1,9 @@
 // 공통 UI — DOM 헬퍼 · 모달/시트 · 토스트 · 액션 위임
-import { t, L, fmt, fmtInt, fmtTime, lang } from '../data/i18n.js?v=4.0.0-beta3';
-import { icon, asset, rankEmblem } from './sprites.js?v=4.0.0-beta3';
-import { GRADE_META } from '../data/fellows.js?v=4.0.0-beta3';
-import { ELEMENT_META } from '../data/buildings.js?v=4.0.0-beta3';
-import { sfx } from '../audio.js?v=4.0.0-beta3';
+import { t, L, fmt, fmtInt, fmtTime, lang } from '../data/i18n.js?v=4.0.0-rc1';
+import { icon, asset, rankEmblem } from './sprites.js?v=4.0.0-rc1';
+import { GRADE_META } from '../data/fellows.js?v=4.0.0-rc1';
+import { ELEMENT_META } from '../data/buildings.js?v=4.0.0-rc1';
+import { sfx } from '../audio.js?v=4.0.0-rc1';
 
 export { t, L, fmt, fmtInt, fmtTime, icon, lang, rankEmblem };
 
@@ -209,7 +209,7 @@ export function elemChip(el, label = '') {
 export const CONTRIB_COLORS = {
   base: '#8fa6c8', soldiers: '#8fa6c8', vanguard: '#c9a05a',
   element: '#3fa3ad', formation: '#e8c07a', role: '#a894e8', skill: '#e8798f',
-  facility: '#8fa6c8', placement: '#3fa3ad', grad: '#7a72d6', achieve: '#c9a05a',
+  facility: '#8fa6c8', placement: '#3fa3ad', assist: '#7ad0b0', grad: '#7a72d6', achieve: '#c9a05a',
   knight: '#e8c07a', castle: '#c9a05a', nodes: '#4f9e74', kingdom: '#7a72d6',
   prestige: '#e8798f', tax: '#9fe0b8', upkeep: '#df7189',
 };

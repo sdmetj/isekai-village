@@ -1,40 +1,42 @@
 // [영지 정보] — 계급·성 / 기사단 / 학교(수강생·졸업생 관리) / 영토(병사·점령전) / 대륙(국왕)
-import { CASTLE, BUILDING_BY_ID, BUILDINGS, ELEMENT_META } from '../data/buildings.js?v=4.0.0-beta3';
+import { CASTLE, BUILDING_BY_ID, BUILDINGS, ELEMENT_META } from '../data/buildings.js?v=4.0.0-rc1';
 import {
   RANKS, FUTURE_RANKS, NODES, KNIGHT_MAX, knightCost, knightPowerBonus, knightArmyBonus,
   knightIncomeBonus, SCHOOL_MAX_STUDENTS, SCHOOL_TOTAL, enrollCost, soldierCap, GRAD_POINTS,
   gradIncomeBonus, GRAD_BONUS, CASTLE_MAX_LV, castleCost, castleIncomeBonus, KING_REQ,
-} from '../data/domain.js?v=4.0.0-beta3';
-import { KINGDOMS, kingdomBonus } from '../data/kingdom.js?v=4.0.0-beta3';
-import * as B from '../core/balance.js?v=4.0.0-beta3';
-import * as A from '../core/actions.js?v=4.0.0-beta3';
-import { G } from '../core/state.js?v=4.0.0-beta3';
+} from '../data/domain.js?v=4.0.0-rc1';
+import { KINGDOMS, kingdomBonus } from '../data/kingdom.js?v=4.0.0-rc1';
+import * as B from '../core/balance.js?v=4.0.0-rc1';
+import * as A from '../core/actions.js?v=4.0.0-rc1';
+import { G } from '../core/state.js?v=4.0.0-rc1';
 import {
   t, L, fmt, fmtInt, fmtTime, icon, act, esc, UIState, openModal, closeModal, openSheet, closeSheet,
   toast, bar, refreshUI, confirmBox, contribBar, contribRows, elemChip,
-} from './common.js?v=4.0.0-beta3';
-import { buildingImg, rankEmblem, chibiImg } from './sprites.js?v=4.0.0-beta3';
-import { startWar, isWarOpen } from './war.js?v=4.0.0-beta3';
-import { KINGDOM_BY_ID } from '../data/kingdom.js?v=4.0.0-beta3';
-import { FELLOWS } from '../data/fellows.js?v=4.0.0-beta3';
-import { saveNow } from '../core/save.js?v=4.0.0-beta3';
-import { sfx } from '../audio.js?v=4.0.0-beta3';
+} from './common.js?v=4.0.0-rc1';
+import { buildingImg, rankEmblem, chibiImg } from './sprites.js?v=4.0.0-rc1';
+import { startWar, isWarOpen } from './war.js?v=4.0.0-rc1';
+import { KINGDOM_BY_ID } from '../data/kingdom.js?v=4.0.0-rc1';
+import { FELLOWS, FELLOW_BY_ID } from '../data/fellows.js?v=4.0.0-rc1';
+import { TAG_LABEL, TEAM_SIZE } from '../data/dispatch.js?v=4.0.0-rc1';
+import { saveNow } from '../core/save.js?v=4.0.0-rc1';
+import { sfx } from '../audio.js?v=4.0.0-rc1';
 
 const s = () => G.s;
 /** 마이너스 금액 — 0에 가까우면 그냥 0 */
 const neg = (v) => (Math.abs(v) < 0.05 ? '0' : '-' + fmt(Math.abs(v)));
 
-const TABS = ['rank', 'knight', 'school', 'territory', 'kingdom'];
+const TABS = ['rank', 'knight', 'school', 'territory', 'dispatch', 'kingdom'];
 
 const TAB_LABEL = {
   rank: { ko: '계급', ja: '階級' },
   knight: { ko: '기사단', ja: '騎士団' },
   school: { ko: '학교', ja: '学校' },
   territory: { ko: '영토', ja: '領土' },
+  dispatch: { ko: '파견', ja: '派遣' },
   kingdom: { ko: '대륙', ja: '大陸' },
 };
 
-const TAB_ICON = { rank: 'crown', knight: 'sword', school: 'book', territory: 'flag', kingdom: 'globe' };
+const TAB_ICON = { rank: 'crown', knight: 'sword', school: 'book', territory: 'flag', dispatch: 'users', kingdom: 'globe' };
 
 export function openDomain(tab) {
   UIState.kingdomSheet = null;
@@ -140,7 +142,8 @@ function domainHTML() {
       ${tab === 'rank' ? rankTab()
         : tab === 'knight' ? knightTab()
           : tab === 'school' ? schoolTab()
-            : tab === 'territory' ? territoryTab() : kingdomTab()}
+            : tab === 'territory' ? territoryTab()
+              : tab === 'dispatch' ? dispatchTab() : kingdomTab()}
     </div>`;
 }
 
@@ -474,7 +477,180 @@ function territoryTab() {
     <div class="fac-note">${icon('gold')} ${esc(t('dom.taxTotal', { n: fmt(B.domainTax(st)) }))} · ${esc(L({ ko: '점령지 수익 배율', ja: '占領地の収入倍率' }))} +${Math.round(B.nodeIncomeMul(st) * 100)}%</div>`;
 }
 
+
+/* ---------------- 파견 (4C-2) ---------------- */
+const TAG_COLOR = { battle: '#C9576B', manage: '#4F9E74', balance: '#7A72D6' };
+const tagColor = (t) => (ELEMENT_META[t] ? ELEMENT_META[t].color : (TAG_COLOR[t] || '#8fa6c8'));
+const tagName = (t) => (TAG_LABEL[t] ? L(TAG_LABEL[t]) : t);
+
+function tagChips(mission, tag, withHave) {
+  return (mission.tags || []).map((req) => {
+    const row = tag ? tag.rows.find((r) => r.t === req.t) : null;
+    const have = row ? row.have : 0;
+    const ok = have >= req.n;
+    return `<span class="dsp-tag ${withHave && ok ? 'ok' : ''}">
+      <i style="background:${tagColor(req.t)}"></i>${esc(tagName(req.t))}
+      ${withHave ? `<b>${have}/${req.n}</b>` : `<b>${req.n}</b>`}
+    </span>`;
+  }).join('');
+}
+
+function missionRewards(mission) {
+  const st = s();
+  const rw = mission.reward || {};
+  const gold = Math.floor(B.totalIncome(st) * (rw.goldSec || 0));
+  return [
+    gold > 0 ? `<span>${icon('gold')}${fmt(gold)}</span>` : '',
+    rw.crystal ? `<span>${icon('crystal')}${rw.crystal}</span>` : '',
+    rw.potion ? `<span>${icon('potion')}${rw.potion}</span>` : '',
+    rw.imperial ? `<span>${icon('crown')}${rw.imperial}</span>` : '',
+    rw.shards ? `<span>${icon('star')}${rw.shards} ×${TEAM_SIZE}</span>` : '',
+  ].filter(Boolean).join('');
+}
+
+function dispatchCard(slot) {
+  const st = s();
+  if (!slot.open) {
+    return `<div class="dsp-card locked">
+      <div class="dsp-lockrow">${icon('lock')}<span>${esc(t('dsp.slotLocked', { n: st.buildings.guild && st.buildings.guild.lv >= 8 ? 16 : 8 }))}</span></div>
+    </div>`;
+  }
+  const m = slot.mission;
+  if (!m) return '';
+  const head = `<div class="dsp-card-head">
+      <span class="dsp-team">${esc(t('dsp.team', { n: slot.i + 1 }))}</span>
+      <span class="dsp-hours">${icon('clock')}${esc(t('dsp.hours', { n: m.hours }))}</span>
+    </div>
+    <div class="dsp-name">${esc(L(m.name))}</div>
+    <p class="dsp-desc">${esc(L(m.desc))}</p>`;
+
+  if (slot.idle) {
+    return `<div class="dsp-card">
+      ${head}
+      <div class="dsp-tags"><span class="dsp-tag-label">${esc(t('dsp.tags'))}</span>${tagChips(m, null, false)}</div>
+      <div class="dsp-rw">${missionRewards(m)}</div>
+      <button class="btn btn-primary wide sm" data-act="dspStart" data-slot="${slot.i}">
+        ${icon('users')} ${esc(t('dsp.send'))}<small>${esc(t('dsp.free', { n: A.dispatchFreeFellows().length }))}</small>
+      </button>
+    </div>`;
+  }
+
+  const members = slot.members.map((x) => `<span class="dsp-mem">
+      ${chibiImg(x.id, 'dsp-chibi')}
+      <small>${esc(L(x.def.name))}</small>
+    </span>`).join('');
+  const tag = slot.tag;
+  const state = slot.ready
+    ? `<div class="dsp-ready">${icon('check')} ${esc(t('dsp.returned'))}${slot.great ? ` · <b>${esc(t('dsp.great'))}</b>` : ''}</div>
+       <button class="btn btn-primary wide sm" data-act="dspClaim" data-slot="${slot.i}">
+         ${icon('gift')} ${esc(t('dsp.claim'))}
+       </button>`
+    : `<div class="dsp-remain">${esc(t('dsp.remain'))} <span data-remain="${slot.endAt}">${fmtTime(slot.remain / 1000)}</span></div>
+       <div class="dsp-prog">${bar(1 - Math.min(1, slot.remain / Math.max(1, slot.endAt - slot.startAt)))}</div>`;
+  return `<div class="dsp-card run">
+    ${head}
+    <div class="dsp-mems">${members}</div>
+    <div class="dsp-tags">${tagChips(m, tag, true)}${tag && tag.surplus > 0 ? `<span class="dsp-tag extra">${esc(t('dsp.surplus', { n: tag.surplus }))}</span>` : ''}</div>
+    ${state}
+  </div>`;
+}
+
+function dispatchTab() {
+  const st = s();
+  const info = A.dispatchInfo();
+  if (!info.open) {
+    const guild = st.buildings.guild;
+    const lv = guild && guild.lv ? guild.lv : 0;
+    return `<div class="kmap-lock">
+      <div class="lock-big">${icon('users')}</div>
+      <div class="kmap-lock-t">${esc(t('dsp.locked'))}</div>
+      <p class="fac-lock">${esc(t('dsp.guildLv', { n: lv }))} · ${esc(L({ ko: '스테이지 12에서 접수소가 열려요', ja: 'ステージ12で受付所が開きます' }))}</p>
+    </div>`;
+  }
+  const free = A.dispatchFreeFellows().length;
+  return `
+    <div class="dsp-head">
+      <div class="dsp-h-l">
+        <b>${esc(t('dsp.cap', { a: info.cap, b: 3 }))}</b>
+        <span>${esc(t('dsp.done', { n: info.done }))}</span>
+      </div>
+      <div class="dsp-h-r">${info.nextCapLv ? esc(t('dsp.capNext', { n: info.nextCapLv })) : ''}</div>
+    </div>
+    <div class="dsp-list">${info.slots.map(dispatchCard).join('')}</div>
+    <div class="dsp-rule">${icon('sparkle')} ${esc(t('dsp.greatRule'))}</div>
+    <div class="fac-note">${icon('users')} ${esc(t('dsp.note'))} · ${esc(t('dsp.free', { n: free }))}</div>`;
+}
+
+/** 팀원 고르기 시트 */
+function autoPickFor(mission) {
+  const st = s();
+  const pool = A.dispatchFreeFellows().map((x) => x.def);
+  const chosen = [];
+  const need = (mission.tags || []).map((r) => ({ t: r.t, n: r.n }));
+  for (const req of need) {
+    let filled = chosen.filter((d) => d.el === req.t || d.role === req.t).length;
+    while (filled < req.n && chosen.length < TEAM_SIZE) {
+      const next = pool.find((d) => !chosen.includes(d) && (d.el === req.t || d.role === req.t));
+      if (!next) break;
+      chosen.push(next);
+      filled += 1;
+    }
+  }
+  for (const d of pool) {
+    if (chosen.length >= TEAM_SIZE) break;
+    if (!chosen.includes(d)) chosen.push(d);
+  }
+  return chosen.slice(0, TEAM_SIZE).map((d) => d.id);
+}
+
+function dispatchSheetHTML() {
+  const info = A.dispatchInfo();
+  const slot = info.slots[Math.max(0, Math.min(2, UIState.dspSlot || 0))];
+  if (!slot || !slot.mission) return `<div class="dsp-sheet"><p>${esc(t('toast.locked'))}</p></div>`;
+  const mission = slot.mission;
+  const pick = (UIState.dspPick || []).filter((id) => FELLOW_BY_ID[id]);
+  const match = A.dispatchTeamMatch(mission.id, pick);
+  const cands = A.dispatchFreeFellows();
+  const rows = cands.length
+    ? cands.map(({ def, f }) => {
+      const on = pick.includes(def.id);
+      return `<button class="dsp-cand ${on ? 'on' : ''}" data-act="dspPick" data-id="${def.id}">
+        <span class="dsp-cand-img">${chibiImg(def.id, 'dsp-chibi')}</span>
+        <span class="dsp-cand-tx">
+          <b>${esc(L(def.name))}</b>
+          <small>${def.grade} · Lv ${f.lv}</small>
+        </span>
+        <span class="dsp-cand-tags">${[def.el, def.role].map((tg) => `<i style="background:${tagColor(tg)}" title="${esc(tagName(tg))}"></i>`).join('')}</span>
+        <span class="dsp-cand-pick">${on ? icon('check') : icon('plus')}</span>
+      </button>`;
+    }).join('')
+    : `<div class="dsp-empty">${esc(t('dsp.empty'))}</div>`;
+
+  return `<div class="dsp-sheet">
+    <div class="dsp-sh-head">
+      <div class="dsp-sh-name">${esc(L(mission.name))}</div>
+      <div class="dsp-sh-meta">${icon('clock')}${esc(t('dsp.hours', { n: mission.hours }))} · ${esc(t('dsp.members', { a: pick.length, b: TEAM_SIZE }))}</div>
+    </div>
+    <div class="dsp-tags big">${tagChips(mission, match.tag, true)}</div>
+    <div class="dsp-rw">${missionRewards(mission)}</div>
+    <div class="dsp-pickhead">
+      <span class="sec-label">${esc(t('dsp.pick'))}</span>
+      <button class="btn btn-ghost sm" data-act="dspAuto">${icon('sparkle')} ${esc(t('dsp.auto'))}</button>
+    </div>
+    <div class="dsp-cands">${rows}</div>
+    <button class="btn btn-primary wide ${match.tag.ok && pick.length === TEAM_SIZE ? '' : 'is-disabled'}" data-act="dspGo" ${match.tag.ok && pick.length === TEAM_SIZE ? '' : 'disabled'}>
+      ${icon('users')} ${esc(t('dsp.send'))}
+    </button>
+    <button class="btn btn-ghost wide" data-close="sheet">${esc(t('common.close'))}</button>
+  </div>`;
+}
+
+function openDispatchSheet() {
+  openSheet(dispatchSheetHTML(), 'sheet-dsp');
+}
+
 /* ---------------- 대륙 (국왕) ---------------- */
+
 function kingdomTab() {
   const st = s();
   const kb = kingdomBonus(st);
@@ -624,6 +800,8 @@ function cheatHTML() {
         ${cheatMini('soldiers', t('cheat.soldiers'), 'soldier')}
         ${cheatMini('potion', t('cheat.potion'), 'potion')}
         ${cheatMini('fellows', t('cheat.fellows', { a: owned, b: FELLOWS.length }), 'heart')}
+        ${cheatMini('dispatch', t('cheat.dispatch'), 'users')}
+        ${cheatMini('aff', t('cheat.aff'), 'heart')}
       </div>
       <div class="cheat-fellows">${icon('users')} ${esc(t('cheat.fellowsDesc', { a: owned, b: FELLOWS.length }))}</div>
 
@@ -1109,6 +1287,85 @@ act('crestExchange', async () => {
   toast(gotTx || esc(t('king.crestEx')), { icon: 'crown', html: true });
   refreshUI();
   openDomain('kingdom');
+});
+
+
+/* ---------------- 파견 액션 (4C-2) ---------------- */
+act('dspStart', (d) => {
+  UIState.dspSlot = Number(d.slot) || 0;
+  UIState.dspPick = [];
+  sfx('open');
+  openDispatchSheet();
+});
+
+act('dspPick', (d) => {
+  const pick = (UIState.dspPick || []).slice();
+  const i = pick.indexOf(d.id);
+  if (i >= 0) pick.splice(i, 1);
+  else {
+    if (pick.length >= TEAM_SIZE) {
+      toast(t('dsp.members', { a: pick.length, b: TEAM_SIZE }), { kind: 'warn', icon: 'users' });
+      sfx('error');
+      return;
+    }
+    pick.push(d.id);
+  }
+  UIState.dspPick = pick;
+  sfx('click');
+  openDispatchSheet();
+});
+
+act('dspAuto', () => {
+  const info = A.dispatchInfo();
+  const slot = info.slots[Math.max(0, Math.min(2, UIState.dspSlot || 0))];
+  if (!slot || !slot.mission) return;
+  UIState.dspPick = autoPickFor(slot.mission);
+  sfx('level');
+  openDispatchSheet();
+});
+
+act('dspGo', () => {
+  const info = A.dispatchInfo();
+  const slot = info.slots[Math.max(0, Math.min(2, UIState.dspSlot || 0))];
+  if (!slot || !slot.mission) return;
+  const r = A.startDispatch(slot.i, slot.mission.id, UIState.dspPick || []);
+  if (!r.ok) {
+    const msg = r.reason === 'tags' ? t('dsp.notEnough')
+      : r.reason === 'busy' ? t('dsp.note')
+        : r.reason === 'cap' ? t('toast.locked') : t('toast.locked');
+    toast(msg, { kind: 'warn', icon: 'users' });
+    sfx('error');
+    return;
+  }
+  sfx('build');
+  closeSheet();
+  toast(t('dsp.sent', { name: L(r.mission.name), n: r.mission.hours }), { icon: 'flag' });
+  refreshUI();
+  openDomain('dispatch');
+});
+
+act('dspClaim', (d) => {
+  const r = A.claimDispatch(Number(d.slot) || 0);
+  if (!r.ok) {
+    toast(r.reason === 'wait' ? t('toast.wait') : t('toast.locked'), { kind: 'warn', icon: 'clock' });
+    sfx('error');
+    return;
+  }
+  sfx('win');
+  const parts = [
+    r.gold ? `<span class="toast-rw">${icon('gold')}+${fmt(r.gold)}</span>` : '',
+    r.got && r.got.some((g) => g.t === 'crystal') ? `<span class="toast-rw">${icon('crystal')}+${(r.got.find((g) => g.t === 'crystal') || {}).n}</span>` : '',
+    r.got && r.got.some((g) => g.t === 'potion') ? `<span class="toast-rw">${icon('potion')}+${(r.got.find((g) => g.t === 'potion') || {}).n}</span>` : '',
+    r.got && r.got.some((g) => g.t === 'imperial') ? `<span class="toast-rw">${icon('crown')}+${(r.got.find((g) => g.t === 'imperial') || {}).n}</span>` : '',
+    r.shards ? `<span class="toast-rw">${icon('star')}+${r.shards}</span>` : '',
+  ].filter(Boolean).join('');
+  const title = `${esc(t('dsp.claimed', { name: L(r.mission.name) }))}${r.great ? ` · ${esc(t('dsp.great'))}` : ''}`;
+  toast(`${title}<div class="toast-rws">${parts}</div>`, { icon: r.great ? 'star' : 'flag', html: true, ms: 3400 });
+  for (const def of r.joined || []) {
+    setTimeout(() => toast(t('dsp.join', { name: L(def.name) }), { icon: 'heart', ms: 3200 }), 700);
+  }
+  refreshUI();
+  openDomain('dispatch');
 });
 
 /* ---------------- 치트 액션 ---------------- */

@@ -1,16 +1,16 @@
 // [동료] — 도감(필터·페이지) · 인연 · 상세 · 육성 · 배치 · 편성
-import { FELLOWS, FELLOW_BY_ID, GRADE_META } from '../data/fellows.js?v=4.0.0-beta3';
-import { BOND_LEVELS, BOND_REWARD, BOND_INCOME, BOND_POWER, BOND_BY_ID } from '../data/bonds.js?v=4.0.0-beta3';
-import { BUILDING_BY_ID, ELEMENT_META } from '../data/buildings.js?v=4.0.0-beta3';
-import * as B from '../core/balance.js?v=4.0.0-beta3';
-import * as A from '../core/actions.js?v=4.0.0-beta3';
-import { G } from '../core/state.js?v=4.0.0-beta3';
+import { FELLOWS, FELLOW_BY_ID, GRADE_META } from '../data/fellows.js?v=4.0.0-rc1';
+import { BOND_LEVELS, BOND_REWARD, BOND_INCOME, BOND_POWER, BOND_BY_ID } from '../data/bonds.js?v=4.0.0-rc1';
+import { BUILDING_BY_ID, ELEMENT_META } from '../data/buildings.js?v=4.0.0-rc1';
+import * as B from '../core/balance.js?v=4.0.0-rc1';
+import * as A from '../core/actions.js?v=4.0.0-rc1';
+import { G } from '../core/state.js?v=4.0.0-rc1';
 import {
   t, L, fmt, fmtInt, icon, act, esc, UIState, openModal, closeModal, toast, bar, refreshUI, portrait, gradeTag, confirmBox, haptic,
-} from './common.js?v=4.0.0-beta3';
-import { chibiImg } from './sprites.js?v=4.0.0-beta3';
-import { fillNames } from '../data/i18n.js?v=4.0.0-beta3';
-import { sfx } from '../audio.js?v=4.0.0-beta3';
+} from './common.js?v=4.0.0-rc1';
+import { chibiImg } from './sprites.js?v=4.0.0-rc1';
+import { fillNames } from '../data/i18n.js?v=4.0.0-rc1';
+import { sfx } from '../audio.js?v=4.0.0-rc1';
 
 const s = () => G.s;
 const PAGE_SIZE = 24;
@@ -25,6 +25,7 @@ function sortList(list) {
     if (mode === 'level') return (b.f ? b.f.lv : 0) - (a.f ? a.f.lv : 0);
     if (mode === 'power') return (b.power || 0) - (a.power || 0);
     if (mode === 'aw') return ((b.f && b.f.aw) || 0) - ((a.f && a.f.aw) || 0) || (b.power || 0) - (a.power || 0);
+    if (mode === 'aff') return ((b.f && b.f.aff) || 0) - ((a.f && a.f.aff) || 0) || (b.power || 0) - (a.power || 0);
     const go = { R: 1, SR: 2, SSR: 3, UR: 4 };
     if (go[a.def.grade] !== go[b.def.grade]) return go[b.def.grade] - go[a.def.grade];
     return (b.f ? b.f.lv : 0) - (a.f ? a.f.lv : 0);
@@ -159,14 +160,32 @@ export function renderFellows(root) {
     </div>
     ${tab === 'bond' ? bondViewHtml() : `
     ${owned >= FELLOWS.length ? `<div class="dex-complete">${icon('crown')} ${esc(t('fel.dexDone', { n: FELLOWS.length }))} <small>${esc(t('fel.dexDoneSub'))}</small></div>` : ''}
-    <div class="segbar slim">
+    ${trainCardHtml()}
+    <div class="segbar slim wrap">
       <button class="seg ${mode === 'grade' ? 'on' : ''}" data-act="felSort" data-mode="grade">${esc(t('fel.sortGrade'))}</button>
       <button class="seg ${mode === 'level' ? 'on' : ''}" data-act="felSort" data-mode="level">${esc(t('fel.sortLevel'))}</button>
       <button class="seg ${mode === 'power' ? 'on' : ''}" data-act="felSort" data-mode="power">${esc(t('fel.sortPower'))}</button>
+      <button class="seg ${mode === 'aff' ? 'on' : ''}" data-act="felSort" data-mode="aff">${esc(t('fel.sortAff'))}</button>
     </div>
     ${filterBar()}
     <div class="fel-grid" id="felGrid">${gridHtml()}</div>`}
   </section>`;
+}
+
+/* ---------------- 훈련소 (4C-5) ---------------- */
+function trainCardHtml() {
+  const tr = A.trainInfo();
+  if (!tr.open) return '';
+  const done = tr.behind === 0;
+  return `<div class="train-card ${done ? 'done' : ''}">
+    <div class="tc-head">
+      <span class="tc-title">${icon('users')} ${esc(t('train.title'))}</span>
+      <b class="tc-lv">${esc(t('train.syncLv', { n: tr.syncLv }))}</b>
+    </div>
+    <div class="tc-note">${esc(done ? t('train.all') : t('train.behind', { n: tr.behind }))}</div>
+    ${done ? '' : `<button class="btn btn-primary sm wide" data-act="trainSync">${icon('arrow')} ${esc(t('train.sync'))}</button>`}
+    <div class="tc-sub">${esc(t('train.note'))}</div>
+  </div>`;
 }
 
 /* ---------------- 인연 (4B-2) ---------------- */
@@ -243,6 +262,85 @@ function openBond(id) {
       <button class="btn btn-ghost wide" data-close="modal" style="margin-bottom:12px">${esc(t('common.close'))}</button>
     </div>`;
   openModal({ title: '', body, cls: 'modal-fellow', bare: true });
+}
+
+/* ---------------- 호감도 (4C-4) ---------------- */
+function heartRow(level) {
+  return Array.from({ length: 10 }, (_, i) => `<span class="aff-heart ${i < level ? 'on' : ''}">${icon('heart')}</span>`).join('');
+}
+
+function affBlock(id, f, def) {
+  const info = A.affInfo(id);
+  if (!info) return '';
+  const giftable = info.level < info.max && info.giftsLeft > 0;
+  const eps = info.episodes || [];
+  const epRows = eps.map((ep, i) => {
+    const locked = !ep.unlocked;
+    return `<button class="aff-ep ${locked ? 'locked' : ''} ${ep.read ? 'read' : ''}" data-act="episode" data-id="${id}" data-lv="${ep.lv}" ${locked ? 'disabled' : ''}>
+      <span class="ae-no">${i + 1}</span>
+      <span class="ae-tx">
+        <b>${esc(L(ep.title))}</b>
+        <small>${locked ? esc(t('aff.epLock', { n: ep.lv })) : ep.read ? esc(t('aff.epDone')) : esc(t('aff.epRead'))}</small>
+      </span>
+      <span class="ae-go">${locked ? icon('lock') : icon('chevron')}</span>
+    </button>`;
+  }).join('');
+
+  return `<div class="fd-aff">
+    <div class="fa-head">
+      <span class="fa-title">${icon('heart')} ${esc(t('aff.title'))}</span>
+      <b class="fa-lv">${esc(t('aff.level', { n: info.level }))}</b>
+    </div>
+    <div class="fa-hearts">${heartRow(info.level)}</div>
+    <div class="fa-fx">
+      <span class="fa-bonus">${esc(t('aff.bonus', { n: (info.pct * 100).toFixed(0) }))}</span>
+      ${info.next ? `<span class="fa-next">${esc(t('aff.next', { n: info.next, p: (info.nextPct * 100).toFixed(0) }))}</span>` : `<span class="fa-next max">${esc(t('aff.max'))}</span>`}
+    </div>
+    <div class="fa-gift">
+      <button class="btn btn-soft sm ${giftable && s().gold >= info.giftCost ? '' : 'is-disabled'}" data-act="gift" data-id="${id}" ${giftable ? '' : 'disabled'}>
+        ${icon('gift')} ${esc(t('aff.gift'))}
+        <small>${info.level >= info.max ? esc(t('aff.max')) : info.giftsLeft > 0 ? `${fmtInt(info.giftCost)} G · ${esc(t('aff.giftLeft', { n: info.giftsLeft }))}` : esc(t('aff.giftNow'))}</small>
+      </button>
+    </div>
+    <div class="fa-howto">${esc(t('aff.howto'))}</div>
+    ${eps.length ? `<div class="fa-eps-label">${esc(t('aff.episode'))}</div><div class="fa-eps">${epRows}</div>` : ''}
+  </div>`;
+}
+
+/** 에피소드 읽기 — 처음이면 보상, 이후에는 다시 읽기 */
+export function openEpisode(id, lv) {
+  const def = FELLOW_BY_ID[id];
+  const st = s();
+  if (!def) return;
+  const r = A.readEpisode(id, lv);
+  if (!r.ok) {
+    toast(t('aff.epLock', { n: r.need || lv }), { kind: 'warn', icon: 'lock' });
+    sfx('error');
+    return;
+  }
+  const ep = r.ep;
+  const vars = { lord: st.lordName || L({ ko: '영주', ja: '領主' }), territory: st.territory || '' };
+  const rw = ep.reward || {};
+  const rwTx = [
+    rw.crystal ? `<span>${icon('crystal')}+${rw.crystal}</span>` : '',
+    rw.imperial ? `<span>${icon('crown')}+${rw.imperial}</span>` : '',
+    rw.ticket ? `<span>${icon('ticket')}+${rw.ticket}</span>` : '',
+  ].filter(Boolean).join('');
+  const body = `<div class="ep">
+    <div class="ep-head">
+      <span class="ep-badge">${def.grade}</span>
+      <div class="ep-title">${esc(L(ep.title))}</div>
+      <div class="ep-sub">${esc(L(def.name))} · ${esc(L(def.title))}</div>
+    </div>
+    <div class="ep-scene">
+      ${ep.scene.map((p) => `<p>${esc(fillNames(L(p), vars))}</p>`).join('')}
+    </div>
+    ${r.first && rwTx ? `<div class="ep-rw"><b>${esc(t('aff.epReward'))}</b>${rwTx}</div>` : ''}
+    <button class="btn btn-ghost wide" data-close="modal">${esc(t('aff.epClose'))}</button>
+  </div>`;
+  openModal({ title: '', body, cls: 'modal-fellow', bare: true });
+  sfx(r.first ? 'unlock' : 'open');
+  if (r.first) toast(t('aff.epFirst'), { icon: 'book' });
 }
 
 /* ---------------- 상세 ---------------- */
@@ -344,6 +442,8 @@ export function openFellow(id) {
         </div>
         <div class="fp-hint">${esc(t('fel.potionHint'))}</div>
       </div>
+
+      ${affBlock(id, f, def)}
 
       <div class="fd-lbrow">
         <div class="fd-lb">${[0, 1, 2, 3].map((i) => `<span class="lbstar ${i < f.lb ? 'on' : ''}">★</span>`).join('')}
@@ -451,6 +551,29 @@ act('felPage', (d) => {
   renderFellowGrid();
 });
 act('bond', (d) => { sfx('open'); openBond(d.id); });
+act('episode', (d) => { openEpisode(d.id, Number(d.lv)); });
+act('gift', (d) => {
+  const def = FELLOW_BY_ID[d.id];
+  const r = A.giftFellow(d.id);
+  if (!r.ok) {
+    const map = { max: 'aff.giftFull', limit: 'aff.giftMax', gold: 'toast.gold' };
+    toast(t(map[r.reason] || 'toast.locked'), { kind: 'warn', icon: r.reason === 'gold' ? 'gold' : 'heart' });
+    sfx('error');
+    return;
+  }
+  sfx('level');
+  toast(t('aff.giftDone', { name: def ? L(def.name) : '', n: r.aff }), { icon: 'heart' });
+  openFellow(d.id);
+  refreshUI();
+});
+act('trainSync', () => {
+  const r = A.syncTraining();
+  if (!r.ok) { toast(t('train.locked'), { kind: 'warn', icon: 'lock' }); sfx('error'); return; }
+  if (!r.raised) { toast(t('train.none'), { icon: 'users' }); sfx('click'); return; }
+  sfx('unlock');
+  toast(t('train.done', { n: r.raised }), { icon: 'users' });
+  refreshUI();
+});
 act('felSort', (d) => { UIState.felSort = d.mode; UIState.felPage = 1; refreshUI(); });
 act('felFilter', (d) => {
   const map = { el: 'felEl', grade: 'felGrade', role: 'felRole', own: 'felOwn' };

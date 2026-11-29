@@ -1,6 +1,6 @@
 // 일일 의뢰 5종 · 영지 업적
-import { FELLOWS } from './fellows.js?v=4.0.0-beta3';
-import { BONDS, bondStage } from './bonds.js?v=4.0.0-beta3';
+import { FELLOWS } from './fellows.js?v=4.0.0-rc1';
+import { BONDS, bondStage } from './bonds.js?v=4.0.0-rc1';
 
 const builtList = (s) => Object.values(s.buildings || {}).filter((b) => b && b.lv > 0);
 const sumBuildingLv = (s) => builtList(s).reduce((a, b) => a + (b.lv || 0), 0);
@@ -18,6 +18,9 @@ const grads = (s) => ((s.domain || {}).students || []).filter((c) => c.grad).len
 const castleLv = (s) => ((s.domain || {}).castleLv || 0);
 const isKing = (s) => ((s.domain || {}).king ? 1 : 0);
 const kingdoms = (s) => Object.keys((s.domain || {}).kingdoms || {}).length;
+const dispatchDone = (s) => (((s.v4 || {}).dispatch || {}).done || 0);
+const affMax = (s) => Object.values(s.fellows || {}).reduce((m, f) => Math.max(m, (f && f.aff) || 0), 0);
+const affTotal = (s) => Object.values(s.fellows || {}).reduce((sum, f) => sum + ((f && f.aff) || 0), 0);
 
 export const DAILY_QUESTS = [
   {
@@ -168,4 +171,15 @@ export const ACHIEVEMENTS = [
     name: { ko: '백 명의 인연', ja: '百人の絆' }, desc: { ko: '인연 각인 50쌍 (인연 도감 완성)', ja: '絆の刻印50組（絆図鑑完成）' } },
   { id: 'a32d', goal: 100, value: owned, reward: { crest: 10, token: 15, imperial: 30 },
     name: { ko: '백 사람', ja: '百人' }, desc: { ko: '동료 100명 (도감 100인 완성)', ja: '仲間100人（図鑑100人完成）' } },
+  // 4C — 파견 · 호감도
+  { id: 'a50', goal: 1, value: dispatchDone, reward: { crystal: 200, imperial: 5 },
+    name: { ko: '첫 파견', ja: '最初の派遣' }, desc: { ko: '파견 1회 완료', ja: '派遣1回完了' } },
+  { id: 'a51', goal: 10, value: dispatchDone, reward: { crest: 2, imperial: 15, crystal: 800 },
+    name: { ko: '돌아오는 길', ja: '戻る道' }, desc: { ko: '파견 10회 완료', ja: '派遣10回完了' } },
+  { id: 'a52', goal: 5, value: affMax, reward: { crystal: 300, token: 2 },
+    name: { ko: '가까워진 사이', ja: '近づいた仲' }, desc: { ko: '호감도 5인 동료 1명', ja: '好感度5の仲間1人' } },
+  { id: 'a53', goal: 10, value: affMax, reward: { crest: 3, imperial: 20 },
+    name: { ko: '마음을 다한 사람', ja: '心を尽くした人' }, desc: { ko: '호감도 10인 동료 1명', ja: '好感度10の仲間1人' } },
+  { id: 'a54', goal: 100, value: affTotal, reward: { token: 5, crest: 2 },
+    name: { ko: '백 번의 안부', ja: '百度の挨拶' }, desc: { ko: '호감도 합계 100', ja: '好感度の合計100' } },
 ];

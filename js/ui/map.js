@@ -1,16 +1,16 @@
 // [영지] — 애니메 일러스트 맵 · 발판·foot 좌표계 · SD 동료 산책 · 낮/밤 · 말풍선
-import { BUILDINGS, BUILDING_BY_ID } from '../data/buildings.js?v=4.0.0-beta3';
-import { FELLOW_BY_ID } from '../data/fellows.js?v=4.0.0-beta3';
-import * as B from '../core/balance.js?v=4.0.0-beta3';
-import * as A from '../core/actions.js?v=4.0.0-beta3';
-import { G } from '../core/state.js?v=4.0.0-beta3';
-import { t, L, fmt, fmtInt, fmtTime, icon, act, ACT, esc, UIState, openModal, closeModal, toast, bar, refreshUI, openSheet, closeSheet } from './common.js?v=4.0.0-beta3';
-import { fillNames } from '../data/i18n.js?v=4.0.0-beta3';
-import { asset, buildingImg, chibiImg, rankEmblem } from './sprites.js?v=4.0.0-beta3';
-import { sfx } from '../audio.js?v=4.0.0-beta3';
+import { BUILDINGS, BUILDING_BY_ID } from '../data/buildings.js?v=4.0.0-rc1';
+import { FELLOW_BY_ID } from '../data/fellows.js?v=4.0.0-rc1';
+import * as B from '../core/balance.js?v=4.0.0-rc1';
+import * as A from '../core/actions.js?v=4.0.0-rc1';
+import { G } from '../core/state.js?v=4.0.0-rc1';
+import { t, L, fmt, fmtInt, fmtTime, icon, act, ACT, esc, UIState, openModal, closeModal, toast, bar, refreshUI, openSheet, closeSheet } from './common.js?v=4.0.0-rc1';
+import { fillNames } from '../data/i18n.js?v=4.0.0-rc1';
+import { asset, buildingImg, chibiImg, rankEmblem } from './sprites.js?v=4.0.0-rc1';
+import { sfx } from '../audio.js?v=4.0.0-rc1';
 import {
   MAP_ART, BUILDING_ART_W, padOf, stageOf, zOfFoot, zOfPctY,
-} from '../data/map_plots.js?v=4.0.0-beta3';
+} from '../data/map_plots.js?v=4.0.0-rc1';
 
 const s = () => G.s;
 
@@ -30,6 +30,7 @@ const WAYPOINTS = [
 ];
 
 let bubbleTimer = null;
+let walkerRebuilt = false;   // 이번 렌더에서 산책 인원을 새로 뽑았는가(보존본 교체 방지)
 let walkTimer = null;
 let phaseTimer = null;
 
@@ -101,6 +102,7 @@ export function renderVillage(root, preservedWalkers) {
               <span class="mb-glow" aria-hidden="true"><i></i><i></i></span>
               <span class="mb-plate"><b>${esc(L(def.name))}</b><i>Lv ${b.lv}</i></span>
               ${b.fellow ? `<span class="mb-face">${chibiImg(b.fellow, 'mb-chibi')}</span>` : ''}
+              ${b.assist ? `<span class="mb-face assist">${chibiImg(b.assist, 'mb-chibi')}</span>` : ''}
             </button>`;
           }).join('')}
           ${wall.built ? `
@@ -215,9 +217,21 @@ function ownedList() {
   return Object.keys(st.fellows).map((id) => ({ id, def: FELLOW_BY_ID[id], f: st.fellows[id] })).filter((x) => x.def);
 }
 
+/** 광장에 동시에 나오는 치비 수 — 계급별 4/5/6/8 (§3.6) */
+export function walkerTarget(st = s()) {
+  const tier = B.rankTier(st);
+  return [4, 5, 6, 8][Math.max(0, Math.min(3, tier))];
+}
+
 function walkerZ(node) {
   const y = parseFloat(node.style.top) || 50;
   return zOfPctY(y);
+}
+
+export function takeWalkersRebuilt() {
+  const v = walkerRebuilt;
+  walkerRebuilt = false;
+  return v;
 }
 
 function startWalkers(preserved) {
@@ -225,17 +239,21 @@ function startWalkers(preserved) {
   let holder = document.getElementById('map-walkers');
   if (!holder) return;
   let fresh = true;
-  if (preserved && preserved.querySelectorAll('.walker').length) {
+  const pool = ownedList();
+  if (!pool.length) return;
+  // 계급이 올라 인원이 달라지면 산책 인원을 새로 뽑는다
+  const want = Math.min(walkerTarget(), pool.length);
+  const kept = preserved ? preserved.querySelectorAll('.walker').length : 0;
+  if (preserved && kept && kept === want) {
     holder.replaceWith(preserved);
     holder = preserved;
     fresh = false;
   }
-  const pool = ownedList();
-  if (!pool.length) return;
 
   if (fresh) {
+    walkerRebuilt = true;
     const shuffled = pool.slice().sort(() => Math.random() - 0.5);
-    const picked = shuffled.slice(0, Math.min(4, shuffled.length));
+    const picked = shuffled.slice(0, Math.min(want, shuffled.length));
     holder.innerHTML = picked.map(({ id, def }) => `
       <div class="walker" data-fid="${id}">
         <span class="w-bubble" data-bubble></span>
@@ -246,7 +264,10 @@ function startWalkers(preserved) {
 
   const nodes = Array.from(holder.querySelectorAll('.walker'));
   if (fresh) {
-    const starts = [{ x: 50, y: 63 }, { x: 33, y: 64 }, { x: 67, y: 64 }, { x: 50, y: 79 }];
+    const starts = [
+      { x: 50, y: 63 }, { x: 33, y: 64 }, { x: 67, y: 64 }, { x: 50, y: 79 },
+      { x: 31, y: 74 }, { x: 69, y: 74 }, { x: 39, y: 58 }, { x: 61, y: 58 },
+    ];
     nodes.forEach((node, i) => {
       const start = starts[i % starts.length];
       node.style.left = start.x + '%';
@@ -397,6 +418,17 @@ export function openBuildingSheet(id) {
   const match = assigned && assigned.el === def.el;
   const gradB = B.gradBonusOf(st, id);
   const grads = (st.domain.students || []).filter((c) => c.grad && c.assigned === id);
+  const assistOpen = A.assistOpen(st);
+  const assist = A.assistInfo(id);
+  const assistCands = assistOpen ? A.assistCandidates(id) : [];
+  // 주임 후보는 배치 보너스 높은 순 12명만 — 100명 전원을 늘어놓지 않는다
+  const allChief = Object.keys(st.fellows)
+    .map((fid) => FELLOW_BY_ID[fid])
+    .filter((fd) => fd && fd.id !== b.fellow)
+    .map((fd) => ({ fdef: fd, f: st.fellows[fd.id], bn: B.placementBonusPct(st.fellows[fd.id], fd, def.el) }))
+    .sort((x, y) => y.bn - x.bn);
+  const allChiefCount = allChief.length;
+  const chiefCands = allChief.slice(0, 12);
 
   const body = `
     <div class="bld-sheet">
@@ -443,20 +475,42 @@ export function openBuildingSheet(id) {
             </div>
             <button class="btn btn-ghost sm" data-act="unassign" data-id="${id}">${esc(t('bld.remove'))}</button>
           </div>` : `<div class="assign-empty">${esc(t('bld.fellowEmpty'))}</div>`}
-        ${Object.keys(st.fellows).map((fid) => {
-          const fdef = FELLOW_BY_ID[fid];
-          if (!fdef || fid === b.fellow) return '';
-          const f = st.fellows[fid];
-          const bn = B.placementBonusPct(f, fdef, def.el);
+        ${chiefCands.map(({ fdef, f, bn }) => {
           const mt = fdef.el === def.el;
-          return `<button class="assign-pick" data-act="assign" data-id="${id}" data-fid="${fid}">
+          return `<button class="assign-pick" data-act="assign" data-id="${id}" data-fid="${fdef.id}">
             <span class="pick-dot" style="--ec:${B.ELEMENT_META[fdef.el].color}"></span>
             <span class="pick-name">${esc(L(fdef.name))}</span>
             <span class="pick-lv">Lv ${f.lv}</span>
             <span class="pick-bonus ${mt ? 'on' : ''}">+${Math.round(bn * 100)}%</span>
           </button>`;
         }).join('')}
+        ${typeof allChiefCount === 'number' && allChiefCount > chiefCands.length
+          ? `<div class="assign-more">${esc(L({ ko: `보너스 높은 ${chiefCands.length}명만 보여요 (전체 ${allChiefCount}명)`, ja: `ボーナスの高い${chiefCands.length}人だけ表示（全${allChiefCount}人）` }))}</div>`
+          : ''}
       </div>
+
+      <div class="sec-label mt">${esc(t('bld.assist'))} ${assist ? `<b>+${Math.round(assist.pct * 100)}%</b>` : ''}</div>
+      ${assistOpen ? `
+        ${assist && assist.def ? `
+        <div class="assign-row on assist">
+          <span class="assign-mini">${chibiImg(assist.def.id)}</span>
+          <div class="assign-body">
+            <div class="assign-name">${esc(L(assist.def.name))} <span class="assign-lv">Lv ${assist.f.lv}</span></div>
+            <div class="assign-meta ${assist.diff ? 'mt' : assist.same ? 'ms' : ''}">${esc(assist.diff ? t('bld.assistDiff') : assist.same ? t('bld.assistSame') : t('bld.assistNote'))} · +${Math.round(assist.pct * 100)}%</div>
+          </div>
+          <button class="btn btn-ghost sm" data-act="unassist" data-id="${id}">${esc(t('bld.remove'))}</button>
+        </div>` : `<div class="assign-empty">${esc(t('bld.assistEmpty'))}</div>`}
+        <div class="assist-picks">
+          ${assistCands.filter((c) => c.free && (!assist.def || c.def.id !== assist.def.id)).slice(0, 12).map((c) => `
+            <button class="assign-pick" data-act="assist" data-id="${id}" data-fid="${c.def.id}">
+              <span class="pick-dot" style="--ec:${B.ELEMENT_META[c.def.el].color}"></span>
+              <span class="pick-name">${esc(L(c.def.name))}</span>
+              <span class="pick-lv">Lv ${c.f.lv}</span>
+              <span class="pick-bonus ${c.same ? '' : 'on'}">+${Math.round(c.pct * 100)}%</span>
+            </button>`).join('')}
+        </div>
+        <div class="fac-note">${esc(t('bld.assistNote'))}</div>`
+        : `<div class="fac-note">${icon('lock')} ${esc(t('bld.assistLock'))}</div>`}
 
       ${gradB > 0 ? `<div class="grad-note">${icon('book')} ${esc(t('bld.gradBonus'))} +${Math.round(gradB * 100)}%${grads.map((c) => ` · ${esc(c.name ? L(c.name) : '')}`).join('')}</div>` : ''}
       <div class="sheet-close"><button class="btn btn-ghost wide" data-close="sheet">${esc(t('common.close'))}</button></div>
@@ -590,6 +644,25 @@ act('assign', (d) => {
 
 act('unassign', (d) => {
   A.assignFellow(d.id, null);
+  openBuildingSheet(d.id);
+  refreshUI();
+});
+
+act('assist', (d) => {
+  const r = A.assignAssist(d.id, d.fid);
+  if (!r.ok) {
+    toast(t(r.reason === 'busy' ? 'bld.assistBusy' : 'toast.locked'), { kind: 'warn', icon: 'users' });
+    sfx('error');
+    return;
+  }
+  sfx('click');
+  openBuildingSheet(d.id);
+  refreshUI();
+});
+
+act('unassist', (d) => {
+  A.assignAssist(d.id, null);
+  sfx('click');
   openBuildingSheet(d.id);
   refreshUI();
 });

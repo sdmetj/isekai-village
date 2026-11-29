@@ -2,15 +2,15 @@
 // 수익·전투력·병력의 모든 배율을 여기 한 곳에서 더하고, 항목별 기여도(breakdown)를 함께 낸다.
 // UI(수익 분해·기여도 분해)와 전투 판정이 같은 데이터를 쓰므로 화면과 판정이 어긋나지 않는다.
 // 새 시스템(정책·연구·인연·시장)은 이 파일의 리듀서에 항목을 한 줄 더하면 끝난다.
-import { BUILDINGS, BUILDING_BY_ID, ELEMENT_META } from '../data/buildings.js?v=4.0.0-beta3';
-import { FELLOW_BY_ID } from '../data/fellows.js?v=4.0.0-beta3';
-import { NODES, GRAD_BONUS, gradIncomeBonus } from '../data/domain.js?v=4.0.0-beta3';
+import { BUILDINGS, BUILDING_BY_ID, ELEMENT_META } from '../data/buildings.js?v=4.0.0-rc1';
+import { FELLOW_BY_ID } from '../data/fellows.js?v=4.0.0-rc1';
+import { NODES, GRAD_BONUS, gradIncomeBonus } from '../data/domain.js?v=4.0.0-rc1';
 import {
   knightIncomeBonus, knightPowerBonus, knightArmyBonus,
   castleIncomeBonus, castlePowerBonus, castleArmyBonus, armyPower,
-} from '../data/domain.js?v=4.0.0-beta3';
-import { kingdomBonus } from '../data/kingdom.js?v=4.0.0-beta3';
-import { BONDS, BOND_INCOME, BOND_POWER, bondStage } from '../data/bonds.js?v=4.0.0-beta3';
+} from '../data/domain.js?v=4.0.0-rc1';
+import { kingdomBonus } from '../data/kingdom.js?v=4.0.0-rc1';
+import { BONDS, BOND_INCOME, BOND_POWER, bondStage } from '../data/bonds.js?v=4.0.0-rc1';
 
 /* ---------- 기본 수치 ---------- */
 export const GRADE_POWER = { R: 150, SR: 450, SSR: 1150, UR: 3200 };
@@ -41,6 +41,23 @@ export const STAFF_INCOME = 0.035;
 export const POTION_POWER = 0.02;   // 물약 1개 = 동료 기본 전투력 +2%
 export const POTION_PLACE = 0.01;   // 물약 1개 = 배치 수익 보너스 +1%
 export const POTION_RATE = 0.02;    // 약초점·마법상점 레벨당 분당 물약
+
+/* ---------- 내정 조수 (4C-1) ----------
+   건물마다 주임 1 + 조수 1. 조수는 주임 보너스의 30%를 보태고,
+   주임과 속성이 다르면 +5%, 같으면 −3%(한 건물에 같은 속성만 몰리지 않게). */
+export const ASSIST_RATE = 0.30;
+export const ASSIST_DIFF = 1.05;
+export const ASSIST_SAME = 0.97;
+
+/* ---------- 호감도 (4C-4) ----------
+   0~10. 3/5/7/10에서 전투력·배치 보너스가 +1/2/3/4% (단계 함수). */
+export const AFF_MAX = 10;
+export const AFF_STEPS = [[10, 0.04], [7, 0.03], [5, 0.02], [3, 0.01]];
+export function affPct(level) {
+  const lv = Math.max(0, Math.min(AFF_MAX, Math.floor(level || 0)));
+  for (const [need, pct] of AFF_STEPS) if (lv >= need) return pct;
+  return 0;
+}
 
 /* ---------- 상성 · 편성 (P0-2) ----------
    happy → diligent → wisdom → brave → free → happy 로 시계 방향.
@@ -83,14 +100,15 @@ export function potionRate(state) {
   return lv * POTION_RATE;
 }
 
-/** 동료 전투력 (고유 스킬 화력 포함) */
+/** 동료 전투력 (고유 스킬 화력 · 각성 · 물약 · 호감도 포함) */
 export function fellowPower(f, def) {
   if (!f || !def) return 0;
   const base = GRADE_POWER[def.grade] || 150;
   const lv = f.lv || 1;
   const skill = 1 + (GRADE_SKILL[def.grade] || 0);
   const aw = 1 + AW_POWER * (f.aw || 0);
-  return Math.round(base * (1 + LEVEL_GROWTH * (lv - 1)) * (1 + LB_POWER * (f.lb || 0)) * aw * (1 + POTION_POWER * (f.pt || 0)) * (ROLE_POWER[def.role] || 1) * skill);
+  const aff = 1 + affPct(f.aff || 0);
+  return Math.round(base * (1 + LEVEL_GROWTH * (lv - 1)) * (1 + LB_POWER * (f.lb || 0)) * aw * aff * (1 + POTION_POWER * (f.pt || 0)) * (ROLE_POWER[def.role] || 1) * skill);
 }
 
 /** 고유 스킬 1회분 위력 (동료 전투력 × 스킬 계수 × 각성 보정) */
@@ -113,9 +131,23 @@ export function partySkills(state) {
 export function placementBonusPct(f, def, buildingEl) {
   if (!f || !def) return 0;
   const lv = f.lv || 1;
-  const raw = (0.24 + 0.012 * (lv - 1)) * (1 + 0.15 * (f.lb || 0)) * (1 + AW_PLACE * (f.aw || 0)) * (1 + POTION_PLACE * (f.pt || 0)) * (ROLE_BONUS[def.role] || 1);
+  const raw = (0.24 + 0.012 * (lv - 1)) * (1 + 0.15 * (f.lb || 0)) * (1 + AW_PLACE * (f.aw || 0)) * (1 + POTION_PLACE * (f.pt || 0)) * (ROLE_BONUS[def.role] || 1) * (1 + affPct(f.aff || 0));
   const matched = def.el === buildingEl;
   return raw * (matched ? 1 : 0.3);
+}
+
+/** 내정 조수 보너스 — 주임 보너스의 30%, 주임과 속성이 다르면 +5% · 같으면 −3%.
+   조수 자신의 성능이 아니라 주임의 배치 보너스를 증폭하므로, R/SR도 자리를 채우면 같은 값을 낸다. */
+export function assistBonusOf(state, id) {
+  const b = state.buildings ? state.buildings[id] : null;
+  if (!b || !b.lv || !b.assist || !b.fellow) return 0;
+  const def = BUILDING_BY_ID[id];
+  const cf = state.fellows[b.fellow];
+  const cdef = FELLOW_BY_ID[b.fellow];
+  const adef = FELLOW_BY_ID[b.assist];
+  if (!def || !cf || !cdef || !adef) return 0;
+  const base = placementBonusPct(cf, cdef, def.el) * ASSIST_RATE;
+  return base * (cdef.el === adef.el ? ASSIST_SAME : ASSIST_DIFF);
 }
 
 /* ---------- 학교 ---------- */
@@ -147,7 +179,7 @@ export function buildingIncome(state, id) {
   const f = b.fellow ? state.fellows[b.fellow] : null;
   const fdef = b.fellow ? FELLOW_BY_ID[b.fellow] : null;
   const bonus = f && fdef ? placementBonusPct(f, fdef, BUILDING_BY_ID[id].el) : 0;
-  return core * (1 + bonus + gradBonusOf(state, id));
+  return core * (1 + bonus + assistBonusOf(state, id) + gradBonusOf(state, id));
 }
 
 export function achievementBonus(state) {
@@ -249,6 +281,7 @@ export function upkeepInfo(state, gross) {
 export function incomeMods(state) {
   let core = 0;
   let place = 0;
+  let assist = 0;
   let grad = 0;
   for (const def of BUILDINGS) {
     const c = buildingBaseIncome(state, def.id);
@@ -259,16 +292,18 @@ export function incomeMods(state) {
     const pb = f && fdef ? placementBonusPct(f, fdef, def.el) : 0;
     core += c;
     place += c * pb;
+    assist += c * assistBonusOf(state, def.id);
     grad += c * gradBonusOf(state, def.id);
   }
-  const achieve = (core + place + grad) * (achievementBonus(state) - 1);
-  const sub = core + place + grad + achieve;
+  const achieve = (core + place + assist + grad) * (achievementBonus(state) - 1);
+  const sub = core + place + assist + grad + achieve;
   const m = stewardMuls(state);
   const bond = bondMods(state);
   const tax = domainTax(state);
   const rows = [
     { k: 'facility', amt: core, value: core },
     { k: 'placement', amt: place, value: place },
+    { k: 'assist', amt: assist, value: assist },
     { k: 'grad', amt: grad, value: grad },
     { k: 'achieve', amt: achieve, value: achieve },
     { k: 'knight', pct: m.knight, amt: sub * m.knight, value: sub * m.knight },
@@ -283,7 +318,7 @@ export function incomeMods(state) {
   const upkeep = upkeepInfo(state, gross);
   const net = gross - upkeep.cost;
   return {
-    rows, gross, net, total: net, tax, sub, facilities: core, placement: place, grad, achieve,
+    rows, gross, net, total: net, tax, sub, facilities: core, placement: place, assist, grad, achieve,
     muls: m, bond, upkeep, upkeepRow: { k: 'upkeep', amt: -upkeep.cost, value: -upkeep.cost },
   };
 }

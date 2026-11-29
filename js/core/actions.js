@@ -1,27 +1,32 @@
 // 게임 액션 — 상태 변경은 전부 여기를 지나간다.
-import { BUILDINGS, BUILDING_BY_ID, CASTLE } from '../data/buildings.js?v=4.0.0-beta3';
-import { FELLOWS, FELLOW_BY_ID } from '../data/fellows.js?v=4.0.0-beta3';
+import { BUILDINGS, BUILDING_BY_ID, CASTLE } from '../data/buildings.js?v=4.0.0-rc1';
+import { FELLOWS, FELLOW_BY_ID } from '../data/fellows.js?v=4.0.0-rc1';
 import {
   BONDS, BOND_BY_ID, bondStage, BOND_INCOME, BOND_POWER, BOND_REWARD,
-} from '../data/bonds.js?v=4.0.0-beta3';
-import { STAGE_BY_N, SCENES } from '../data/stages.js?v=4.0.0-beta3';
-import { DAILY_QUESTS, DAILY_BONUS, ACHIEVEMENTS } from '../data/quests.js?v=4.0.0-beta3';
+} from '../data/bonds.js?v=4.0.0-rc1';
+import { STAGE_BY_N, SCENES } from '../data/stages.js?v=4.0.0-rc1';
+import { DAILY_QUESTS, DAILY_BONUS, ACHIEVEMENTS } from '../data/quests.js?v=4.0.0-rc1';
 import {
   DUNGEONS, trialReq, bossHp, BOSS_TIERS, BOSS_NAMES, BOSS_ATTEMPTS, GOLEM_HOURS,
-} from '../data/dungeons.js?v=4.0.0-beta3';
+} from '../data/dungeons.js?v=4.0.0-rc1';
 import {
   NODES, NODE_BY_ID, KNIGHT_MAX, knightCost, SCHOOL_MAX_STUDENTS, SCHOOL_TOTAL, GRAD_POINTS,
   GROW_PER_MIN, enrollCost, CHILD_NAMES, soldierCap, recruitCost, trainCost,
   ARMY_MAX_TRAIN, STEWARD_REQ, KING_REQ,
   CASTLE_MAX_LV, castleCost, castleIncomeBonus,
-} from '../data/domain.js?v=4.0.0-beta3';
+} from '../data/domain.js?v=4.0.0-rc1';
 import {
   KINGDOMS, KINGDOM_BY_ID, campaignPhase, campaignRemain, marchMs, siegeMs, kingdomBonus,
-} from '../data/kingdom.js?v=4.0.0-beta3';
-import * as B from './balance.js?v=4.0.0-beta3';
-import * as M from './mods.js?v=4.0.0-beta3';
-import { G, touch, dayKey } from './state.js?v=4.0.0-beta3';
-import { refreshTimers } from './save.js?v=4.0.0-beta3';
+} from '../data/kingdom.js?v=4.0.0-rc1';
+import {
+  DISPATCH_SLOTS, TEAM_SIZE, GREAT_RATE, GREAT_MUL, DISPATCH_AFFECTION,
+  MISSION_BY_ID, missionFor, tagMatch, teamCap, tagsOf,
+} from '../data/dispatch.js?v=4.0.0-rc1';
+import { EPISODES, EPISODE_BY_ID } from '../data/episodes.js?v=4.0.0-rc1';
+import * as B from './balance.js?v=4.0.0-rc1';
+import * as M from './mods.js?v=4.0.0-rc1';
+import { G, touch, dayKey } from './state.js?v=4.0.0-rc1';
+import { refreshTimers } from './save.js?v=4.0.0-rc1';
 
 export const S = () => G.s;
 export const income = () => B.totalIncome(G.s);
@@ -102,8 +107,11 @@ export function checkFellowUnlocks() {
     else if (u.type === 'bond') {
       const b = BOND_BY_ID[u.bond];
       ok = !!b && bondStage(s, b) >= 3;
+    } else if (u.type === 'dispatch') {
+      // 파견(4C-2): 누적 완료 횟수가 조건 — n53(1회)·n56(3회)이 접수소에서 합류한다.
+      ok = (s.v4.dispatch.done || 0) >= (u.n || 1);
     }
-    // 'dispatch'(4C-2 파견) · 'imperial'(4D 황제) 자리는 그 시스템이 열릴 때 조건을 채운다.
+    // 'imperial'(4D 황제) 자리는 그 시스템이 열릴 때 조건을 채운다.
     // 그때까지 해당 인원은 소환 풀과 증표 교환 로테이션에서 만날 수 있다(아래 exchangePool).
     if (ok) {
       grantFellow(def.id);
@@ -189,6 +197,8 @@ export function assignFellow(buildingId, fellowId) {
   if (fellowId) {
     for (const id of Object.keys(s.buildings)) {
       if (s.buildings[id].fellow === fellowId) s.buildings[id].fellow = null;
+      // 조수로 앉아 있던 사람이 주임이 되면 조수 자리는 비운다(한 사람이 두 자리를 쓰지 않게)
+      if (s.buildings[id].assist === fellowId) s.buildings[id].assist = null;
     }
   }
   b.fellow = fellowId || null;
@@ -520,10 +530,20 @@ export function checkBondRewards() {
   const s = S();
   if (!s || !s.v4 || !s.v4.bonds) return [];
   const marks = s.v4.bonds.marks || (s.v4.bonds.marks = {});
+  const affMarks = s.v4.bonds.affMarks || (s.v4.bonds.affMarks = {});
   const got = [];
   for (const b of BONDS) {
     const stage = bondStage(s, b);
     const done = marks[b.id] || 0;
+    // 4C: 인연이 처음 각인되면 두 사람의 호감도가 +2 오른다
+    if (stage >= 1 && !affMarks[b.id]) {
+      affMarks[b.id] = 1;
+      for (const id of [b.a, b.b]) {
+        const f = s.fellows[id];
+        if (f && (f.aff || 0) < M.AFF_MAX) f.aff = (f.aff || 0) + 2;
+      }
+      got.push({ id: b.id, stage: 1, affection: 2 });
+    }
     for (let lv = 2; lv <= stage; lv++) {
       if (lv <= done) continue;
       const rw = BOND_REWARD[lv];
@@ -1385,6 +1405,359 @@ export function graduateCount() {
   return (S().domain.students || []).filter((c) => c.grad).length;
 }
 
+
+/* ================= 4C-1 · 내정 조수 (건물마다 한 칸) ================= */
+/** 이 동료가 지금 어디에 쓰이고 있는가 — 파견은 '여유 동료'만 보낸다 */
+export function fellowDuty(id, s = S()) {
+  if ((s.party || []).includes(id)) return { kind: 'party' };
+  for (const bid of Object.keys(s.buildings || {})) {
+    const b = s.buildings[bid];
+    if (b && b.fellow === id) return { kind: 'chief', building: bid };
+  }
+  for (const bid of Object.keys(s.buildings || {})) {
+    const b = s.buildings[bid];
+    if (b && b.assist === id) return { kind: 'assist', building: bid };
+  }
+  for (const t of (s.v4.dispatch.teams || [])) {
+    if (t && !t.claimed && (t.members || []).includes(id)) return { kind: 'dispatch' };
+  }
+  return null;
+}
+
+export function assistOpen(s = S()) {
+  return !!(s.domain && s.domain.castle);
+}
+
+export function assistInfo(buildingId) {
+  const s = S();
+  const b = s.buildings[buildingId];
+  const def = BUILDING_BY_ID[buildingId];
+  if (!b || !b.lv || !def) return null;
+  const fdef = b.assist ? FELLOW_BY_ID[b.assist] : null;
+  const chief = b.fellow ? FELLOW_BY_ID[b.fellow] : null;
+  return {
+    assigned: !!b.assist,
+    def: fdef,
+    f: b.assist ? s.fellows[b.assist] : null,
+    pct: M.assistBonusOf(s, buildingId),
+    hasChief: !!chief,
+    same: !!(chief && fdef && chief.el === fdef.el),
+    diff: !!(chief && fdef && chief.el !== fdef.el),
+  };
+}
+
+/** 조수 후보 — 주임·다른 건물·파견·편성에 없는 사람 */
+export function assistCandidates(buildingId) {
+  const s = S();
+  const b = s.buildings[buildingId];
+  const def = BUILDING_BY_ID[buildingId];
+  if (!b || !b.lv || !def) return [];
+  return B.ownedFellows(s)
+    .filter(({ def: fd }) => fd && fd.id !== b.fellow)
+    .map(({ def: fd, f }) => {
+      const duty = fellowDuty(fd.id, s);
+      const mine = duty && duty.kind === 'assist' && duty.building === buildingId;
+      return {
+        def: fd, f,
+        free: !duty || mine,
+        same: !!b.fellow && FELLOW_BY_ID[b.fellow] && FELLOW_BY_ID[b.fellow].el === fd.el,
+        // 조수 값은 주임 보너스에서 나온다 — 주임이 없으면 0
+        pct: (b.fellow && s.fellows[b.fellow] && FELLOW_BY_ID[b.fellow])
+          ? M.placementBonusPct(s.fellows[b.fellow], FELLOW_BY_ID[b.fellow], def.el) * M.ASSIST_RATE
+            * (FELLOW_BY_ID[b.fellow].el === fd.el ? M.ASSIST_SAME : M.ASSIST_DIFF)
+          : 0,
+      };
+    })
+    .sort((a, c) => (a.free === c.free ? c.pct - a.pct : (a.free ? -1 : 1)));
+}
+
+export function assignAssist(buildingId, fellowId) {
+  const s = S();
+  const b = s.buildings[buildingId];
+  if (!b || !b.lv) return { ok: false, reason: 'locked' };
+  if (!assistOpen(s)) return { ok: false, reason: 'needCastle' };
+  if (fellowId && !s.fellows[fellowId]) return { ok: false, reason: 'notOwned' };
+  if (fellowId && b.fellow === fellowId) return { ok: false, reason: 'chief' };
+  if (fellowId) {
+    const duty = fellowDuty(fellowId, s);
+    const mine = duty && duty.kind === 'assist' && duty.building === buildingId;
+    if (duty && !mine) return { ok: false, reason: 'busy', duty: duty.kind };
+    for (const bid of Object.keys(s.buildings)) {
+      const other = s.buildings[bid];
+      if (other && other.assist === fellowId) other.assist = null;
+    }
+  }
+  b.assist = fellowId || null;
+  touch();
+  return { ok: true, pct: M.assistBonusOf(s, buildingId) };
+}
+
+/* ================= 4C-2 · 파견 3팀 ================= */
+const EMPTY_TEAM = null;
+
+export function dispatchCap(s = S()) {
+  const g = s.buildings ? s.buildings.guild : null;
+  return teamCap(g && g.lv ? g.lv : 0);
+}
+
+/** 오늘 각 칸에 걸린 임무 — 새로고침으로 바꿀 수 없게 결정론적 */
+export function dispatchMissions(s = S()) {
+  const dk = dayKey();
+  const seq = s.v4.dispatch.seq || 0;
+  return Array.from({ length: DISPATCH_SLOTS }, (_, i) => missionFor(dk, i, seq));
+}
+
+export function dispatchInfo() {
+  const s = S();
+  refreshTimers(s);
+  const cap = dispatchCap(s);
+  const now = Date.now();
+  const missions = dispatchMissions(s);
+  const teams = (s.v4.dispatch.teams || []).slice(0, DISPATCH_SLOTS);
+  const slots = Array.from({ length: DISPATCH_SLOTS }, (_, i) => {
+    const t = teams[i] || EMPTY_TEAM;
+    const mission = t ? (MISSION_BY_ID[t.mission] || null) : missions[i];
+    if (!t) {
+      return { i, open: i < cap, idle: true, mission, members: [], ready: false, remain: 0 };
+    }
+    const members = (t.members || []).map((id) => ({ id, def: FELLOW_BY_ID[id], f: s.fellows[id] })).filter((x) => x.def);
+    return {
+      i, open: true, idle: false, mission, members,
+      startAt: t.startAt, endAt: t.endAt, remain: Math.max(0, t.endAt - now),
+      ready: now >= t.endAt, great: !!t.great,
+      tag: mission ? tagMatch(members.map((m) => m.def), mission) : null,
+    };
+  });
+  const guild = s.buildings.guild;
+  return {
+    open: cap > 0,
+    cap,
+    guildLv: guild && guild.lv ? guild.lv : 0,
+    nextCapLv: cap >= 3 ? 0 : (cap === 2 ? 16 : 8),
+    slots,
+    done: s.v4.dispatch.done || 0,
+    ready: slots.filter((x) => !x.idle && x.ready).length,
+  };
+}
+
+/** 파견에 보낼 수 있는 여유 동료 — 편성·건물 주임·조수·다른 팀에 없는 사람 */
+export function dispatchFreeFellows() {
+  const s = S();
+  return B.ownedFellows(s)
+    .filter(({ def }) => def && !fellowDuty(def.id, s))
+    .sort((a, c) => B.fellowPower(c.f, c.def) - B.fellowPower(a.f, a.def))
+    .map(({ def, f }) => ({ def, f, power: B.fellowPower(f, def) }));
+}
+
+export function dispatchTeamMatch(missionId, members) {
+  const s = S();
+  const mission = MISSION_BY_ID[missionId];
+  if (!mission) return null;
+  const defs = (members || []).map((id) => FELLOW_BY_ID[id]).filter(Boolean);
+  return { mission, defs, tag: tagMatch(defs, mission) };
+}
+
+export function startDispatch(slot, missionId, members) {
+  const s = S();
+  refreshTimers(s);
+  const cap = dispatchCap(s);
+  if (!cap) return { ok: false, reason: 'locked' };
+  const i = Math.max(0, Math.min(DISPATCH_SLOTS - 1, Math.floor(slot)));
+  if (i >= cap) return { ok: false, reason: 'cap' };
+  const teams = s.v4.dispatch.teams || (s.v4.dispatch.teams = [null, null, null]);
+  if (teams[i]) return { ok: false, reason: 'busy' };
+  const offer = dispatchMissions(s)[i];
+  const mission = MISSION_BY_ID[missionId] || offer;
+  if (!offer || offer.id !== mission.id) return { ok: false, reason: 'mission' };
+  const list = Array.from(new Set((members || []).filter((id) => typeof id === 'string')));
+  if (list.length !== TEAM_SIZE) return { ok: false, reason: 'size', need: TEAM_SIZE };
+  for (const id of list) {
+    if (!s.fellows[id] || !FELLOW_BY_ID[id]) return { ok: false, reason: 'notOwned' };
+    if (fellowDuty(id, s)) return { ok: false, reason: 'busy', id };
+  }
+  const defs = list.map((id) => FELLOW_BY_ID[id]);
+  const tag = tagMatch(defs, mission);
+  if (!tag.ok) return { ok: false, reason: 'tags', tag };
+  const now = Date.now();
+  teams[i] = {
+    mission: mission.id,
+    members: list,
+    startAt: now,
+    endAt: now + mission.hours * 3600 * 1000,
+    claimed: false,
+    great: false,
+  };
+  touch();
+  return { ok: true, mission, members: list, endAt: teams[i].endAt };
+}
+
+export function claimDispatch(slot) {
+  const s = S();
+  refreshTimers(s);
+  const i = Math.max(0, Math.min(DISPATCH_SLOTS - 1, Math.floor(slot)));
+  const teams = s.v4.dispatch.teams || [];
+  const t = teams[i];
+  if (!t) return { ok: false, reason: 'none' };
+  if (Date.now() < t.endAt) return { ok: false, reason: 'wait', remain: t.endAt - Date.now() };
+  const mission = MISSION_BY_ID[t.mission];
+  if (!mission) { teams[i] = null; touch(); return { ok: false, reason: 'none' }; }
+  const defs = (t.members || []).map((id) => FELLOW_BY_ID[id]).filter(Boolean);
+  const tag = tagMatch(defs, mission);
+  const great = tag.surplus > 0 && Math.random() < GREAT_RATE;
+  const mul = great ? GREAT_MUL : 1;
+  const rw = mission.reward || {};
+  const gold = Math.floor(income() * (rw.goldSec || 1800) * mul);
+  const got = grant({
+    gold,
+    crystal: Math.round((rw.crystal || 0) * mul),
+    potion: Math.round((rw.potion || 0) * mul),
+    imperial: Math.round((rw.imperial || 0) * mul),
+  });
+  const shards = Math.round((rw.shards || 0) * mul);
+  for (const id of t.members) {
+    if (s.fellows[id]) {
+      s.fellows[id].shards += shards;
+      got.push({ t: 'shards', id, n: shards });
+    }
+  }
+  const aff = [];
+  for (const id of t.members) {
+    const before = (s.fellows[id] || {}).aff || 0;
+    if (before < M.AFF_MAX) { s.fellows[id].aff = before + DISPATCH_AFFECTION; aff.push(id); }
+  }
+  s.v4.dispatch.done = (s.v4.dispatch.done || 0) + 1;
+  s.v4.dispatch.seq = (s.v4.dispatch.seq || 0) + 1;
+  teams[i] = null;
+  touch();
+  const joined = checkFellowUnlocks();
+  checkAchievements();
+  return { ok: true, great, gold, shards, mission, fellows: defs, aff, joined };
+}
+
+/* ================= 4C-4 · 호감도 · 선물 · 에피소드 ================= */
+export const GIFT_DAILY = 3;
+export const EPISODES_PER_FELLOW = 2;
+
+function affRec(s, id) {
+  const box = s.v4.affection || (s.v4.affection = {});
+  const r = box[id] || (box[id] = { day: '', n: 0, ep: {} });
+  if (!r.ep || typeof r.ep !== 'object') r.ep = {};
+  return r;
+}
+
+export function giftCost() {
+  return Math.max(800, Math.floor(income() * 45));
+}
+
+export function giftLeft(id, now = new Date()) {
+  const s = S();
+  const r = affRec(s, id);
+  const dk = dayKey(now);
+  return r.day === dk ? Math.max(0, GIFT_DAILY - (r.n || 0)) : GIFT_DAILY;
+}
+
+export function giftFellow(id) {
+  const s = S();
+  const f = s.fellows[id];
+  const def = FELLOW_BY_ID[id];
+  if (!f || !def) return { ok: false, reason: 'notOwned' };
+  const aff = Math.min(M.AFF_MAX, f.aff || 0);
+  if (aff >= M.AFF_MAX) return { ok: false, reason: 'max' };
+  const dk = dayKey();
+  const r = affRec(s, id);
+  if (r.day !== dk) { r.day = dk; r.n = 0; }
+  if ((r.n || 0) >= GIFT_DAILY) return { ok: false, reason: 'limit' };
+  const cost = giftCost();
+  if (s.gold < cost) return { ok: false, reason: 'gold', cost };
+  s.gold -= cost;
+  r.n = (r.n || 0) + 1;
+  f.aff = aff + 1;
+  touch();
+  checkAchievements();
+  return { ok: true, aff: f.aff, cost, left: GIFT_DAILY - r.n, pct: M.affPct(f.aff) };
+}
+
+export function epList(id) {
+  const s = S();
+  const f = s.fellows[id];
+  const r = affRec(s, id);
+  const eps = EPISODES[id] || [];
+  return eps.map((ep) => ({
+    ...ep,
+    unlocked: !!f && (f.aff || 0) >= ep.lv,
+    read: !!r.ep[ep.lv],
+  }));
+}
+
+export function affInfo(id) {
+  const s = S();
+  const f = s.fellows[id];
+  if (!f) return null;
+  const aff = Math.min(M.AFF_MAX, f.aff || 0);
+  const next = M.AFF_STEPS.map(([need]) => need).filter((n) => n > aff).sort((a, b) => a - b)[0] || 0;
+  return {
+    level: aff, max: M.AFF_MAX, pct: M.affPct(aff), next,
+    nextPct: next ? M.affPct(next) : M.affPct(M.AFF_MAX),
+    giftsLeft: giftLeft(id), giftCost: giftCost(), giftMax: GIFT_DAILY,
+    episodes: epList(id),
+  };
+}
+
+export function readEpisode(id, lv) {
+  const s = S();
+  const f = s.fellows[id];
+  const ep = EPISODE_BY_ID[`${id}:${lv}`];
+  if (!f || !ep) return { ok: false, reason: 'none' };
+  if ((f.aff || 0) < ep.lv) return { ok: false, reason: 'locked', need: ep.lv };
+  const r = affRec(s, id);
+  const first = !r.ep[ep.lv];
+  if (first) {
+    r.ep[ep.lv] = true;
+    const rw = ep.reward || {};
+    grant({ crystal: rw.crystal || 0, imperial: rw.imperial || 0, ticket: rw.ticket || 0 });
+    touch();
+    checkAchievements();
+  }
+  return { ok: true, first, ep };
+}
+
+/* ================= 4C-5 · 훈련소 (레벨 공유) ================= */
+/** 보유 동료 레벨 상위 5명의 '최저 레벨'이 동기화 레벨 */
+export function trainInfo(s = S()) {
+  const list = Object.keys(s.fellows || {}).map((id) => s.fellows[id].lv || 1).sort((a, b) => b - a);
+  const syncLv = list.length >= 5 ? list[4] : (list.length ? list[list.length - 1] : 1);
+  let behind = 0;
+  for (const id of Object.keys(s.fellows || {})) {
+    const f = s.fellows[id];
+    if ((f.lv || 1) < Math.min(syncLv, B.maxLevelOf(f.lb))) behind += 1;
+  }
+  return {
+    open: !!(s.domain && s.domain.castle),
+    syncLv,
+    count: list.length,
+    behind,
+    top: B.topFellows(s, 5).map((x) => ({ def: x.def, lv: x.f.lv })),
+  };
+}
+
+export function syncTraining() {
+  const s = S();
+  if (!(s.domain && s.domain.castle)) return { ok: false, reason: 'locked' };
+  const info = trainInfo(s);
+  let raised = 0;
+  for (const id of Object.keys(s.fellows || {})) {
+    const f = s.fellows[id];
+    const target = Math.min(info.syncLv, B.maxLevelOf(f.lb));
+    if ((f.lv || 1) < target) { f.lv = target; raised += 1; }
+  }
+  if (raised) {
+    touch();
+    checkBondRewards();
+    checkAchievements();
+  }
+  return { ok: true, raised, syncLv: info.syncLv };
+}
+
 /* ---------- 테스트용 ---------- */
 export function devOpenAll() {
   const s = S();
@@ -1578,6 +1951,23 @@ export function cheat(key) {
     case 'soldiers': s.domain.soldiers += 50000; touch(); return { ok: true, amount: 50000 };
     case 'potion': s.potion += 500; touch(); return { ok: true, amount: 500 };
     case 'imperial': s.imperial = (s.imperial || 0) + 200; touch(); return { ok: true, amount: 200 };
+    // 파견 중인 팀을 지금 귀환시킨다 (확인용)
+    case 'dispatch': {
+      let n = 0;
+      for (const t of s.v4.dispatch.teams || []) {
+        if (t && t.endAt > now) { t.endAt = now - 1000; n += 1; }
+      }
+      touch();
+      return { ok: n > 0, teams: n };
+    }
+    // 보유 동료 전원의 호감도를 최대로 (에피소드 확인용)
+    case 'aff': {
+      for (const id of Object.keys(s.fellows)) s.fellows[id].aff = M.AFF_MAX;
+      touch();
+      checkBondRewards();
+      checkAchievements();
+      return { ok: true, total: Object.keys(s.fellows).length };
+    }
     case 'fellows': {
       const before = Object.keys(s.fellows).length;
       for (const f of FELLOWS) grantFellow(f.id);

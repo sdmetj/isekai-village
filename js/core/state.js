@@ -1,5 +1,5 @@
 // 게임 상태 — 생성 · 시간 키 · 마이그레이션 (v1·v2 저장도 이어서 쓸 수 있다)
-import { FELLOWS } from '../data/fellows.js?v=4.0.0-beta3';
+import { FELLOWS } from '../data/fellows.js?v=4.0.0-rc1';
 
 export const SAVE_KEY = 'isekai_territory_save_v2';
 export const LEGACY_KEY = 'isekai_village_save_v1';
@@ -33,12 +33,27 @@ export function defaultV4() {
     market: { goods: {}, routes: [], lastTick: 0 },
     research: { nodes: {}, running: null },
     relics: { slots: { crown: null, seal: null, chalice: null }, owned: {}, mats: 0 },
-    dispatch: { teams: [], day: '', done: 0 },
-    bonds: { pairs: {}, marks: {} },
+    // 4C: 파견 3팀 — 팀 슬롯은 항상 3칸(잠금은 teamCap으로 판단). done = 누적 완료(해금 조건)
+    dispatch: { teams: [null, null, null], day: '', done: 0, seq: 0 },
+    bonds: { pairs: {}, marks: {}, affMarks: {} },
     affection: {},
     store: { day: '', week: '', bought: {} },
     abyss: { floor: 0, best: 0, week: '' },
     briefing: { lastSeenAt: 0, lastEvents: [] },
+  };
+}
+
+/** 파견 팀 한 칸 보정 — 잘못된 값은 빈 칸으로 되돌린다(멱등) */
+function cleanTeam(t) {
+  if (!t || typeof t !== 'object' || !t.mission) return null;
+  const members = Array.isArray(t.members) ? t.members.filter((x) => typeof x === 'string').slice(0, 3) : [];
+  return {
+    mission: String(t.mission),
+    members,
+    startAt: Number(t.startAt) || 0,
+    endAt: Number(t.endAt) || 0,
+    claimed: !!t.claimed,
+    great: !!t.great,
   };
 }
 
@@ -56,6 +71,10 @@ export function normalizeV4(raw) {
   out.relics.slots = Object.assign({}, base.relics.slots, (src.relics || {}).slots || {});
   out.relics.owned = Object.assign({}, (src.relics || {}).owned || {});
   out.dispatch = Object.assign({}, base.dispatch, src.dispatch || {});
+  const teamsRaw = Array.isArray(out.dispatch.teams) ? out.dispatch.teams : [];
+  out.dispatch.teams = [0, 1, 2].map((i) => cleanTeam(teamsRaw[i]));
+  out.dispatch.done = Math.max(0, Math.floor(Number(out.dispatch.done) || 0));
+  out.dispatch.seq = Math.max(0, Math.floor(Number(out.dispatch.seq) || 0));
   out.bonds = Object.assign({}, base.bonds, src.bonds || {});
   out.affection = Object.assign({}, src.affection && typeof src.affection === 'object' ? src.affection : {});
   out.store = Object.assign({}, base.store, src.store || {});
@@ -70,6 +89,7 @@ export function normalizeV4(raw) {
   out.market.goods = Object.assign({}, out.market.goods || {});
   out.bonds.pairs = Object.assign({}, out.bonds.pairs || {});
   out.bonds.marks = Object.assign({}, out.bonds.marks || {});
+  out.bonds.affMarks = Object.assign({}, out.bonds.affMarks || {});
   return out;
 }
 
@@ -113,7 +133,7 @@ export function newState() {
     stats: { summons: 0, upgrades: 0, lb: 0, aw: 0, stageClears: 0, dungeons: 0, bossAttacks: 0, offlineClaims: 0, conquests: 0, wars: 0, kings: 0 },
     flags: { seenIntro: false, ending: false, freeDay: '', scenes: {}, named: false },
     sound: { muted: false, bgm: 0.42, sfx: 0.7 },
-    // V4 골격 — Phase 4A에서는 자리(기본값)만 만들고, 실제 시스템은 4C·4D에서 채운다.
+    // V4 골격 — 4C(파견·조수·호감도)는 채워졌고 4D(정치·시장·연구·유물·상점·심연)가 남았다.
     // 마이그레이션은 '추가형': 기존 값은 절대 바꾸지 않고 빠진 키만 기본값으로 채운다(멱등).
     v4: defaultV4(),
     domain: {
@@ -134,7 +154,7 @@ export function newState() {
       haltUntil: 0,
     },
   };
-  s.buildings.inn = { lv: 1, staff: 0, fellow: null };
+  s.buildings.inn = { lv: 1, staff: 0, fellow: null, assist: null };
   for (const f of FELLOWS) {
     if (f.unlock.type === 'start') s.fellows[f.id] = { lv: 1, lb: 0, shards: 0 };
   }
@@ -159,9 +179,11 @@ export function normalize(raw) {
       lv: Math.max(0, Math.min(30, Math.floor(b.lv || 0))),
       staff: Math.max(0, Math.floor(b.staff || 0)),
       fellow: b.fellow || null,
+      // 4C-1 내정 조수 — 건물마다 한 칸. 주임과 다른 사람만 들어간다.
+      assist: (b.assist && b.assist !== b.fellow) ? String(b.assist) : null,
     };
   }
-  if (!s.buildings.inn || !s.buildings.inn.lv) s.buildings.inn = { lv: 1, staff: 0, fellow: null };
+  if (!s.buildings.inn || !s.buildings.inn.lv) s.buildings.inn = { lv: 1, staff: 0, fellow: null, assist: null };
 
   s.fellows = Object.assign({}, base.fellows, raw.fellows || {});
   for (const id of Object.keys(s.fellows)) {
@@ -173,6 +195,8 @@ export function normalize(raw) {
       aw: Math.max(0, Math.min(6, Math.floor(f.aw || 0))),
       shards: Math.max(0, Math.floor(f.shards || 0)),
       pt: Math.max(0, Math.min(9999, Math.floor(f.pt || 0))),
+      // 4C-4 호감도 0~10 — 동료 자신에게 붙여 전투력·배치 보너스가 바로 읽게 한다
+      aff: Math.max(0, Math.min(10, Math.floor(f.aff || 0))),
     };
   }
 

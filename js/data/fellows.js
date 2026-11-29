@@ -1,7 +1,7 @@
 // 동료 메타 — 이름·등급·속성·역할·소속 시설·해금 경로
 // lines는 fellow_stories.js, skill은 fellow_skills.js에서 합쳐 FELLOWS를 만든다(기존 import 경로 유지).
-import { FELLOW_STORIES } from './fellow_stories.js?v=4.0.0-beta3';
-import { FELLOW_SKILLS } from './fellow_skills.js?v=4.0.0-beta3';
+import { FELLOW_STORIES } from './fellow_stories.js?v=4.0.0-rc1';
+import { FELLOW_SKILLS } from './fellow_skills.js?v=4.0.0-rc1';
 
 export const FELLOW_META = [
   {
@@ -500,7 +500,7 @@ export const FELLOW_META = [
     id: 'n53', grade: 'SSR', el: 'brave', role: 'battle', home: 'guild',
     name: { ko: '비올라', ja: 'ビオラ' },
     title: { ko: '창기병 대장', ja: '槍騎兵隊長' },
-    unlock: { type: 'dispatch' },
+    unlock: { type: 'dispatch', n: 1 },   // 파견 1회 완료 시 합류(4C-2)
   },
   {
     id: 'n54', grade: 'SSR', el: 'happy', role: 'battle', home: 'bakery',
@@ -518,7 +518,7 @@ export const FELLOW_META = [
     id: 'n56', grade: 'SSR', el: 'brave', role: 'battle', home: 'guild',
     name: { ko: '파린', ja: 'パリン' },
     title: { ko: '성벽 돌격수', ja: '城壁の突撃手' },
-    unlock: { type: 'dispatch' },
+    unlock: { type: 'dispatch', n: 3 },   // 파견 3회 완료 시 합류(4C-2)
   },
   {
     id: 'n57', grade: 'SSR', el: 'happy', role: 'battle', home: 'inn',

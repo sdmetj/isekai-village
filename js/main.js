@@ -1,26 +1,26 @@
 // 부트 · HUD · 탭 · 설정 · 이름 · 스토리 · 루프
-import { G, newState } from './core/state.js?v=4.0.0-beta3';
-import { loadSaved, saveNow, refreshTimers, offlineReward, readJSONFile, exportJSON, clearSaved, pushBackup, maybeAutoBackup, importSummary, backupInfo } from './core/save.js?v=4.0.0-beta3';
-import * as A from './core/actions.js?v=4.0.0-beta3';
-import * as B from './core/balance.js?v=4.0.0-beta3';
-import { setLang, lang, t, L, fillNames } from './data/i18n.js?v=4.0.0-beta3';
-import { BUILDINGS } from './data/buildings.js?v=4.0.0-beta3';
+import { G, newState } from './core/state.js?v=4.0.0-rc1';
+import { loadSaved, saveNow, refreshTimers, offlineReward, readJSONFile, exportJSON, clearSaved, pushBackup, maybeAutoBackup, importSummary, backupInfo } from './core/save.js?v=4.0.0-rc1';
+import * as A from './core/actions.js?v=4.0.0-rc1';
+import * as B from './core/balance.js?v=4.0.0-rc1';
+import { setLang, lang, t, L, fillNames } from './data/i18n.js?v=4.0.0-rc1';
+import { BUILDINGS } from './data/buildings.js?v=4.0.0-rc1';
 import {
   fmt, fmtInt, fmtTime, icon, esc, setRefresher, refreshUI, toast, openModal, closeModal,
   confirmBox, overlayOpen, UIState, act, $, rankEmblem, bindActions,
-} from './ui/common.js?v=4.0.0-beta3';
-import { renderVillage, stopMapLife, openBuildingSheet, timePhase } from './ui/map.js?v=4.0.0-beta3';
-import { renderAdventure } from './ui/adventure.js?v=4.0.0-beta3';
-import { renderFellows } from './ui/fellows.js?v=4.0.0-beta3';
-import { renderSummon } from './ui/summon.js?v=4.0.0-beta3';
-import { isBattleOpen } from './ui/battle.js?v=4.0.0-beta3';
-import { isWarOpen } from './ui/war.js?v=4.0.0-beta3';
-import { openDomain, refreshDomainBody, checkSiegeAutoOpen } from './ui/domain.js?v=4.0.0-beta3';
-import { RANKS } from './data/domain.js?v=4.0.0-beta3';
-import { KINGDOM_BY_ID } from './data/kingdom.js?v=4.0.0-beta3';
-import { setMuted, setBgmVolume, setSfxVolume, playBgm, armAudio, isMuted, sfx, audioState } from './audio.js?v=4.0.0-beta3';
+} from './ui/common.js?v=4.0.0-rc1';
+import { renderVillage, stopMapLife, openBuildingSheet, timePhase, takeWalkersRebuilt } from './ui/map.js?v=4.0.0-rc1';
+import { renderAdventure } from './ui/adventure.js?v=4.0.0-rc1';
+import { renderFellows } from './ui/fellows.js?v=4.0.0-rc1';
+import { renderSummon } from './ui/summon.js?v=4.0.0-rc1';
+import { isBattleOpen } from './ui/battle.js?v=4.0.0-rc1';
+import { isWarOpen } from './ui/war.js?v=4.0.0-rc1';
+import { openDomain, refreshDomainBody, checkSiegeAutoOpen } from './ui/domain.js?v=4.0.0-rc1';
+import { RANKS } from './data/domain.js?v=4.0.0-rc1';
+import { KINGDOM_BY_ID } from './data/kingdom.js?v=4.0.0-rc1';
+import { setMuted, setBgmVolume, setSfxVolume, playBgm, armAudio, isMuted, sfx, audioState } from './audio.js?v=4.0.0-rc1';
 
-window.__build = '4.0.0-beta3';
+window.__build = '4.0.0-rc1';
 window.__audioState = audioState;
 // 디버그·QA용: 수익/전투/병력 집게 결과를 그대로 확인할 수 있게 노출한다
 window.__mods = () => (G.s ? B.mods(G.s) : null);
@@ -147,6 +147,7 @@ function renderAll() {
   else if (tab === 'fellows') { stopMapLife(); renderFellows(scr); }
   else { stopMapLife(); renderSummon(scr); }
 
+  if (tab === 'village' && takeWalkersRebuilt()) oldWalk = null;
   if (tab === 'village' && oldWalk && document.getElementById('map-walkers')) {
     const holder = document.getElementById('map-walkers');
     if (holder !== oldWalk) holder.replaceWith(oldWalk);
