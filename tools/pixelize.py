@@ -29,11 +29,46 @@ def load_palette() -> Image.Image | None:
     return pal if pal.mode == "P" else None
 
 
-def quantize(im: Image.Image, pal: Image.Image | None = None, colors: int = 48) -> Image.Image:
-    """RGB 이미지를 양자화 (디더 없음). 공용 팔레트가 있으면 그것으로."""
+def _palette_colors(pal: Image.Image) -> np.ndarray:
+    """팔레트 이미지의 실제 사용 색 64개(중복 제거)."""
+    return np.unique(np.array(pal.convert("RGB")).reshape(-1, 3), axis=0)
+
+
+def _rgb_to_lab(rgb: np.ndarray) -> np.ndarray:
+    r = np.asarray(rgb, np.float64) / 255.0
+    m = r > 0.04045
+    r = np.where(m, ((r + 0.055) / 1.055) ** 2.4, r / 12.92)
+    mix = np.array([[0.4124564, 0.3575761, 0.1804375],
+                    [0.2126729, 0.7151522, 0.0721750],
+                    [0.0193339, 0.1191920, 0.9503041]])
+    xyz = r.reshape(-1, 3) @ mix.T / np.array([0.95047, 1.0, 1.08883])
+    d = 6 / 29
+    f = np.where(xyz > d ** 3, np.cbrt(xyz), xyz / (3 * d * d) + 4 / 29)
+    return np.stack([116 * f[:, 1] - 16,
+                     500 * (f[:, 0] - f[:, 1]),
+                     200 * (f[:, 1] - f[:, 2])], 1)
+
+
+def quantize(im: Image.Image, pal: Image.Image | None = None, colors: int = 48,
+             mode: str = "lab", chroma: float = 1.5) -> Image.Image:
+    """RGB 이미지를 양자화 (디더 없음). 공용 팔레트가 있으면 그것으로.
+
+    mode='lab'  : 팔레트 64색에 CIELAB 최근접 배정(색상 오차에 가중치).
+                  PIL 기본 RGB 최근접보다 색이 튀는(크림색 반점 등) 일이 적다.
+    mode='pil'  : 기존 PIL 팔레트 양자화.
+    """
     rgb = im.convert("RGB")
     if pal is not None:
-        return rgb.quantize(palette=pal, dither=Image.Dither.NONE).convert("RGB")
+        if mode == "pil":
+            return rgb.quantize(palette=pal, dither=Image.Dither.NONE).convert("RGB")
+        a = np.array(rgb)
+        cols = _palette_colors(pal)
+        src = _rgb_to_lab(a)
+        dst = _rgb_to_lab(cols)
+        d = ((src[:, 0][:, None] - dst[:, 0][None, :]) ** 2
+             + chroma * ((src[:, 1][:, None] - dst[:, 1][None, :]) ** 2
+                         + (src[:, 2][:, None] - dst[:, 2][None, :]) ** 2))
+        return Image.fromarray(cols[d.argmin(1)].reshape(a.shape).astype(np.uint8))
     return rgb.quantize(colors=colors, dither=Image.Dither.NONE,
                         method=Image.Quantize.MEDIANCUT).convert("RGB")
 
@@ -70,9 +105,139 @@ def key_border_white(im: Image.Image, tol: int = 26) -> Image.Image:
     return Image.fromarray(a, "RGBA")
 
 
+def _components(mask: np.ndarray):
+    h, w = mask.shape
+    seen = np.zeros((h, w), bool)
+    for y in range(h):
+        row = mask[y]
+        for x in range(w):
+            if not row[x] or seen[y, x]:
+                continue
+            dq = deque([(y, x)])
+            seen[y, x] = True
+            comp = [(y, x)]
+            while dq:
+                cy, cx = dq.popleft()
+                for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                    ny, nx = cy + dy, cx + dx
+                    if 0 <= ny < h and 0 <= nx < w and mask[ny, nx] and not seen[ny, nx]:
+                        seen[ny, nx] = True
+                        comp.append((ny, nx))
+                        dq.append((ny, nx))
+            yield comp
+
+
+def key_enclosed_white(im: Image.Image, min_area: int = 400, min_span: int = 30,
+                       tol: int = 26) -> Image.Image:
+    """스프라이트 안쪽에 닫혀 버린 흰 배경(팔·곤봉 사이 빈틈)을 투명으로.
+
+    가장자리에서 닿지 않는 흰 덩어리만 대상이라, 눈 하이라이트 같은 작은 흰 점은 남는다.
+    """
+    a = np.array(im.convert("RGBA"))
+    h, w = a.shape[:2]
+    op = a[:, :, 3] > 0
+    rgb = a[:, :, :3].astype(np.int16)
+    near = (rgb.min(axis=2) >= 255 - tol) & ((rgb.max(axis=2) - rgb.min(axis=2)) <= tol)
+    white = op & near
+    kill = []
+    for comp in _components(white):
+        if len(comp) < min_area:
+            continue
+        ys = [c[0] for c in comp]
+        xs = [c[1] for c in comp]
+        if max(ys) - min(ys) + 1 < min_span and max(xs) - min(xs) + 1 < min_span:
+            continue
+        if any(y in (0, h - 1) or x in (0, w - 1) for y, x in comp):
+            continue
+        kill.extend(comp)
+    if kill:
+        ky = np.array([c[0] for c in kill])
+        kx = np.array([c[1] for c in kill])
+        a[ky, kx, 3] = 0
+    return Image.fromarray(a, "RGBA")
+
+
 def trim(im: Image.Image) -> Image.Image:
     bbox = im.getchannel("A").getbbox()
     return im.crop(bbox) if bbox else im
+
+
+def bleed_colors(im: Image.Image, passes: int = 8) -> Image.Image:
+    """투명 영역의 RGB를 가장 가까운 불투명 색으로 번지게 한다.
+
+    투명 픽셀은 RGB가 흰색으로 남아 있어서, BOX 축소 때 그 흰색이 가장자리에
+    섞이며 스프라이트 안쪽 빈틈(예: 곤봉과 어깨 사이)이 뿌옇게 채워지는 문제를 막는다.
+    """
+    a = np.array(im.convert("RGBA"))
+    rgb = a[:, :, :3].astype(np.float32)
+    known = a[:, :, 3] > 0
+    for _ in range(passes):
+        if known.all():
+            break
+        avg = np.zeros_like(rgb)
+        cnt = np.zeros(known.shape, np.float32)
+        for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            ys = slice(max(0, dy), known.shape[0] + min(0, dy))
+            xs = slice(max(0, dx), known.shape[1] + min(0, dx))
+            ys2 = slice(max(0, -dy), known.shape[0] + min(0, -dy))
+            xs2 = slice(max(0, -dx), known.shape[1] + min(0, -dx))
+            src_known = known[ys, xs]
+            avg[ys2, xs2] += np.where(src_known[..., None], rgb[ys, xs], 0)
+            cnt[ys2, xs2] += src_known
+        grow = (~known) & (cnt > 0)
+        if not grow.any():
+            break
+        rgb[grow] = avg[grow] / cnt[grow][:, None]
+        known = known | grow
+    out = a.copy()
+    out[:, :, :3] = np.clip(rgb, 0, 255).astype(np.uint8)
+    return Image.fromarray(out, "RGBA")
+
+
+def clean_enclosed_white(im: Image.Image, min_area: int = 6, min_span: int = 4,
+                         tol: int = 12) -> Image.Image:
+    """스프라이트 안쪽에 갇힌 흰 배경 구멍을 투명으로 만든다.
+
+    AI 생성 그림은 팔·곤봉 사이에 흰 배경이 닫힌 구멍으로 남는 경우가 있다.
+    가장자리 flood fill로는 지워지지 않아 논리 해상도에서 흰 얼룩으로 보인다.
+    눈동자 하이라이트처럼 작고 동그란 흰 점은 남기고, 큰 구멍만 지운다.
+    """
+    a = np.array(im.convert("RGBA"))
+    h, w = a.shape[:2]
+    op = a[:, :, 3] > 0
+    white = op & (a[:, :, :3].min(axis=2) >= 255 - tol)
+    seen = np.zeros((h, w), bool)
+    kill = []
+    for y in range(h):
+        for x in range(w):
+            if not white[y, x] or seen[y, x]:
+                continue
+            dq = deque([(y, x)])
+            seen[y, x] = True
+            comp = []
+            edge = False
+            while dq:
+                cy, cx = dq.popleft()
+                comp.append((cy, cx))
+                if cy in (0, h - 1) or cx in (0, w - 1):
+                    edge = True
+                for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                    ny, nx = cy + dy, cx + dx
+                    if 0 <= ny < h and 0 <= nx < w and white[ny, nx] and not seen[ny, nx]:
+                        seen[ny, nx] = True
+                        dq.append((ny, nx))
+            if edge or len(comp) < min_area:
+                continue
+            ys = [c[0] for c in comp]
+            xs = [c[1] for c in comp]
+            if max(ys) - min(ys) + 1 < min_span and max(xs) - min(xs) + 1 < min_span:
+                continue
+            kill.extend(comp)
+    if kill:
+        ky = np.array([c[0] for c in kill])
+        kx = np.array([c[1] for c in kill])
+        a[ky, kx, 3] = 0
+    return Image.fromarray(a, "RGBA")
 
 
 # ---------------------------------------------------------------- sprite
@@ -114,13 +279,20 @@ def seat_shadow(logical: Image.Image, w_frac: float = 0.85, h_px: int = 3,
 
 def pixelize_sprite(src: Path, out: Path, mode: str = "height", size: int = 124,
                     max_w: int = 168, factor: int = 4, pal: Image.Image | None = None,
-                    colors: int = 48, shadow: dict | None = None, key: bool = True) -> dict:
+                    colors: int = 48, shadow: dict | None = None, key: bool = True,
+                    qmode: str = "lab", chroma: float = 1.5,
+                    hole_tol: int = 0, enclosed: bool = True) -> dict:
     im = Image.open(src).convert("RGBA")
     if key:
         im = key_border_white(im)
+        if enclosed:
+            im = key_enclosed_white(im)
     im = trim(im)
+    im = bleed_colors(im)
     small = fit_height(im, size, max_w) if mode == "height" else fit_box(im, size, size)
-    rgb = quantize(small.convert("RGB"), pal, colors)
+    if hole_tol > 0:
+        small = clean_enclosed_white(small, tol=hole_tol)
+    rgb = quantize(small.convert("RGB"), pal, colors, qmode, chroma)
     alpha = np.array(small.getchannel("A"))
     alpha = np.where(alpha >= 120, 255, 0).astype(np.uint8)
     logical = rgb.convert("RGBA")
@@ -165,7 +337,10 @@ def run(manifest_path: str) -> None:
             res.append(pixelize_sprite(src, out, job.get("mode", "height"), job.get("size", 124),
                                        job.get("max_w", 168), job.get("factor", 4),
                                        pal if job.get("palette") == "shared" else None,
-                                       job.get("colors", 48), job.get("shadow")))
+                                       job.get("colors", 48), job.get("shadow"),
+                                       job.get("key", True), job.get("qmode", "lab"),
+                                       job.get("chroma", 1.5), job.get("hole_tol", 0),
+                                       job.get("enclosed", True)))
     print(json.dumps(res, ensure_ascii=False, indent=1))
 
 
