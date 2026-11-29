@@ -2322,3 +2322,4 @@ body::before {
 .sp-shards { font-size: 9.5px; color: #ffe6b0; }
 .clc-palace { font-size: 8.5px; font-weight: 800; color: #2a1f08; background: linear-gradient(180deg,#ffe9b6,#d9a64e);
   border-radius: 5px; padding: 1px 5px; margin-left: 3px; }
+.hud-btn.hud-shop { color: #ffe6b0; }

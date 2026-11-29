@@ -200,6 +200,7 @@ function renderTopbar() {
         <b>${esc(st.territory || L({ ko: '새벽빛 영지', ja: '暁の領地' }))}</b>
       </button>
       <div class="hud-btns">
+        <button class="hud-btn hud-shop" data-act="storeOpen" aria-label="${esc(L({ ko: '상점', ja: '商店' }))}">${icon('shop')}</button>
         <button class="hud-btn" data-act="toggleSound" aria-label="${esc(t('top.sound'))}">${icon(st.sound.muted ? 'mute' : 'sound')}</button>
         <button class="hud-btn lang" data-act="toggleLang">${st.lang === 'ja' ? 'JP' : 'KR'}</button>
         <button class="hud-btn" data-act="settings" aria-label="${esc(t('top.settings'))}">${icon('gear')}</button>
@@ -212,7 +213,6 @@ function renderTopbar() {
       <span class="res token"><i>${icon('token')}</i><b data-res="token">${fmt(st.token)}</b></span>
       <span class="res soldier"><i>${icon('soldier')}</i><b data-res="soldier">${fmt(st.domain.soldiers)}</b></span>
       <span class="res income" data-act="openIncome" role="button" tabindex="0"><i>${icon('clock')}</i><b data-res="income">${fmt(A.income())}</b><small>${t('common.perSec')}</small></span>
-      <button class="res shop" data-act="storeOpen" aria-label="${esc(L({ ko: '상점', ja: '商店' }))}">${icon('shop')}</button>
     </div>`;
 }
 
