@@ -96,6 +96,8 @@ export function marketTick(s, now) {
   const m = mark(s);
   const produced = produce(s, now);
   if (!m.active) { m.leg = null; return { produced, legs: 0 }; }
+  // 화물 없이 떠난 옛 구간(수정 전 세이브)은 지금 정산하고, 다음 구간은 화물이 찰 때까지 기다린다
+  if (m.leg && !(Number(m.leg.load) > 0)) m.leg.endAt = Math.min(Number(m.leg.endAt) || now, now);
   if (!m.leg) beginLeg(s, now);
   const legs = settleLegs(s, now);
   if (produced || legs || m.leg) touch();
