@@ -1,13 +1,13 @@
 // [영지] — 애니메 일러스트 맵 · 건물 배치 · SD 동료 산책 · 말풍선
-import { BUILDINGS, BUILDING_BY_ID } from '../data/buildings.js?v=3.0.2';
-import { FELLOW_BY_ID } from '../data/fellows.js?v=3.0.2';
-import * as B from '../core/balance.js?v=3.0.2';
-import * as A from '../core/actions.js?v=3.0.2';
-import { G } from '../core/state.js?v=3.0.2';
-import { t, L, fmt, fmtInt, fmtTime, icon, act, ACT, esc, UIState, openModal, closeModal, toast, bar, refreshUI, openSheet, closeSheet, confirmBox } from './common.js?v=3.0.2';
-import { fillNames } from '../data/i18n.js?v=3.0.2';
-import { asset, buildingImg, chibiImg, rankEmblem } from './sprites.js?v=3.0.2';
-import { sfx } from '../audio.js?v=3.0.2';
+import { BUILDINGS, BUILDING_BY_ID } from '../data/buildings.js?v=3.0.3';
+import { FELLOW_BY_ID } from '../data/fellows.js?v=3.0.3';
+import * as B from '../core/balance.js?v=3.0.3';
+import * as A from '../core/actions.js?v=3.0.3';
+import { G } from '../core/state.js?v=3.0.3';
+import { t, L, fmt, fmtInt, fmtTime, icon, act, ACT, esc, UIState, openModal, closeModal, toast, bar, refreshUI, openSheet, closeSheet, confirmBox } from './common.js?v=3.0.3';
+import { fillNames } from '../data/i18n.js?v=3.0.3';
+import { asset, buildingImg, chibiImg, rankEmblem } from './sprites.js?v=3.0.3';
+import { sfx } from '../audio.js?v=3.0.3';
 
 const s = () => G.s;
 
@@ -94,8 +94,8 @@ export function renderVillage(root, preservedWalkers) {
 
       <div class="map-stats">
         <span class="ms-chip">${icon('users')}<b>${fmt(residentCount(st))}</b><small>${L({ ko: '사람', ja: '人' })}</small></span>
-        <span class="ms-chip">${icon('gold')}<b>${fmt(inc)}</b><small>${t('common.perSec')}</small></span>
-        <span class="ms-chip">${icon('soldier')}<b>${fmt(st.domain.soldiers)}</b><small>${t('top.soldiers')}</small></span>
+        <span class="ms-chip">${icon('gold')}<b data-res="income">${fmt(inc)}</b><small>${t('common.perSec')}</small></span>
+        <span class="ms-chip">${icon('soldier')}<b data-res="soldier">${fmt(st.domain.soldiers)}</b><small>${t('top.soldiers')}</small></span>
         <span class="ms-chip potion">${icon('potion')}<b data-res="potion">${fmt(st.potion)}</b><small>${L({ ko: '물약', ja: '薬' })}</small></span>
         <button class="ms-info" data-act="openDomain">${icon('flag')}<span>${esc(t('top.info'))}</span></button>
       </div>
