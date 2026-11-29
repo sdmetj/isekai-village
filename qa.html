@@ -18,7 +18,7 @@
     const h = Number(p.get('h') || (w >= 500 ? 900 : 852));
     const f = document.getElementById('f');
     f.width = w; f.height = h;
-    f.src = './index.html?qa=' + w;
+    f.src = './index.html?qa=' + w + '&t=' + Date.now();
     document.getElementById('cap').textContent = w + ' x ' + h;
   </script>
 </body>
