@@ -54,7 +54,7 @@ export function renderVillage(root, preservedWalkers) {
 
   root.innerHTML = `
   <section class="view view-map">
-    <div class="map-stage">
+    <div class="map-stage" style="--map:url('${bgSrc}')">
       <div class="map-canvas" id="map-canvas" style="background-image:url('${bgSrc}')">
         <div class="map-tint"></div>
         <div class="map-buildings">
@@ -101,8 +101,7 @@ export function renderVillage(root, preservedWalkers) {
 
       ${off ? `
       <div class="offline-card">
-        <div class="oc-head">${icon('clock')}<span>${esc(t('village.offline'))}</span></div>
-        <div class="oc-sub">${esc(t('village.offlineFor', { time: fmtTime(off.sec) }))}</div>
+        <div class="oc-main">${icon('clock')}<b>${esc(t('village.offlineFor', { time: fmtTime(off.sec) }))}</b></div>
         <div class="oc-gain">${icon('gold')}<b>+${fmt(off.gold)}</b>${off.ticket ? `${icon('ticket')}<b>+${off.ticket}</b>` : ''}${off.crystal ? `${icon('crystal')}<b>+${off.crystal}</b>` : ''}</div>
         <button class="btn btn-primary sm" data-act="claimOffline">${esc(t('village.claim'))}</button>
       </div>` : ''}
@@ -120,7 +119,7 @@ export function renderVillage(root, preservedWalkers) {
           ${icon('star')}<b>${aDone}/${ach.length}</b>
         </button>
       </div>
-      <div class="map-hint">${esc(t('village.tapHint'))}</div>
+      <div class="map-hint" ${off ? 'style="display:none"' : ''}>${esc(t('village.tapHint'))}</div>
     </div>
   </section>`;
 
@@ -195,7 +194,16 @@ function startWalkers(preserved) {
   }
 
   const move = (node) => {
-    const wp = WAYPOINTS[Math.floor(Math.random() * WAYPOINTS.length)];
+    const others = nodes.filter((n) => n !== node && n.isConnected).map((n) => ({
+      x: parseFloat(n.style.left) || 50, y: parseFloat(n.style.top) || 70,
+    }));
+    let wp = null;
+    for (let i = 0; i < 8; i++) {
+      const cand = WAYPOINTS[Math.floor(Math.random() * WAYPOINTS.length)];
+      const clash = others.some((o) => Math.abs(o.x - cand.x) < 11 && Math.abs(o.y - cand.y) < 7);
+      if (!clash) { wp = cand; break; }
+    }
+    if (!wp) wp = WAYPOINTS[Math.floor(Math.random() * WAYPOINTS.length)];
     const curX = parseFloat(node.style.left) || 50;
     const dur = 3800 + Math.random() * 3200;
     node.style.transitionDuration = (dur / 1000).toFixed(2) + 's';
