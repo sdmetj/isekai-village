@@ -559,6 +559,7 @@ function tick() {
   if (refreshTimers(G.s)) { /* 날짜가 바뀌었거나 아이가 자랐다 */ }
   watchCampaigns();
   G.s.gold += A.income() * dt;
+  A.syncUpkeep();
 
   // 약초점·마법상점이 만들어 내는 전투력 물약
   const potionRate = B.potionRate(G.s);

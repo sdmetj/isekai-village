@@ -223,14 +223,16 @@ export function contribBar(rows, total) {
     .join('')}</div>`;
 }
 
-/** 항목별 행 — prefix는 i18n 접두사('dmg' 또는 'mods') */
-export function contribRows(rows, prefix = 'dmg') {
+/** 항목별 행 — prefix는 i18n 접두사('dmg' 또는 'mods'), opts.minAmt보다 작은 항목은 숨긴다 */
+export function contribRows(rows, prefix = 'dmg', opts = {}) {
+  const minAmt = opts.minAmt || 0;
+  const num = (n) => (Math.abs(n) < 10 ? fmt(n) : fmtInt(n));
   return (rows || [])
-    .filter((r) => r.amt || r.pct)
+    .filter((r) => (r.amt || r.pct) && Math.abs(r.amt || 0) >= minAmt)
     .map((r) => {
-      const pct = r.pct ? `<i class="ct-pct">+${Math.round(r.pct * 100)}%</i>` : '';
+      const pct = r.pct ? `<i class="ct-pct">${r.pct < 0.01 ? '+<1%' : `+${Math.round(r.pct * 100)}%`}</i>` : '';
       const plain = PLAIN_KEYS.includes(r.k);
-      const val = (plain ? '' : r.amt >= 0 ? '+' : '') + fmtInt(r.amt);
+      const val = (plain ? '' : r.amt >= 0 ? '+' : '') + num(r.amt);
       return `<div class="ct-row ${r.pct ? 'up' : ''}"><span>${esc(t(prefix + '.' + r.k))} ${pct}</span><b>${val}</b></div>`;
     })
     .join('');

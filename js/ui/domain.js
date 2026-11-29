@@ -21,6 +21,8 @@ import { saveNow } from '../core/save.js?v=3.2.0';
 import { sfx } from '../audio.js?v=3.2.0';
 
 const s = () => G.s;
+/** 마이너스 금액 — 0에 가까우면 그냥 0 */
+const neg = (v) => (Math.abs(v) < 0.05 ? '0' : '-' + fmt(Math.abs(v)));
 
 const TABS = ['rank', 'knight', 'school', 'territory', 'kingdom'];
 
@@ -64,7 +66,8 @@ function incomeCard() {
   const st = s();
   if (!st) return '';
   const inc = B.incomeMods(st);
-  const top = inc.rows.filter((r) => r.amt > 0).sort((a, b) => b.amt - a.amt).slice(0, 4);
+  const floor = inc.gross * 0.005;
+  const top = inc.rows.filter((r) => r.amt > floor).sort((a, b) => b.amt - a.amt).slice(0, 4);
   return `<div class="inc-card" data-act="openIncome" role="button" tabindex="0">
     <div class="ic-head">
       <span>${icon('gold')} ${esc(t('mods.gross'))}</span>
@@ -73,7 +76,7 @@ function incomeCard() {
     ${contribBar(inc.rows, inc.gross)}
     <div class="ic-rows">${contribRows(top, 'mods')}</div>
     <div class="ic-foot">
-      <span>${esc(t('mods.upkeep'))} <b class="neg">-${fmt(inc.upkeep.cost)}</b></span>
+      <span>${esc(t('mods.upkeep'))} <b class="neg">${neg(inc.upkeep.cost)}</b></span>
       <span class="dot">·</span>
       <span>${esc(t('mods.feed', { n: Math.round(inc.upkeep.feed * 100) }))}</span>
       <span class="ic-more">${esc(t('mods.seeAll'))} ${icon('chevron')}</span>
@@ -91,16 +94,16 @@ export function openIncomeSheet() {
       <div class="is-head">
         <div class="is-label">${esc(t('mods.net'))}</div>
         <div class="is-value">${icon('gold')}<b>${fmt(inc.net)}</b><small>${t('common.perSec')}</small></div>
-        <div class="is-gross">${esc(t('mods.gross'))} ${fmt(inc.gross)} · ${esc(t('mods.upkeep'))} ${fmt(-up.cost)}</div>
+        <div class="is-gross">${esc(t('mods.gross'))} ${fmt(inc.gross)} · ${esc(t('mods.upkeep'))} ${neg(up.cost)}</div>
       </div>
       ${contribBar(inc.rows, inc.gross)}
-      <div class="is-rows">${contribRows(inc.rows, 'mods')}</div>
+      <div class="is-rows">${contribRows(inc.rows, 'mods', { minAmt: 0.05 })}</div>
       <div class="sec-label mt">${icon('soldier')} ${esc(t('mods.upkeep'))}</div>
       <div class="is-rows up-rows">
         <div class="ct-row"><span>${esc(t('mods.foodNeed'))}</span><b>${fmtInt(up.need)}</b></div>
         <div class="ct-row"><span>${esc(t('mods.foodSupply'))}</span><b>${fmtInt(up.supply)}</b></div>
         <div class="ct-row up"><span>${esc(t('mods.feedLabel'))}</span><b>${Math.round(up.feed * 100)}%</b></div>
-        <div class="ct-row"><span>${esc(t('mods.upkeep'))}${up.capped ? ` <i class="ct-pct">${esc(t('mods.cap'))}</i>` : ''}</span><b>-${fmtInt(up.cost)}</b></div>
+        <div class="ct-row"><span>${esc(t('mods.upkeep'))}${up.capped ? ` <i class="ct-pct">${esc(t('mods.cap'))}</i>` : ''}</span><b>${neg(up.cost)}</b></div>
         <div class="ct-row"><span>${esc(t('mods.trainState'))}</span><b class="${up.halt ? 'neg' : 'pos'}">${esc(up.halt ? t('mods.haltShort') : t('mods.trainOk'))}</b></div>
       </div>
       <p class="is-note">${esc(t('mods.upkeepNote'))}</p>
@@ -433,7 +436,7 @@ function territoryTab() {
       <div class="up-card ${up.halt ? 'halt' : ''}">
         <span class="up-ic">${icon('soldier')}</span>
         <div class="up-body">
-          <div class="up-line">${esc(t('mods.upkeep'))} <b>-${fmt(up.cost)}${t('common.perSec')}</b>
+          <div class="up-line">${esc(t('mods.upkeep'))} <b>${neg(up.cost)}${t('common.perSec')}</b>
             <small>${esc(t('mods.feed', { n: Math.round(up.feed * 100) }))}${up.capped ? ` · ${esc(t('mods.cap'))}` : ''}</small></div>
           <div class="up-note">${esc(up.halt ? t('mods.halt') : t('mods.upkeepNote'))}</div>
         </div>

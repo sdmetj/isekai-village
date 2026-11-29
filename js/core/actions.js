@@ -103,6 +103,22 @@ export function checkFellowUnlocks() {
   return got;
 }
 
+/* ---------- 병력 유지비 ---------- */
+/** 유지비를 낼 수 없으면 훈련을 1분 멈춘다 (병사는 줄지 않는다) — 틱마다 호출 */
+export function syncUpkeep() {
+  const s = S();
+  const up = M.upkeepInfo(s, M.incomeMods(s).gross);
+  if (!up.trip) return false;
+  const now = Date.now();
+  const until = Math.max(s.domain.haltUntil || 0, now + 60000);
+  if (until > (s.domain.haltUntil || 0)) {
+    s.domain.haltUntil = until;
+    touch();
+    return true;
+  }
+  return false;
+}
+
 /* ---------- 시설 ---------- */
 export function ensureUnlocks() {
   const s = S();
@@ -1316,12 +1332,14 @@ export function cheat(key) {
       return { ok: true, kingdom: c.kingdom, win: !!c.win };
     }
     case 'gold': s.gold += 1000000000; touch(); return { ok: true, amount: 1000000000 };
-    // 유지비 과부하: 골드를 비워 훈련 정지 상태를 확인한다 (병사는 줄지 않는다)
+    // 유지비 과부하: 병사를 크게 늘리고 골드를 비워 훈련 정지(1분) 상태를 만든다
     case 'halt': {
-      s.domain.soldiers = Math.max(60, s.domain.soldiers || 0);
+      s.domain.soldiers = Math.max(600, s.domain.soldiers || 0);
+      s.domain.haltUntil = 0;
       s.gold = 0;
+      syncUpkeep();
       touch();
-      return { ok: true };
+      return { ok: true, halt: s.domain.haltUntil > Date.now() };
     }
     case 'crystal': s.crystal += 10000; touch(); return { ok: true, amount: 10000 };
     case 'ticket': s.ticket += 100; touch(); return { ok: true, amount: 100 };

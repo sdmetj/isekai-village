@@ -73,6 +73,7 @@ export function newState() {
       campaigns: [],
       campSeq: 1,
       rank: '',
+      haltUntil: 0,
     },
   };
   s.buildings.inn = { lv: 1, staff: 0, fellow: null };
@@ -136,7 +137,7 @@ export function normalize(raw) {
   const rd = raw.domain || {};
   const d = Object.assign({
     wall: false, castle: false, castleLv: 0, king: false, knightLv: 1, soldiers: 20, train: 1,
-    students: [], nodes: {}, tax: 0, kingdoms: {}, campaigns: [], campSeq: 1, rank: '',
+    students: [], nodes: {}, tax: 0, kingdoms: {}, campaigns: [], campSeq: 1, rank: '', haltUntil: 0,
   }, rd);
   d.students = Array.isArray(d.students) ? d.students.filter((c) => c && c.id).map((c) => ({
     id: String(c.id),
@@ -176,6 +177,7 @@ export function normalize(raw) {
     }))
     : [];
   d.campSeq = Math.max(1, Math.floor(d.campSeq || 1));
+  d.haltUntil = Math.max(0, Number(d.haltUntil) || 0);
   s.domain = d;
 
   // 파티 — 보유 동료만, 최대 5명

@@ -217,8 +217,11 @@ export function upkeepInfo(state, gross) {
   const cap = Math.max(0, gross) * UPKEEP_CAP;
   const cost = Math.min(raw, cap);
   const feed = need > 0 ? Math.min(1, supply / need) : 1;
-  const halt = short > 0 && (state.gold || 0) < raw * 60;
-  return { soldiers, train, need, supply, short, price, raw, cap, capped: raw > cap, cost, feed, halt };
+  // 지금 당장 낼 수 없으면(trip) 훈련이 멈추고, 한 번 멈추면 haltUntil(1분)까지 유지된다.
+  const trip = short > 0 && (state.gold || 0) < raw * 60;
+  const held = (state.domain.haltUntil || 0) > Date.now();
+  const halt = trip || held;
+  return { soldiers, train, need, supply, short, price, raw, cap, capped: raw > cap, cost, feed, halt, trip };
 }
 
 /* ---------- 수익 리듀서 (수익 분해의 단일 출처) ---------- */
