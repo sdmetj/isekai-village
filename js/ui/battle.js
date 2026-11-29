@@ -1,11 +1,11 @@
 // 전투 — 3초 자동 + 즉시 스킵 · 5인 편성 아레나
-import { FELLOW_BY_ID, GRADE_META } from '../data/fellows.js?v=3.0.1';
-import { STAGE_BY_N, MOB_NAMES } from '../data/stages.js?v=3.0.1';
-import * as A from '../core/actions.js?v=3.0.1';
-import { G } from '../core/state.js?v=3.0.1';
-import { t, L, fmt, fmtInt, icon, esc } from './common.js?v=3.0.1';
-import { monsterImg, chibiImg } from './sprites.js?v=3.0.1';
-import { sfx } from '../audio.js?v=3.0.1';
+import { FELLOW_BY_ID, GRADE_META } from '../data/fellows.js?v=3.0.2';
+import { STAGE_BY_N, MOB_NAMES } from '../data/stages.js?v=3.0.2';
+import * as A from '../core/actions.js?v=3.0.2';
+import { G } from '../core/state.js?v=3.0.2';
+import { t, L, fmt, fmtInt, icon, esc } from './common.js?v=3.0.2';
+import { monsterImg, chibiImg } from './sprites.js?v=3.0.2';
+import { sfx } from '../audio.js?v=3.0.2';
 
 let timers = [];
 let open = false;

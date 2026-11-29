@@ -1,12 +1,12 @@
 // 수치 모델 — 마을 수익 · 동료 전투력 · 성/왕국 배율
-import { BUILDINGS, BUILDING_BY_ID, CASTLE, ELEMENT_META } from '../data/buildings.js?v=3.0.1';
-import { FELLOW_BY_ID } from '../data/fellows.js?v=3.0.1';
-import { STAGE_BY_N } from '../data/stages.js?v=3.0.1';
+import { BUILDINGS, BUILDING_BY_ID, CASTLE, ELEMENT_META } from '../data/buildings.js?v=3.0.2';
+import { FELLOW_BY_ID } from '../data/fellows.js?v=3.0.2';
+import { STAGE_BY_N } from '../data/stages.js?v=3.0.2';
 import {
   NODES, STEWARD_REQ, KING_REQ, RANKS, GRAD_BONUS, gradIncomeBonus, knightPowerBonus,
   knightIncomeBonus, castleIncomeBonus, castlePowerBonus, castleArmyBonus, armyPower,
-} from '../data/domain.js?v=3.0.1';
-import { kingdomBonus } from '../data/kingdom.js?v=3.0.1';
+} from '../data/domain.js?v=3.0.2';
+import { kingdomBonus } from '../data/kingdom.js?v=3.0.2';
 
 export const GRADE_POWER = { R: 150, SR: 450, SSR: 1150, UR: 3200 };
 export const ROLE_POWER = { manage: 0.8, battle: 1.25, balance: 1.0 };

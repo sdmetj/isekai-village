@@ -1,26 +1,26 @@
 // 부트 · HUD · 탭 · 설정 · 이름 · 스토리 · 루프
-import { G, newState } from './core/state.js?v=3.0.1';
-import { loadSaved, saveNow, refreshTimers, offlineReward, readJSONFile, exportJSON, clearSaved } from './core/save.js?v=3.0.1';
-import * as A from './core/actions.js?v=3.0.1';
-import * as B from './core/balance.js?v=3.0.1';
-import { setLang, lang, t, L, fillNames } from './data/i18n.js?v=3.0.1';
-import { BUILDINGS } from './data/buildings.js?v=3.0.1';
+import { G, newState } from './core/state.js?v=3.0.2';
+import { loadSaved, saveNow, refreshTimers, offlineReward, readJSONFile, exportJSON, clearSaved } from './core/save.js?v=3.0.2';
+import * as A from './core/actions.js?v=3.0.2';
+import * as B from './core/balance.js?v=3.0.2';
+import { setLang, lang, t, L, fillNames } from './data/i18n.js?v=3.0.2';
+import { BUILDINGS } from './data/buildings.js?v=3.0.2';
 import {
   fmt, fmtInt, fmtTime, icon, esc, setRefresher, refreshUI, toast, openModal, closeModal,
   confirmBox, overlayOpen, UIState, act, $, rankEmblem, bindActions,
-} from './ui/common.js?v=3.0.1';
-import { renderVillage, stopMapLife, openBuildingSheet } from './ui/map.js?v=3.0.1';
-import { renderAdventure } from './ui/adventure.js?v=3.0.1';
-import { renderFellows } from './ui/fellows.js?v=3.0.1';
-import { renderSummon } from './ui/summon.js?v=3.0.1';
-import { isBattleOpen } from './ui/battle.js?v=3.0.1';
-import { isWarOpen } from './ui/war.js?v=3.0.1';
-import { openDomain } from './ui/domain.js?v=3.0.1';
-import { RANKS } from './data/domain.js?v=3.0.1';
-import { KINGDOM_BY_ID } from './data/kingdom.js?v=3.0.1';
-import { setMuted, setBgmVolume, setSfxVolume, playBgm, armAudio, isMuted, sfx, audioState } from './audio.js?v=3.0.1';
+} from './ui/common.js?v=3.0.2';
+import { renderVillage, stopMapLife, openBuildingSheet } from './ui/map.js?v=3.0.2';
+import { renderAdventure } from './ui/adventure.js?v=3.0.2';
+import { renderFellows } from './ui/fellows.js?v=3.0.2';
+import { renderSummon } from './ui/summon.js?v=3.0.2';
+import { isBattleOpen } from './ui/battle.js?v=3.0.2';
+import { isWarOpen } from './ui/war.js?v=3.0.2';
+import { openDomain } from './ui/domain.js?v=3.0.2';
+import { RANKS } from './data/domain.js?v=3.0.2';
+import { KINGDOM_BY_ID } from './data/kingdom.js?v=3.0.2';
+import { setMuted, setBgmVolume, setSfxVolume, playBgm, armAudio, isMuted, sfx, audioState } from './audio.js?v=3.0.2';
 
-window.__build = '3.0.1';
+window.__build = '3.0.2';
 window.__audioState = audioState;
 
 const TABS = [

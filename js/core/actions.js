@@ -1,23 +1,23 @@
 // 게임 액션 — 상태 변경은 전부 여기를 지나간다.
-import { BUILDINGS, BUILDING_BY_ID, CASTLE } from '../data/buildings.js?v=3.0.1';
-import { FELLOWS, FELLOW_BY_ID } from '../data/fellows.js?v=3.0.1';
-import { STAGE_BY_N, SCENES } from '../data/stages.js?v=3.0.1';
-import { DAILY_QUESTS, DAILY_BONUS, ACHIEVEMENTS } from '../data/quests.js?v=3.0.1';
+import { BUILDINGS, BUILDING_BY_ID, CASTLE } from '../data/buildings.js?v=3.0.2';
+import { FELLOWS, FELLOW_BY_ID } from '../data/fellows.js?v=3.0.2';
+import { STAGE_BY_N, SCENES } from '../data/stages.js?v=3.0.2';
+import { DAILY_QUESTS, DAILY_BONUS, ACHIEVEMENTS } from '../data/quests.js?v=3.0.2';
 import {
   DUNGEONS, trialReq, bossHp, BOSS_TIERS, BOSS_NAMES, BOSS_ATTEMPTS, GOLEM_HOURS,
-} from '../data/dungeons.js?v=3.0.1';
+} from '../data/dungeons.js?v=3.0.2';
 import {
   NODES, NODE_BY_ID, KNIGHT_MAX, knightCost, SCHOOL_MAX_STUDENTS, SCHOOL_TOTAL, GRAD_POINTS,
   GROW_PER_MIN, enrollCost, CHILD_NAMES, soldierCap, recruitCost, trainCost,
   ARMY_MAX_TRAIN, knightPowerBonus, armyPower, STEWARD_REQ, KING_REQ,
   CASTLE_MAX_LV, castleCost, castleIncomeBonus, knightIncomeBonus,
-} from '../data/domain.js?v=3.0.1';
+} from '../data/domain.js?v=3.0.2';
 import {
   KINGDOMS, KINGDOM_BY_ID, campaignPhase, campaignRemain, marchMs, siegeMs, kingdomBonus,
-} from '../data/kingdom.js?v=3.0.1';
-import * as B from './balance.js?v=3.0.1';
-import { G, touch, dayKey } from './state.js?v=3.0.1';
-import { refreshTimers } from './save.js?v=3.0.1';
+} from '../data/kingdom.js?v=3.0.2';
+import * as B from './balance.js?v=3.0.2';
+import { G, touch, dayKey } from './state.js?v=3.0.2';
+import { refreshTimers } from './save.js?v=3.0.2';
 
 export const S = () => G.s;
 export const income = () => B.totalIncome(G.s);
@@ -1080,6 +1080,9 @@ export function devKing() {
   s.domain.castleLv = Math.max(KING_REQ.castleLv, s.domain.castleLv);
   s.domain.knightLv = Math.max(KING_REQ.knightLv, s.domain.knightLv);
   s.domain.king = true;
+  s.domain.knightLv = Math.max(8, s.domain.knightLv);
+  s.domain.soldiers = soldierCap(s.domain.knightLv);
+  s.domain.train = Math.max(18, s.domain.train);
   s.gold += 500000000;
   s.crystal += 60000;
   s.ticket += 500;
