@@ -777,10 +777,12 @@ export function kingdomList() {
   const camps = s.domain.campaigns || [];
   return KINGDOMS.map((k) => {
     const camp = camps.find((c) => c.kingdom === k.id && !c.claimed) || null;
+    const mine = camps.filter((c) => c.kingdom === k.id);
     return {
       ...k,
       owned: !!owned[k.id],
       ownedAt: owned[k.id] || null,
+      last: mine.length ? mine[mine.length - 1] : null,
       campaign: camp,
       phase: camp ? campaignPhase(camp, now) : 'none',
       remain: camp ? campaignRemain(camp, now) : 0,

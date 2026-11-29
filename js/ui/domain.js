@@ -512,7 +512,10 @@ function openKingdomSheet(id) {
 
   let action = '';
   if (k.owned) {
-    action = `<div class="ks-done">${icon('crown')} ${esc(t('king.own'))} · ${esc(t('king.taxMul', { n: Math.round(k.taxMul * 100) }))}</div>`;
+    action = `<div class="ks-done">${icon('crown')} ${esc(t('king.own'))} · ${esc(t('king.taxMul', { n: Math.round(k.taxMul * 100) }))}</div>
+      ${k.last ? `<button class="btn btn-soft wide" data-act="viewBattle" data-id="${k.last.id}">
+        ${icon('sword')} ${esc(t('war.viewBattle'))}
+      </button>` : ''}`;
   } else if (phase === 'march' || phase === 'siege') {
     action = `<div class="ks-timer" data-remain="${Date.now() + remain}">${fmtTime(remain / 1000)}</div>
       <div class="ks-phase">${esc(phase === 'march' ? t('king.march') : t('king.siege'))}</div>

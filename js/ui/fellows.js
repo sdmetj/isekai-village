@@ -149,7 +149,7 @@ export function openFellow(id) {
       <div class="fd-stats">
         <div class="fd-stat"><span>${esc(t('fel.power'))}</span><b>${icon('power')}${fmtInt(power)}</b></div>
         <div class="fd-stat"><span>${esc(t('fel.placement'))}</span><b>${assignedB ? `+${Math.round(bonusPct * 100)}%` : '—'}</b></div>
-        <div class="fd-stat"><span>${esc(t('fel.skill'))}</span><b>${esc(def.skill ? L(def.skill.name) : t('role.' + def.role))}</b></div>
+        <div class="fd-stat"><span>${esc(t('fel.skill'))}</span><b>${esc(t('role.' + def.role))}</b></div>
       </div>
 
       <div class="fd-potion">
