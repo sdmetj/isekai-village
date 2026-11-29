@@ -30,7 +30,7 @@ export const BUILDINGS = [
     },
   },
   {
-    id: 'herbal', el: 'wisdom', b0: 26, unlockStage: 6, art: 'herbal', pos: { x: 52, y: 35, s: 0.92 }, posWalled: { x: 35, y: 56, s: 0.82 },
+    id: 'herbal', el: 'wisdom', b0: 26, unlockStage: 6, art: 'herbal', pos: { x: 51, y: 35, s: 0.86 }, posWalled: { x: 34, y: 56, s: 0.8 },
     name: { ko: '약초점', ja: '薬草店' },
     desc: {
       ko: '말린 잎 냄새가 골목 끝까지 퍼진다. 아픈 사람이 제일 먼저 찾는 문.',
@@ -70,7 +70,7 @@ export const BUILDINGS = [
     },
   },
   {
-    id: 'weaver', el: 'diligent', b0: 230, unlockStage: 21, art: 'weaver', pos: { x: 62, y: 30, s: 0.86 }, posWalled: { x: 65, y: 56, s: 0.78 },
+    id: 'weaver', el: 'diligent', b0: 230, unlockStage: 21, art: 'weaver', pos: { x: 71, y: 26, s: 0.74 }, posWalled: { x: 66, y: 57, s: 0.74 },
     name: { ko: '직조 공방', ja: '織物工房' },
     desc: {
       ko: '국경의 겨울을 버티게 해주는 두꺼운 천을 짠다. 이불 한 장이 목숨 한 개다.',

@@ -4,19 +4,22 @@
 <meta charset="utf-8" />
 <title>QA — 이세계 영지</title>
 <style>
-  body { margin: 0; background: #333a44; font-family: sans-serif; display: flex; gap: 18px; padding: 14px; }
-  .col { display: flex; flex-direction: column; gap: 6px; }
-  .cap { color: #fff; font-size: 12px; letter-spacing: 1px; }
-  iframe { border: 0; background: #000; display: block; box-shadow: 0 0 0 2px #556; }
+  body { margin: 0; background: #2c333d; font-family: sans-serif; padding: 12px; }
+  .cap { color: #fff; font-size: 12px; letter-spacing: 1px; margin-bottom: 6px; }
+  iframe { border: 0; background: #000; box-shadow: 0 0 0 2px #556; display: block; }
 </style>
 </head>
 <body>
-  <div class="col"><div class="cap">393 x 852 (iPhone 15)</div>
-    <iframe id="a" src="./index.html?qa=393" width="393" height="852"></iframe></div>
-  <div class="col"><div class="cap">520 x 900 (넓은 모바일)</div>
-    <iframe id="b" src="./index.html?qa=520" width="520" height="900"></iframe></div>
+  <div class="cap" id="cap"></div>
+  <iframe id="f"></iframe>
   <script>
-    // iframe 안에서 실제 뷰포트(393x852 / 520x900)로 렌더된다
+    const p = new URLSearchParams(location.search);
+    const w = Number(p.get('w') || 393);
+    const h = Number(p.get('h') || (w >= 500 ? 900 : 852));
+    const f = document.getElementById('f');
+    f.width = w; f.height = h;
+    f.src = './index.html?qa=' + w;
+    document.getElementById('cap').textContent = w + ' x ' + h;
   </script>
 </body>
 </html>
