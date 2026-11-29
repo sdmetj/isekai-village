@@ -1,36 +1,55 @@
-// [영지] — 애니메 일러스트 맵 · 건물 배치 · SD 동료 산책 · 말풍선
-import { BUILDINGS, BUILDING_BY_ID } from '../data/buildings.js?v=3.2.0';
-import { FELLOW_BY_ID } from '../data/fellows.js?v=3.2.0';
-import * as B from '../core/balance.js?v=3.2.0';
-import * as A from '../core/actions.js?v=3.2.0';
-import { G } from '../core/state.js?v=3.2.0';
-import { t, L, fmt, fmtInt, fmtTime, icon, act, ACT, esc, UIState, openModal, closeModal, toast, bar, refreshUI, openSheet, closeSheet, confirmBox } from './common.js?v=3.2.0';
-import { fillNames } from '../data/i18n.js?v=3.2.0';
-import { asset, buildingImg, chibiImg, rankEmblem } from './sprites.js?v=3.2.0';
-import { sfx } from '../audio.js?v=3.2.0';
+// [영지] — 애니메 일러스트 맵 · 발판·foot 좌표계 · SD 동료 산책 · 낮/밤 · 말풍선
+import { BUILDINGS, BUILDING_BY_ID } from '../data/buildings.js?v=4.0.0-alpha';
+import { FELLOW_BY_ID } from '../data/fellows.js?v=4.0.0-alpha';
+import * as B from '../core/balance.js?v=4.0.0-alpha';
+import * as A from '../core/actions.js?v=4.0.0-alpha';
+import { G } from '../core/state.js?v=4.0.0-alpha';
+import { t, L, fmt, fmtInt, fmtTime, icon, act, ACT, esc, UIState, openModal, closeModal, toast, bar, refreshUI, openSheet, closeSheet } from './common.js?v=4.0.0-alpha';
+import { fillNames } from '../data/i18n.js?v=4.0.0-alpha';
+import { asset, buildingImg, chibiImg, rankEmblem } from './sprites.js?v=4.0.0-alpha';
+import { sfx } from '../audio.js?v=4.0.0-alpha';
+import {
+  MAP_ART, BUILDING_ART_W, padOf, stageOf, zOfFoot, zOfPctY,
+} from '../data/map_plots.js?v=4.0.0-alpha';
 
 const s = () => G.s;
+
+/* 아트 픽셀 → 캔버스 % (변환은 이 파일 한 곳에서만 한다) */
+const ax = (v) => `${+(v / MAP_ART.w * 100).toFixed(3)}%`;
+const ay = (v) => `${+(v / MAP_ART.h * 100).toFixed(3)}%`;
+const aw = (v) => `${+(v / MAP_ART.w * 100).toFixed(3)}%`;
+const ah = (v) => `${+(v / MAP_ART.h * 100).toFixed(3)}%`;
 
 const WAYPOINTS = [
   { x: 50, y: 63 }, { x: 39, y: 58 }, { x: 61, y: 58 }, { x: 45, y: 69 },
   { x: 55, y: 69 }, { x: 33, y: 64 }, { x: 67, y: 64 }, { x: 50, y: 79 },
   { x: 31, y: 74 }, { x: 69, y: 74 }, { x: 50, y: 86 }, { x: 39, y: 83 },
   { x: 61, y: 83 }, { x: 33, y: 52 }, { x: 67, y: 52 },
+  // 생활 동선 — 분수·성문·노점 앞
+  { x: 44, y: 56 }, { x: 56, y: 56 }, { x: 50, y: 44 }, { x: 46, y: 60 }, { x: 54, y: 60 },
 ];
 
 let bubbleTimer = null;
 let walkTimer = null;
+let phaseTimer = null;
 
 export function stopMapLife() {
   if (bubbleTimer) { clearInterval(bubbleTimer); bubbleTimer = null; }
   if (walkTimer) { clearInterval(walkTimer); walkTimer = null; }
+  if (phaseTimer) { clearInterval(phaseTimer); phaseTimer = null; }
 }
 
 function mapBgName() {
-  const st = s();
-  if (st.domain.castle) return 'map_castle';
-  if (st.domain.wall) return 'map_wall';
-  return 'map_base';
+  return `map_${stageOf(s())}`;
+}
+
+/** 기기 시계 기준 낮/노을/밤 — 게임플레이 영향 0, 순수 분위기 */
+export function timePhase(d = new Date()) {
+  const h = d.getHours() + d.getMinutes() / 60;
+  if (h >= 6 && h < 11) return 'morning';
+  if (h >= 11 && h < 17) return 'day';
+  if (h >= 17 && h < 20) return 'dusk';
+  return 'night';
 }
 
 export function residentCount(st) {
@@ -48,45 +67,50 @@ export function renderVillage(root, preservedWalkers) {
   const aDone = ach.filter((a) => a.done).length;
   const off = UIState.offline;
   const wall = A.wallStatus();
-  const bg = mapBgName();
-  const bgSrc = bg === 'map_base' ? asset('assets/map/map_base.webp')
-    : bg === 'map_wall' ? asset('assets/map/map_wall.webp')
-      : asset('assets/map/map_castle.webp');
+  const stage = stageOf(st);
+  const bgSrc = asset(`assets/map/${mapBgName()}.webp`);
+  const padsSrc = asset(`assets/map/map_pads_${stage}.webp`);
+  const gateTop = stage === 'base' ? 30 : stage === 'wall' ? 40 : 42;
 
   root.innerHTML = `
   <section class="view view-map">
-    <div class="map-stage" style="--map:url('${bgSrc}')">
-      <div class="map-canvas" id="map-canvas" style="background-image:url('${bgSrc}')">
-        <div class="map-tint"></div>
+    <div class="map-stage" data-phase="${timePhase()}">
+      <div class="map-canvas" id="map-canvas" data-stage="${stage}" style="background-image:url('${bgSrc}')">
+        <div class="map-pads" style="background-image:url('${padsSrc}')"></div>
         <div class="map-buildings">
           ${BUILDINGS.map((def) => {
             const b = st.buildings[def.id];
             const built = b && b.lv > 0;
-            const spot = (st.domain.wall && def.posWalled) ? def.posWalled : def.pos;
-            const x = spot.x, y = spot.y, sc = spot.s || 1;
+            const pad = padOf(stage, def.id);
+            if (!pad) return '';
+            const [fx, fy] = pad.foot;
+            const [px, py, pw, ph] = pad.box;
+            const z = zOfFoot(fy);
+            const w = BUILDING_ART_W[def.id] || 190;
             if (!built) {
               const n = def.unlockStage;
               const label = `${Math.floor((n - 1) / 10) + 1}-${((n - 1) % 10) + 1}`;
-              return `<button class="map-plot" style="left:${x}%;top:${y}%;--s:${sc}" data-act="plot" data-id="${def.id}" aria-label="${esc(L(def.name))}">
+              return `<button class="map-plot" style="left:${ax(px + pw / 2)};top:${ay(py + ph / 2)};width:${aw(pw * 0.7)};height:${ah(ph * 0.78)};z-index:${z}" data-act="plot" data-id="${def.id}" aria-label="${esc(L(def.name))}">
                 <span class="plot-mark">${icon('lock')}</span>
                 <span class="plot-hint">${label}</span>
                 <span class="plot-name">${esc(L(def.name))}</span>
               </button>`;
             }
-            const income = B.buildingIncome(st, def.id);
-            return `<button class="map-bld" style="left:${x}%;top:${y}%;--s:${sc}" data-act="bld" data-id="${def.id}" aria-label="${esc(L(def.name))} Lv ${b.lv}">
+            return `<button class="map-bld" style="left:${ax(fx)};top:${ay(fy)};width:${aw(w)};z-index:${z}" data-act="bld" data-id="${def.id}" aria-label="${esc(L(def.name))} Lv ${b.lv}">
               ${buildingImg(def.art, 'mb-img')}
+              <span class="mb-glow" aria-hidden="true"><i></i><i></i></span>
               <span class="mb-plate"><b>${esc(L(def.name))}</b><i>Lv ${b.lv}</i></span>
               ${b.fellow ? `<span class="mb-face">${chibiImg(b.fellow, 'mb-chibi')}</span>` : ''}
             </button>`;
           }).join('')}
           ${wall.built ? `
-          <button class="map-gate" data-act="openDomain" data-tab="rank">
+          <button class="map-gate" data-act="openDomain" data-tab="rank" style="top:${gateTop}%">
             <span class="gate-sign">${esc(t('village.gate'))}</span>
             <span class="gate-icon">${icon('shield')}</span>
           </button>` : ''}
         </div>
         <div class="map-walkers" id="map-walkers"></div>
+        <div class="map-shade" aria-hidden="true"></div>
         <div class="map-air" aria-hidden="true">
           <i class="petal p1"></i><i class="petal p2"></i><i class="petal p3"></i><i class="petal p4"></i>
         </div>
@@ -101,10 +125,16 @@ export function renderVillage(root, preservedWalkers) {
       </div>
 
       ${off ? `
-      <div class="offline-card">
-        <div class="oc-main">${icon('clock')}<b>${esc(t('village.offlineFor', { time: fmtTime(off.sec) }))}</b></div>
-        <div class="oc-gain">${icon('gold')}<b>+${fmt(off.gold)}</b>${off.ticket ? `${icon('ticket')}<b>+${off.ticket}</b>` : ''}${off.crystal ? `${icon('crystal')}<b>+${off.crystal}</b>` : ''}${off.potions ? `${icon('potion')}<b>+${off.potions}</b>` : ''}</div>
-        <button class="btn btn-primary sm" data-act="claimOffline">${esc(t('village.claim'))}</button>
+      <div class="offline-card" data-open="0">
+        <button class="oc-main" data-act="toggleOffline" data-silent="1" aria-expanded="false">
+          ${icon('clock')}<b>${esc(t('village.offlineFor', { time: fmtTime(off.sec) }))}</b>
+          <span class="oc-gain-mini">${icon('gold')}+${fmt(off.gold)}</span>
+          <span class="oc-caret">${icon('chevron')}</span>
+        </button>
+        <div class="oc-body">
+          <div class="oc-gain">${icon('gold')}<b>+${fmt(off.gold)}</b>${off.ticket ? `${icon('ticket')}<b>+${off.ticket}</b>` : ''}${off.crystal ? `${icon('crystal')}<b>+${off.crystal}</b>` : ''}${off.potions ? `${icon('potion')}<b>+${off.potions}</b>` : ''}</div>
+          <button class="btn btn-primary sm" data-act="claimOffline">${esc(t('village.claim'))}</button>
+        </div>
       </div>` : ''}
 
       ${!wall.built && wall.reqOk ? `
@@ -137,20 +167,32 @@ export function renderVillage(root, preservedWalkers) {
   requestAnimationFrame(fitMapCanvas);
   setTimeout(fitMapCanvas, 80);
   setTimeout(fitMapCanvas, 350);
+  startPhaseWatch();
   if (!fitBound) {
     fitBound = true;
     window.addEventListener('resize', fitMapCanvas);
     window.addEventListener('orientationchange', () => setTimeout(fitMapCanvas, 120));
     if (window.ResizeObserver) {
-      const stage = document.querySelector('.map-stage');
-      if (stage) new ResizeObserver(() => fitMapCanvas()).observe(stage);
+      const stageEl = document.querySelector('.map-stage');
+      if (stageEl) new ResizeObserver(() => fitMapCanvas()).observe(stageEl);
     }
   }
 }
 
+/** 시간대가 바뀌면 data-phase만 갈아 끼운다(전체 다시 그리지 않음) */
+function startPhaseWatch() {
+  if (phaseTimer) clearInterval(phaseTimer);
+  phaseTimer = setInterval(() => {
+    const el = document.querySelector('.map-stage');
+    if (!el) return;
+    const p = timePhase();
+    if (el.dataset.phase !== p) el.dataset.phase = p;
+  }, 60 * 1000);
+}
+
 let fitBound = false;
 
-/** 맵 그림(2:3)을 잘리지 않게 화면 안에 맞춘다 — 건물 좌표가 그림과 1:1로 붙는다 */
+/** 맵 그림(960:1440 = 2:3)을 비율 그대로 화면 안에 맞춘다 — % 좌표가 아트 픽셀과 1:1 */
 export function fitMapCanvas() {
   const stage = document.querySelector('.map-stage');
   const canvas = document.getElementById('map-canvas');
@@ -158,9 +200,9 @@ export function fitMapCanvas() {
   const W = stage.clientWidth;
   const H = stage.clientHeight;
   if (!W || !H) return;
-  const k = Math.min(W / 2, H / 3) * 1.03;
-  const w = k * 2;
-  const h = k * 3;
+  const k = Math.min(W / MAP_ART.w, H / MAP_ART.h);
+  const w = k * MAP_ART.w;
+  const h = k * MAP_ART.h;
   canvas.style.width = w + 'px';
   canvas.style.height = h + 'px';
   canvas.style.left = (W - w) / 2 + 'px';
@@ -171,6 +213,11 @@ export function fitMapCanvas() {
 function ownedList() {
   const st = s();
   return Object.keys(st.fellows).map((id) => ({ id, def: FELLOW_BY_ID[id], f: st.fellows[id] })).filter((x) => x.def);
+}
+
+function walkerZ(node) {
+  const y = parseFloat(node.style.top) || 50;
+  return zOfPctY(y);
 }
 
 function startWalkers(preserved) {
@@ -187,7 +234,6 @@ function startWalkers(preserved) {
   if (!pool.length) return;
 
   if (fresh) {
-    // 처음 그릴 때만 새로 만든다 (다시 그려도 걷던 자리를 지킨다)
     const shuffled = pool.slice().sort(() => Math.random() - 0.5);
     const picked = shuffled.slice(0, Math.min(4, shuffled.length));
     holder.innerHTML = picked.map(({ id, def }) => `
@@ -205,15 +251,17 @@ function startWalkers(preserved) {
       const start = starts[i % starts.length];
       node.style.left = start.x + '%';
       node.style.top = start.y + '%';
+      node.style.zIndex = String(zOfPctY(start.y));
       node.style.opacity = '0';
       setTimeout(() => { node.style.opacity = '1'; }, 80 + i * 120);
     });
   }
 
+  const posOf = (n) => ({ x: parseFloat(n.style.left) || 50, y: parseFloat(n.style.top) || 70 });
+
   const move = (node) => {
-    const others = nodes.filter((n) => n !== node && n.isConnected).map((n) => ({
-      x: parseFloat(n.style.left) || 50, y: parseFloat(n.style.top) || 70,
-    }));
+    if (node.dataset.greet === '1') return;
+    const others = nodes.filter((n) => n !== node && n.isConnected).map(posOf);
     let wp = null;
     for (let i = 0; i < 8; i++) {
       const cand = WAYPOINTS[Math.floor(Math.random() * WAYPOINTS.length)];
@@ -226,15 +274,70 @@ function startWalkers(preserved) {
     node.style.transitionDuration = (dur / 1000).toFixed(2) + 's';
     node.style.left = wp.x + '%';
     node.style.top = wp.y + '%';
+    node.style.zIndex = String(zOfPctY(wp.y));   // foot y 기준 z정렬
     node.classList.toggle('flip', wp.x < curX);
     node.classList.add('walking');
     setTimeout(() => node.classList.remove('walking'), dur * 0.85);
   };
 
+  /* 마주침 인사 — 두 치비가 가까워지면 1.6초 멈추고 서로를 본다 */
+  const bubbleLine = (n) => {
+    const def = FELLOW_BY_ID[n.dataset.fid];
+    if (!def) return '';
+    const lines = def.lines[G.s.lang === 'ja' ? 'ja' : 'ko'] || def.lines.ko;
+    const raw = lines[Math.floor(Math.random() * lines.length)] || '';
+    return fillNames(raw, { lord: G.s.lordName || L({ ko: '영주', ja: '領主' }), territory: G.s.territory || '' });
+  };
+  const greetCheck = () => {
+    if (document.hidden) return;
+    const live = nodes.filter((n) => n.isConnected && n.dataset.greet !== '1');
+    for (let i = 0; i < live.length; i++) {
+      for (let j = i + 1; j < live.length; j++) {
+        const a = live[i], b = live[j];
+        const pa = posOf(a), pb = posOf(b);
+        if (Math.abs(pa.x - pb.x) < 7 && Math.abs(pa.y - pb.y) < 5) {
+          pairGreet(a, b);
+          return;
+        }
+      }
+    }
+  };
+  const pairGreet = (a, b) => {
+    [a, b].forEach((n) => {
+      n.dataset.greet = '1';
+      n.classList.remove('walking');
+      n.classList.add('greeting');
+      n.style.transitionDuration = '0.4s';
+    });
+    const ax0 = parseFloat(a.style.left) || 50;
+    const bx0 = parseFloat(b.style.left) || 50;
+    a.classList.toggle('flip', bx0 < ax0);
+    b.classList.toggle('flip', ax0 < bx0);
+    const sayOne = (n, delay) => setTimeout(() => {
+      if (!n.isConnected) return;
+      const bub = n.querySelector('[data-bubble]');
+      if (!bub) return;
+      bub.textContent = bubbleLine(n);
+      bub.classList.add('on');
+      n.classList.add('talking');
+      setTimeout(() => { bub.classList.remove('on'); n.classList.remove('talking'); }, 2000);
+    }, delay);
+    sayOne(a, 120);
+    sayOne(b, 1700);
+    setTimeout(() => {
+      [a, b].forEach((n) => {
+        n.dataset.greet = '0';
+        n.classList.remove('greeting');
+      });
+    }, 3200);
+  };
+
   nodes.forEach((n) => { setTimeout(() => move(n), 400 + Math.random() * 1600); });
   walkTimer = setInterval(() => {
     if (document.hidden) return;
-    const node = nodes.filter((n) => n.isConnected)[Math.floor(Math.random() * nodes.length)];
+    greetCheck();
+    const live = nodes.filter((n) => n.isConnected);
+    const node = live[Math.floor(Math.random() * live.length)];
     if (node) move(node);
   }, 2600);
 
@@ -244,12 +347,6 @@ function startWalkers(preserved) {
     const live = nodes.filter((n) => n.isConnected);
     if (!live.length) return;
     const node = live[Math.floor(Math.random() * live.length)];
-    const def = FELLOW_BY_ID[node.dataset.fid];
-    const f = s().fellows[node.dataset.fid];
-    if (!def || !f) return;
-    const lines = def.lines[G.s.lang === 'ja' ? 'ja' : 'ko'] || def.lines.ko;
-    let line = lines[Math.floor(Math.random() * lines.length)];
-    line = fillNames(line, { lord: G.s.lordName || L({ ko: '영주', ja: '領主' }), territory: G.s.territory || '' });
     const bubble = node.querySelector('[data-bubble]');
     if (!bubble) return;
     nodes.forEach((n) => {
@@ -257,7 +354,7 @@ function startWalkers(preserved) {
       if (bb && bb !== bubble) { bb.classList.remove('on'); bb.textContent = ''; }
       n.classList.remove('talking');
     });
-    bubble.textContent = line;
+    bubble.textContent = bubbleLine(node);
     bubble.classList.add('on');
     node.classList.add('talking');
     setTimeout(() => { bubble.classList.remove('on'); node.classList.remove('talking'); }, 4200);
@@ -418,6 +515,16 @@ export function showAchievements() {
 }
 
 /* ---------------- 액션 ---------------- */
+act('toggleOffline', (d, elm) => {
+  const card = elm && elm.closest('.offline-card');
+  if (!card) return;
+  const open = card.dataset.open === '1';
+  card.dataset.open = open ? '0' : '1';
+  const btn = card.querySelector('.oc-main');
+  if (btn) btn.setAttribute('aria-expanded', String(!open));
+  sfx('click');
+});
+
 act('claimOffline', () => {
   const off = UIState.offline;
   if (!off) return;

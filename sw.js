@@ -1,7 +1,7 @@
 /* 《이세계 영지》 v3 — 서비스 워커
    온라인일 때는 네트워크 우선 → 배포 직후 최신 코드가 바로 반영됩니다.
    오프라인이면 설치 시점에 받아둔 캐시로 실행됩니다. */
-const CACHE = 'isekai-territory-v3.2.0';
+const CACHE = 'isekai-territory-v4.0.0-alpha';
 const ASSETS = [
   './',
   './index.html',
@@ -19,6 +19,7 @@ const ASSETS = [
   './js/data/fellows.js',
   './js/data/i18n.js',
   './js/data/kingdom.js',
+  './js/data/map_plots.js',
   './js/data/quests.js',
   './js/data/stages.js',
   './js/main.js',
@@ -105,6 +106,9 @@ const ASSETS = [
   './assets/chibi/yena.webp',
   './assets/chibi/yuri.webp',
   './assets/map/map_base.webp',
+  './assets/map/map_pads_base.webp',
+  './assets/map/map_pads_castle.webp',
+  './assets/map/map_pads_wall.webp',
   './assets/map/map_castle.webp',
   './assets/map/map_wall.webp',
   './assets/mon/bat.webp',
@@ -135,7 +139,14 @@ const ASSETS = [
 
 self.addEventListener('install', (e) => {
   e.waitUntil(
-    caches.open(CACHE).then((c) => c.addAll(ASSETS)).catch(() => {}).then(() => self.skipWaiting())
+    caches.open(CACHE)
+      .then((c) => Promise.allSettled(ASSETS.map((u) => c.add(u).catch((err) => { console.warn('[sw] precache 실패', u, err); throw err; }))))
+      .then((results) => {
+        const failed = results.filter((r) => r.status === 'rejected').length;
+        if (failed) console.warn('[sw] precache 실패 ' + failed + '/' + ASSETS.length);
+      })
+      .catch(() => {})
+      .then(() => self.skipWaiting())
   );
 });
 

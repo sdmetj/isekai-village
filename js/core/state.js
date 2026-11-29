@@ -1,9 +1,9 @@
 // 게임 상태 — 생성 · 시간 키 · 마이그레이션 (v1·v2 저장도 이어서 쓸 수 있다)
-import { FELLOWS } from '../data/fellows.js?v=3.2.0';
+import { FELLOWS } from '../data/fellows.js?v=4.0.0-alpha';
 
 export const SAVE_KEY = 'isekai_territory_save_v2';
 export const LEGACY_KEY = 'isekai_village_save_v1';
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 
 export const G = { s: null, lastSave: 0, dirty: false };
 
@@ -22,6 +22,55 @@ export function weekKey(d = new Date()) {
 
 export function defaultTerritory(lang) {
   return lang === 'ja' ? '暁の領地' : '새벽빛 영지';
+}
+
+/** V4 스키마 골격 — 4C(파견·인연·호감도) · 4D(정치·시장·연구·유물·상점·심연)가 채울 자리 */
+export function defaultV4() {
+  return {
+    schema: 4,
+    memo: '',                       // 마이그레이션 메모(첫 v4 전환 시각 등)
+    policy: { slots: [],sentiment: 60, petitionsDay: '', petitionsDone: [], lastSwap: 0 },
+    market: { goods: {}, routes: [], lastTick: 0 },
+    research: { nodes: {}, running: null },
+    relics: { slots: { crown: null, seal: null, chalice: null }, owned: {}, mats: 0 },
+    dispatch: { teams: [], day: '', done: 0 },
+    bonds: { pairs: {}, marks: {} },
+    affection: {},
+    store: { day: '', week: '', bought: {} },
+    abyss: { floor: 0, best: 0, week: '' },
+    briefing: { lastSeenAt: 0, lastEvents: [] },
+  };
+}
+
+/** v4 골격 보정 — 빠진 키만 채운다(두 번 돌려도 결과가 같다) */
+export function normalizeV4(raw) {
+  const base = defaultV4();
+  const src = (raw && typeof raw === 'object') ? raw : {};
+  const out = Object.assign({}, base, src);
+  out.schema = 4;
+  out.memo = typeof src.memo === 'string' ? src.memo : '';
+  out.policy = Object.assign({}, base.policy, src.policy || {});
+  out.market = Object.assign({}, base.market, src.market || {});
+  out.research = Object.assign({}, base.research, src.research || {});
+  out.relics = Object.assign({}, base.relics, src.relics || {});
+  out.relics.slots = Object.assign({}, base.relics.slots, (src.relics || {}).slots || {});
+  out.relics.owned = Object.assign({}, (src.relics || {}).owned || {});
+  out.dispatch = Object.assign({}, base.dispatch, src.dispatch || {});
+  out.bonds = Object.assign({}, base.bonds, src.bonds || {});
+  out.affection = Object.assign({}, src.affection && typeof src.affection === 'object' ? src.affection : {});
+  out.store = Object.assign({}, base.store, src.store || {});
+  out.abyss = Object.assign({}, base.abyss, src.abyss || {});
+  out.briefing = Object.assign({}, base.briefing, src.briefing || {});
+  if (!Array.isArray(out.policy.slots)) out.policy.slots = [];
+  if (!Array.isArray(out.policy.petitionsDone)) out.policy.petitionsDone = [];
+  if (!Array.isArray(out.market.routes)) out.market.routes = [];
+  if (!Array.isArray(out.dispatch.teams)) out.dispatch.teams = [];
+  if (!Array.isArray(out.briefing.lastEvents)) out.briefing.lastEvents = [];
+  out.research.nodes = Object.assign({}, out.research.nodes || {});
+  out.market.goods = Object.assign({}, out.market.goods || {});
+  out.bonds.pairs = Object.assign({}, out.bonds.pairs || {});
+  out.bonds.marks = Object.assign({}, out.bonds.marks || {});
+  return out;
 }
 
 export function newState() {
@@ -58,6 +107,9 @@ export function newState() {
     stats: { summons: 0, upgrades: 0, lb: 0, stageClears: 0, dungeons: 0, bossAttacks: 0, offlineClaims: 0, conquests: 0, wars: 0, kings: 0 },
     flags: { seenIntro: false, ending: false, freeDay: '', scenes: {}, named: false },
     sound: { muted: false, bgm: 0.42, sfx: 0.7 },
+    // V4 골격 — Phase 4A에서는 자리(기본값)만 만들고, 실제 시스템은 4C·4D에서 채운다.
+    // 마이그레이션은 '추가형': 기존 값은 절대 바꾸지 않고 빠진 키만 기본값으로 채운다(멱등).
+    v4: defaultV4(),
     domain: {
       wall: false,
       castle: false,
@@ -191,6 +243,10 @@ export function normalize(raw) {
       .slice(0, 5);
   }
   s.party = party.slice(0, 5);
+
+  // v4 — 첫 진입이면 전환 시각을 남긴다(멱등: 두 번째 실행은 아무것도 바꾸지 않는다)
+  s.v4 = normalizeV4(raw.v4);
+  if (!s.v4.memo) s.v4.memo = `migrated:${Date.now()}`;
 
   s.lang = raw.lang === 'ja' ? 'ja' : 'ko';
   s.lordName = String(raw.lordName || '').slice(0, 16);

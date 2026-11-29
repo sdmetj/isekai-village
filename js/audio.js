@@ -1,67 +1,157 @@
 // 사운드 — Web Audio API로 직접 합성한 BGM·효과음 (외부 파일 없음)
+//
+// v4 Phase 4A: BGM을 '단일 토큰 상태머신'으로 다시 썼다.
+//  · 시간은 절대 초(ctx.currentTime 기준)만 쓴다 — 상대/절대 혼용 제거
+//  · 모든 소리는 곡 토큰(bgm.nodes)에 등록되고, 곡을 바꾸면 전부 .stop()
+//  · 화면이 꺼져 있으면 예약하지 않고, 복귀하면 커서를 지금으로 재설정(밀린 마디 금지)
+//  · 룩어헤드 0.8초 / 타이머 250ms, 1.5초 넘는 미래 예약은 버그로 간주(__audioDebug)
+//  · 퍼커션은 인자 track으로 판단 (전역 current 제거)
 let ctx = null;
 let master = null;
-let bgmBus = null;
+let comp = null;
 let sfxBus = null;
 let muted = false;
 let bgmVol = 0.42;
 let sfxVol = 0.7;
-let current = null;
-let schedulerId = null;
-let nextBarAt = 0;
-let barIdx = 0;
 let started = false;
 
 const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
+const LOOKAHEAD = 0.8;
+const TICK_MS = 250;
+const MAX_AHEAD = 1.5;
+const DEBUG = { onsets: [], futureViolations: 0 };
 
-function noiseBuffer(seconds = 0.3) {
-  const len = Math.floor(ctx.sampleRate * seconds);
-  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
-  const d = buf.getChannelData(0);
-  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
-  return buf;
-}
-
+/* ---------------- 컨텍스트 · 마스터 체인 ---------------- */
 function ensureCtx() {
   if (ctx) return ctx;
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return null;
   ctx = new AC();
+  comp = ctx.createDynamicsCompressor();
+  comp.threshold.value = -18;
+  comp.ratio.value = 3;
+  comp.attack.value = 0.004;
+  comp.release.value = 0.25;
   master = ctx.createGain();
   master.gain.value = muted ? 0 : 1;
+  comp.connect(master);
   master.connect(ctx.destination);
-  bgmBus = ctx.createGain();
-  bgmBus.gain.value = bgmVol * 0.5;
-  bgmBus.connect(master);
   sfxBus = ctx.createGain();
   sfxBus.gain.value = sfxVol;
-  sfxBus.connect(master);
+  sfxBus.connect(comp);
   return ctx;
 }
 
-/* ---------------- 기본 악기 ---------------- */
-function tone(bus, { freq, dur = 0.2, type = 'triangle', gain = 0.2, at = 0, glide = 0, attack = 0.01, release = 0.12 }) {
-  if (!ctx) return;
-  const t0 = ctx.currentTime + at;
-  const osc = ctx.createOscillator();
-  const g = ctx.createGain();
-  osc.type = type;
-  osc.frequency.setValueAtTime(freq, t0);
-  if (glide) osc.frequency.exponentialRampToValueAtTime(Math.max(20, freq * glide), t0 + dur);
-  g.gain.setValueAtTime(0.0001, t0);
-  g.gain.exponentialRampToValueAtTime(gain, t0 + attack);
-  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur + release);
-  osc.connect(g);
-  g.connect(bus);
-  osc.start(t0);
-  osc.stop(t0 + dur + release + 0.05);
+let noiseBuf = null;
+function noiseBuffer() {
+  if (noiseBuf) return noiseBuf;
+  const len = Math.floor(ctx.sampleRate * 0.4);
+  noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
+  const d = noiseBuf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+  return noiseBuf;
 }
 
-function noise(bus, { dur = 0.12, gain = 0.12, at = 0, hp = 1200, lp = 8000, type = 'highpass' }) {
-  if (!ctx) return;
-  const t0 = ctx.currentTime + at;
+/* ---------------- 악기 프리셋 (§4.4) ---------------- */
+const PRESETS = {
+  musicbox: { types: ['sine'], harm: 2.01, harmGain: 0.35, attack: 0.004, release: 0.5, lp: 5200 },
+  harp: { types: ['triangle'], lp: 2400, attack: 0.006, release: 0.25 },
+  strings: { types: ['sawtooth'], lp: 900, attack: 0.18, release: 0.4, detune: 2 },
+  flute: { types: ['sine'], vibrato: 5, vibDepth: 4, attack: 0.03, release: 0.3 },
+  bass: { types: ['sine'], sub: 0.5, attack: 0.01, release: 0.3 },
+  drum: { types: ['noise'] },
+};
+
+/**
+ * 소리 하나. 시각은 **절대 초** `when`만 받는다(상대 at 은 sfx에서만 when으로 변환).
+ * 반환값: 생성한 노드 배열(토큰에 등록해 정지시킨다).
+ */
+function voice(bus, opts) {
+  if (!ctx || !bus) return [];
+  const {
+    freq, dur = 0.2, type = 'triangle', gain = 0.2, when = null,
+    glide = 0, attack, release, preset = null,
+  } = opts;
+  const p = preset ? (PRESETS[preset] || {}) : {};
+  const t0 = when == null ? ctx.currentTime : when;
+  if (t0 < ctx.currentTime - 0.05) return [];           // 지나간 시각은 버린다
+  const atk = attack != null ? attack : (p.attack != null ? p.attack : 0.01);
+  const rel = release != null ? release : (p.release != null ? p.release : 0.12);
+  const out = ctx.createGain();
+  out.gain.setValueAtTime(0.0001, t0);
+  out.gain.exponentialRampToValueAtTime(Math.max(0.0002, gain), t0 + atk);
+  out.gain.exponentialRampToValueAtTime(0.0001, t0 + dur + rel);
+  let tail = out;
+  if (p.lp) {
+    const f = ctx.createBiquadFilter();
+    f.type = 'lowpass';
+    f.frequency.value = p.lp;
+    out.connect(f);
+    tail = f;
+  }
+  tail.connect(bus);
+  const nodes = [];
+  const types = p.types || [type];
+  types.forEach((tp) => {
+    const osc = ctx.createOscillator();
+    osc.type = tp;
+    if (p.detune) osc.detune.value = p.detune;
+    osc.frequency.setValueAtTime(freq, t0);
+    if (glide) osc.frequency.exponentialRampToValueAtTime(Math.max(20, freq * glide), t0 + dur);
+    if (p.vibrato) {
+      const lfo = ctx.createOscillator();
+      const lg = ctx.createGain();
+      lfo.frequency.value = p.vibrato;
+      lg.gain.value = p.vibDepth;
+      lfo.connect(lg);
+      lg.connect(osc.detune);
+      lfo.start(t0);
+      lfo.stop(t0 + dur + rel + 0.05);
+      nodes.push(lfo);
+    }
+    osc.connect(out);
+    osc.start(t0);
+    osc.stop(t0 + dur + rel + 0.05);
+    nodes.push(osc);
+  });
+  if (p.harm) {
+    const osc2 = ctx.createOscillator();
+    const g2 = ctx.createGain();
+    osc2.type = types[0];
+    osc2.frequency.setValueAtTime(freq * p.harm, t0);
+    g2.gain.setValueAtTime(0.0001, t0);
+    g2.gain.exponentialRampToValueAtTime(Math.max(0.0002, gain * p.harmGain), t0 + atk);
+    g2.gain.exponentialRampToValueAtTime(0.0001, t0 + dur + rel * 0.7);
+    osc2.connect(g2);
+    g2.connect(out);
+    osc2.start(t0);
+    osc2.stop(t0 + dur + rel + 0.05);
+    nodes.push(osc2);
+  }
+  if (p.sub) {
+    const sub = ctx.createOscillator();
+    sub.type = 'sine';
+    sub.frequency.setValueAtTime(Math.max(30, freq * 0.5), t0);
+    const sg = ctx.createGain();
+    sg.gain.setValueAtTime(Math.max(0.0002, gain * p.sub), t0);
+    sg.gain.exponentialRampToValueAtTime(0.0001, t0 + dur + rel);
+    sub.connect(sg);
+    sg.connect(out);
+    sub.start(t0);
+    sub.stop(t0 + dur + rel + 0.05);
+    nodes.push(sub);
+  }
+  nodes.push(out);
+  return nodes;
+}
+
+function hit(bus, opts) {
+  if (!ctx || !bus) return [];
+  const { dur = 0.12, gain = 0.12, when = null, hp = 1200, lp = 8000, type = 'highpass' } = opts;
+  const t0 = when == null ? ctx.currentTime : when;
+  if (t0 < ctx.currentTime - 0.05) return [];
   const src = ctx.createBufferSource();
-  src.buffer = noiseBuffer(dur + 0.05);
+  src.buffer = noiseBuffer();
   const f = ctx.createBiquadFilter();
   f.type = type;
   f.frequency.value = type === 'highpass' ? hp : lp;
@@ -71,25 +161,26 @@ function noise(bus, { dur = 0.12, gain = 0.12, at = 0, hp = 1200, lp = 8000, typ
   src.connect(f); f.connect(g); g.connect(bus);
   src.start(t0);
   src.stop(t0 + dur + 0.1);
+  return [src, g];
 }
 
-export function audioReady() { return !!ctx && ctx.state === 'running'; }
+/* sfx는 '상대 초' 편의 문법을 허용한다 — 여기서 절대 초로 한 번만 변환 */
+function at(v) { return ctx ? ctx.currentTime + (v || 0) : 0; }
 
-/* ---------------- BGM ---------------- */
+/* ---------------- 곡 데이터 ---------------- */
 const TRACKS = {
   village: {
-    bpm: 92,
+    bpm: 92, preset: 'harp', bassPreset: 'bass', drum: 'soft',
     chords: [
-      { root: 48, notes: [48, 52, 55, 59, 64] },  // C
-      { root: 45, notes: [45, 52, 57, 60, 64] },  // Am
-      { root: 41, notes: [41, 48, 53, 57, 60] },  // F
-      { root: 43, notes: [43, 50, 55, 59, 62] },  // G
+      { root: 48, notes: [48, 52, 55, 59, 64] },
+      { root: 45, notes: [45, 52, 57, 60, 64] },
+      { root: 41, notes: [41, 48, 53, 57, 60] },
+      { root: 43, notes: [43, 50, 55, 59, 62] },
       { root: 48, notes: [48, 52, 55, 59, 64] },
       { root: 45, notes: [45, 52, 57, 60, 64] },
       { root: 41, notes: [41, 48, 53, 57, 60] },
       { root: 43, notes: [43, 50, 55, 59, 62] },
     ],
-    // 8분음표 아르페지오 순서
     arp: [0, 2, 4, 2, 3, 2, 4, 1],
     melody: [
       [0, 76, 1], [1.5, 79, 0.5], [2, 81, 1], [3, 79, 1],
@@ -99,12 +190,12 @@ const TRACKS = {
     ],
   },
   adventure: {
-    bpm: 124,
+    bpm: 124, preset: 'flute', bassPreset: 'bass', drum: 'beat',
     chords: [
-      { root: 45, notes: [45, 52, 57, 60] },   // Am
-      { root: 41, notes: [41, 48, 53, 57] },   // F
-      { root: 48, notes: [48, 52, 55, 60] },   // C
-      { root: 43, notes: [43, 50, 55, 59] },   // G
+      { root: 45, notes: [45, 52, 57, 60] },
+      { root: 41, notes: [41, 48, 53, 57] },
+      { root: 48, notes: [48, 52, 55, 60] },
+      { root: 43, notes: [43, 50, 55, 59] },
     ],
     arp: [0, 1, 2, 3, 2, 1, 2, 3],
     melody: [
@@ -115,12 +206,12 @@ const TRACKS = {
     ],
   },
   castle: {
-    bpm: 84,
+    bpm: 84, preset: 'strings', bassPreset: 'bass', drum: 'soft',
     chords: [
-      { root: 50, notes: [50, 57, 62, 66, 69] },  // D
-      { root: 45, notes: [45, 52, 57, 61, 64] },  // Am
-      { root: 47, notes: [47, 54, 59, 62, 66] },  // Bm
-      { root: 43, notes: [43, 50, 55, 59, 62] },  // G
+      { root: 50, notes: [50, 57, 62, 66, 69] },
+      { root: 45, notes: [45, 52, 57, 61, 64] },
+      { root: 47, notes: [47, 54, 59, 62, 66] },
+      { root: 43, notes: [43, 50, 55, 59, 62] },
     ],
     arp: [0, 2, 1, 4, 2, 3, 1, 4],
     melody: [
@@ -130,81 +221,126 @@ const TRACKS = {
       [12, 81, 2], [14, 78, 2],
     ],
   },
+  // 밤 변주 — 같은 화성, 오르골 음색·느린 템포 (§3.4 / §4.4)
+  village_night: {
+    bpm: 68, preset: 'musicbox', bassPreset: 'bass', drum: 'none',
+    chords: [
+      { root: 48, notes: [48, 52, 55, 59, 64] },
+      { root: 45, notes: [45, 52, 57, 60, 64] },
+      { root: 41, notes: [41, 48, 53, 57, 60] },
+      { root: 43, notes: [43, 50, 55, 59, 62] },
+      { root: 48, notes: [48, 52, 55, 59, 64] },
+      { root: 45, notes: [45, 52, 57, 60, 64] },
+      { root: 41, notes: [41, 48, 53, 57, 60] },
+      { root: 43, notes: [43, 50, 55, 59, 62] },
+    ],
+    arp: [0, 2, 4, 2, 3, 2, 4, 1],
+    melody: [
+      [0, 76, 1], [1.5, 79, 0.5], [2, 81, 1], [3, 79, 1],
+      [4, 76, 1], [5, 72, 1], [6, 74, 1], [7, 76, 1],
+      [8, 72, 1.5], [9.5, 74, 0.5], [10, 76, 1], [11, 72, 1],
+      [12, 74, 2], [14, 71, 1], [15, 74, 1],
+    ],
+  },
 };
 
-function scheduleBar(track, startAt, index) {
-  const beat = 60 / track.bpm;
-  const ch = track.chords[index % track.chords.length];
-  // 베이스
-  tone(bgmBus, { freq: mtof(ch.root - 12), dur: beat * 1.6, type: 'sine', gain: 0.16, at: startAt });
-  tone(bgmBus, { freq: mtof(ch.root - 5), dur: beat * 0.7, type: 'sine', gain: 0.08, at: startAt + beat * 2 });
-  // 아르페지오 (8분)
-  for (let i = 0; i < 8; i++) {
-    const n = ch.notes[track.arp[i] % ch.notes.length];
-    tone(bgmBus, {
-      freq: mtof(n + 12), dur: beat * 0.45, type: 'triangle',
-      gain: 0.055, at: startAt + (i * beat) / 2, attack: 0.008, release: 0.18,
-    });
+const barLen = (track) => (60 / track.bpm) * 4;
+
+/* ---------------- BGM 토큰 상태머신 ---------------- */
+const bgm = { want: null, token: 0, track: null, trackName: null, bus: null, nodes: new Set(), nextBar: 0, barIdx: 0, timer: 0 };
+
+function killBgm(fade = 0.12) {
+  bgm.token += 1;
+  bgm.want = null;
+  if (bgm.timer) { clearTimeout(bgm.timer); bgm.timer = 0; }
+  if (!ctx) { bgm.nodes.clear(); bgm.bus = null; bgm.track = null; return; }
+  const t = ctx.currentTime;
+  if (bgm.bus) {
+    try {
+      bgm.bus.gain.cancelScheduledValues(t);
+      bgm.bus.gain.setTargetAtTime(0.0001, t, Math.max(0.01, fade / 3));
+    } catch (e) { /* noop */ }
   }
-  // 멜로디 (2마디 주기)
-  if (index % 2 === 0) {
-    for (const [b, n, d] of track.melody) {
-      if (b >= 8) continue;
-      tone(bgmBus, {
-        freq: mtof(n), dur: beat * d * 0.9, type: 'sine',
-        gain: 0.075, at: startAt + b * beat, attack: 0.02, release: 0.25,
-      });
-    }
-  } else {
-    for (const [b, n, d] of track.melody) {
-      if (b < 8) continue;
-      tone(bgmBus, {
-        freq: mtof(n), dur: beat * d * 0.9, type: 'sine',
-        gain: 0.075, at: startAt + (b - 8) * beat, attack: 0.02, release: 0.25,
-      });
-    }
+  for (const n of bgm.nodes) {
+    try { n.stop(t + fade + 0.02); } catch (e) { /* 이미 끝난 노드 */ }
+    try { n.disconnect(); } catch (e) { /* noop */ }
   }
-  // 가벼운 퍼커션
-  if (current === 'adventure') {
-    for (let i = 0; i < 8; i++) noise(bgmBus, { dur: 0.04, gain: i % 2 ? 0.02 : 0.035, at: startAt + (i * beat) / 2, hp: 6000 });
-    noise(bgmBus, { dur: 0.12, gain: 0.05, at: startAt, lp: 180, type: 'lowpass' });
-    noise(bgmBus, { dur: 0.1, gain: 0.045, at: startAt + beat * 2, lp: 180, type: 'lowpass' });
-  } else {
-    noise(bgmBus, { dur: 0.05, gain: 0.018, at: startAt + beat, hp: 7000 });
-    noise(bgmBus, { dur: 0.05, gain: 0.014, at: startAt + beat * 3, hp: 7000 });
-  }
+  bgm.nodes.clear();
+  bgm.bus = null;
+  bgm.track = null;
+  bgm.trackName = null;
 }
 
-function runScheduler() {
-  if (!ctx || !current) return;
-  const track = TRACKS[current];
-  if (!track) return;
-  const bar = (60 / track.bpm) * 4;
-  while (nextBarAt < ctx.currentTime + 1.2) {
-    scheduleBar(track, Math.max(nextBarAt, ctx.currentTime + 0.05), barIdx);
-    nextBarAt += bar;
-    barIdx += 1;
+function register(nodes) {
+  for (const n of nodes) bgm.nodes.add(n);
+}
+
+/** 한 마디 예약 — 모든 시각은 절대 초(pass out) */
+function scheduleBar(when, track, index, out) {
+  const beat = 60 / track.bpm;
+  const ch = track.chords[index % track.chords.length];
+  const nodes = [];
+  nodes.push(...voice(out.bus, { freq: mtof(ch.root - 12), dur: beat * 1.6, gain: 0.16, when, preset: 'bass' }));
+  nodes.push(...voice(out.bus, { freq: mtof(ch.root - 5), dur: beat * 0.7, gain: 0.08, when: when + beat * 2, preset: 'bass' }));
+  for (let i = 0; i < 8; i++) {
+    const n = ch.notes[track.arp[i] % ch.notes.length];
+    nodes.push(...voice(out.bus, {
+      freq: mtof(n + 12), dur: beat * 0.45, gain: 0.055, when: when + (i * beat) / 2, preset: track.preset,
+    }));
   }
+  const mel = index % 2 === 0 ? track.melody.filter((m) => m[0] < 8) : track.melody.filter((m) => m[0] >= 8).map((m) => [m[0] - 8, m[1], m[2]]);
+  for (const [b, n, d] of mel) {
+    nodes.push(...voice(out.bus, { freq: mtof(n), dur: beat * d * 0.9, gain: 0.075, when: when + b * beat, preset: track.preset }));
+  }
+  // 퍼커션은 인자 track으로 판단한다 (전역 current 금지)
+  if (track.drum === 'beat') {
+    for (let i = 0; i < 8; i++) nodes.push(...hit(out.bus, { dur: 0.04, gain: i % 2 ? 0.02 : 0.035, when: when + (i * beat) / 2, hp: 6000 }));
+    nodes.push(...hit(out.bus, { dur: 0.12, gain: 0.05, when, lp: 180, type: 'lowpass' }));
+    nodes.push(...hit(out.bus, { dur: 0.1, gain: 0.045, when: when + beat * 2, lp: 180, type: 'lowpass' }));
+  } else if (track.drum === 'soft') {
+    nodes.push(...hit(out.bus, { dur: 0.05, gain: 0.016, when: when + beat, hp: 7000 }));
+    nodes.push(...hit(out.bus, { dur: 0.05, gain: 0.012, when: when + beat * 3, hp: 7000 }));
+  }
+  if (typeof when === 'number') DEBUG.onsets.push({ t: Math.round(when * 1000) / 1000, bar: index });
+  if (DEBUG.onsets.length > 400) DEBUG.onsets.splice(0, 200);
+  register(nodes);
+}
+
+function pump() {
+  if (!bgm.track || !bgm.bus || !ctx) return;
+  if (document.hidden) {
+    // 화면이 꺼져 있으면 예약하지 않는다. 복귀 때 커서를 다시 지금으로.
+    bgm.timer = setTimeout(pump, TICK_MS);
+    return;
+  }
+  const token = bgm.token;
+  const horizon = ctx.currentTime + LOOKAHEAD;
+  while (bgm.nextBar < horizon) {
+    const when = bgm.nextBar;
+    if (when >= ctx.currentTime - 0.05) scheduleBar(when, bgm.track, bgm.barIdx++, bgm);
+    bgm.nextBar += barLen(bgm.track);
+  }
+  bgm.timer = setTimeout(() => { if (token === bgm.token) pump(); }, TICK_MS);
 }
 
 export function playBgm(name) {
-  if (!TRACKS[name]) name = 'village';
-  if (current === name && schedulerId) return;
-  current = name;
-  barIdx = 0;
-  if (!ensureCtx()) return;
+  const key = TRACKS[name] ? name : 'village';
+  if (bgm.want === key && bgm.timer) return;   // 같은 곡 → 무동작
+  killBgm();                                   // ① 먼저 끊고
+  if (!ensureCtx()) return;                    // ② 준비된 뒤에 켠다
   if (ctx.state === 'suspended') ctx.resume();
-  nextBarAt = ctx.currentTime + 0.1;
-  if (schedulerId) clearInterval(schedulerId);
-  runScheduler();
-  schedulerId = setInterval(runScheduler, 400);
+  bgm.want = key;
+  bgm.track = TRACKS[key];
+  bgm.trackName = key;
+  bgm.bus = ctx.createGain();
+  bgm.bus.gain.value = bgmVol * 0.5;
+  bgm.bus.connect(comp);
+  bgm.nextBar = ctx.currentTime + 0.06;
+  bgm.barIdx = 0;
+  pump();
 }
 
-export function stopBgm() {
-  if (schedulerId) clearInterval(schedulerId);
-  schedulerId = null;
-  current = null;
-}
+export function stopBgm() { killBgm(0.08); }
 
 export function setMuted(m) {
   muted = !!m;
@@ -213,7 +349,7 @@ export function setMuted(m) {
 
 export function setBgmVolume(v) {
   bgmVol = Math.max(0, Math.min(1, v));
-  if (bgmBus) bgmBus.gain.value = bgmVol * 0.5;
+  if (bgm.bus) bgm.bus.gain.value = bgmVol * 0.5;
 }
 
 export function setSfxVolume(v) {
@@ -222,73 +358,90 @@ export function setSfxVolume(v) {
 }
 
 export function isMuted() { return muted; }
-export function audioState() { return { hasCtx: !!ctx, state: ctx ? ctx.state : 'none', bgm: current, muted }; }
+export function audioState() {
+  return { hasCtx: !!ctx, state: ctx ? ctx.state : 'none', bgm: bgm.trackName, muted, active: bgm.nodes.size, token: bgm.token };
+}
 
-/* ---------------- 효과음 ---------------- */
+/** 덕킹 — 큰 효과음 120ms 동안 BGM을 3dB 낮춘다 */
+function duck() {
+  if (!bgm.bus || !ctx) return;
+  const g = bgm.bus.gain;
+  const t = ctx.currentTime;
+  const base = bgmVol * 0.5;
+  g.cancelScheduledValues(t);
+  g.setTargetAtTime(base * 0.7, t, 0.02);
+  g.setTargetAtTime(base, t + 0.14, 0.08);
+}
+
+/* ---------------- 효과음 18종 ---------------- */
+const SFX = {
+  click: (b) => { voice(b, { freq: 880, dur: 0.05, gain: 0.12, glide: 0.75 }); },
+  open: (b) => {
+    voice(b, { freq: 523, dur: 0.09, gain: 0.1, preset: 'harp' });
+    voice(b, { freq: 784, dur: 0.12, gain: 0.09, when: at(0.07), preset: 'harp' });
+  },
+  build: (b) => {
+    hit(b, { dur: 0.09, gain: 0.16, lp: 900, type: 'lowpass' });
+    voice(b, { freq: 180, dur: 0.16, gain: 0.22, glide: 0.5, when: at(0.01) });
+    voice(b, { freq: 300, dur: 0.1, gain: 0.1, when: at(0.09) });
+  },
+  upgrade: (b) => { [0, 0.06, 0.12, 0.18].forEach((d, i) => voice(b, { freq: mtof(67 + i * 3), dur: 0.16, gain: 0.11, when: at(d), preset: 'harp' })); },
+  level: (b) => { [0, 0.07, 0.14].forEach((d, i) => voice(b, { freq: mtof(72 + i * 4), dur: 0.14, gain: 0.11, when: at(d), preset: 'harp' })); },
+  coin: (b) => {
+    voice(b, { freq: 1046, dur: 0.06, gain: 0.06, type: 'square' });
+    voice(b, { freq: 1568, dur: 0.09, gain: 0.05, when: at(0.05), type: 'square' });
+  },
+  hit: (b) => {
+    hit(b, { dur: 0.09, gain: 0.2, hp: 700 });
+    voice(b, { freq: 130, dur: 0.1, gain: 0.1, type: 'square', glide: 0.6 });
+  },
+  crit: (b) => {
+    hit(b, { dur: 0.07, gain: 0.24, hp: 1200 });
+    voice(b, { freq: 220, dur: 0.14, gain: 0.14, type: 'sawtooth', glide: 0.45 });
+    duck();
+  },
+  skill: (b) => {
+    voice(b, { freq: 300, dur: 0.3, gain: 0.09, type: 'sawtooth', glide: 3.2 });
+    hit(b, { dur: 0.24, gain: 0.09, hp: 2200 });
+  },
+  heal: (b) => {
+    voice(b, { freq: 660, dur: 0.16, gain: 0.09, preset: 'musicbox' });
+    voice(b, { freq: 990, dur: 0.2, gain: 0.07, when: at(0.08), preset: 'musicbox' });
+  },
+  win: (b) => {
+    [72, 76, 79, 84].forEach((n, i) => voice(b, { freq: mtof(n), dur: 0.24, gain: 0.14, when: at(i * 0.11), preset: 'harp' }));
+    voice(b, { freq: mtof(60), dur: 0.5, gain: 0.1, when: at(0.4), preset: 'bass' });
+    duck();
+  },
+  lose: (b) => { [65, 62, 57].forEach((n, i) => voice(b, { freq: mtof(n), dur: 0.28, gain: 0.12, when: at(i * 0.14) })); },
+  gacha: (b) => {
+    for (let i = 0; i < 7; i++) {
+      voice(b, { freq: mtof(72 + i * 2), dur: 0.12, gain: 0.075, when: at(i * 0.055), preset: 'musicbox' });
+      hit(b, { dur: 0.05, gain: 0.03, hp: 5000, when: at(i * 0.055) });
+    }
+    voice(b, { freq: mtof(84), dur: 0.5, gain: 0.08, when: at(0.42), preset: 'musicbox' });
+  },
+  gacha_ur: (b) => {
+    [60, 64, 67, 72, 76, 79, 84].forEach((n, i) => voice(b, { freq: mtof(n), dur: 0.28, gain: 0.1, when: at(i * 0.06), preset: 'musicbox' }));
+    hit(b, { dur: 0.5, gain: 0.05, hp: 3000, when: at(0.3) });
+    duck();
+  },
+  unlock: (b) => { [67, 71, 74, 79].forEach((n, i) => voice(b, { freq: mtof(n), dur: 0.18, gain: 0.1, when: at(i * 0.09), preset: 'harp' })); },
+  potion: (b) => {
+    voice(b, { freq: 420, dur: 0.09, gain: 0.09, glide: 1.6 });
+    voice(b, { freq: 880, dur: 0.12, gain: 0.07, when: at(0.09) });
+    hit(b, { dur: 0.08, gain: 0.03, hp: 3000, when: at(0.02) });
+  },
+  error: (b) => { voice(b, { freq: 180, dur: 0.12, gain: 0.09, type: 'square', glide: 0.8 }); },
+  page: (b) => { hit(b, { dur: 0.06, gain: 0.05, hp: 4200 }); },
+};
+
 export function sfx(name) {
   if (!ensureCtx()) return;
   if (muted) return;
   if (ctx.state === 'suspended') ctx.resume();
-  const bus = sfxBus;
-  switch (name) {
-    case 'click':
-      tone(bus, { freq: 880, dur: 0.05, type: 'triangle', gain: 0.12, glide: 0.75 });
-      break;
-    case 'open':
-      tone(bus, { freq: 523, dur: 0.09, type: 'sine', gain: 0.1 });
-      tone(bus, { freq: 784, dur: 0.12, type: 'sine', gain: 0.09, at: 0.07 });
-      break;
-    case 'build':
-      noise(bus, { dur: 0.09, gain: 0.16, lp: 900, type: 'lowpass' });
-      tone(bus, { freq: 180, dur: 0.16, type: 'sine', gain: 0.22, glide: 0.5, at: 0.01 });
-      tone(bus, { freq: 300, dur: 0.1, type: 'triangle', gain: 0.1, at: 0.09 });
-      break;
-    case 'level':
-      [0, 0.07, 0.14].forEach((d, i) => tone(bus, { freq: mtof(72 + i * 4), dur: 0.14, type: 'triangle', gain: 0.11, at: d }));
-      break;
-    case 'upgrade':
-      [0, 0.06, 0.12, 0.18].forEach((d, i) => tone(bus, { freq: mtof(67 + i * 3), dur: 0.16, type: 'sine', gain: 0.11, at: d }));
-      break;
-    case 'coin':
-      tone(bus, { freq: 1046, dur: 0.06, type: 'square', gain: 0.06 });
-      tone(bus, { freq: 1568, dur: 0.09, type: 'square', gain: 0.05, at: 0.05 });
-      break;
-    case 'hit':
-      noise(bus, { dur: 0.09, gain: 0.2, hp: 700 });
-      tone(bus, { freq: 130, dur: 0.1, type: 'square', gain: 0.1, glide: 0.6 });
-      break;
-    case 'skill':
-      tone(bus, { freq: 300, dur: 0.3, type: 'sawtooth', gain: 0.09, glide: 3.2 });
-      noise(bus, { dur: 0.24, gain: 0.09, hp: 2200 });
-      break;
-    case 'win':
-      [72, 76, 79, 84].forEach((n, i) => tone(bus, { freq: mtof(n), dur: 0.24, type: 'triangle', gain: 0.14, at: i * 0.11 }));
-      tone(bus, { freq: mtof(60), dur: 0.5, type: 'sine', gain: 0.1, at: 0.4 });
-      break;
-    case 'lose':
-      [65, 62, 57].forEach((n, i) => tone(bus, { freq: mtof(n), dur: 0.28, type: 'sine', gain: 0.12, at: i * 0.14 }));
-      break;
-    case 'gacha':
-      for (let i = 0; i < 7; i++) {
-        tone(bus, { freq: mtof(72 + i * 2), dur: 0.12, type: 'sine', gain: 0.075, at: i * 0.055 });
-        noise(bus, { dur: 0.05, gain: 0.03, hp: 5000, at: i * 0.055 });
-      }
-      tone(bus, { freq: mtof(84), dur: 0.5, type: 'triangle', gain: 0.08, at: 0.42 });
-      break;
-    case 'unlock':
-      [67, 71, 74, 79].forEach((n, i) => tone(bus, { freq: mtof(n), dur: 0.18, type: 'sine', gain: 0.1, at: i * 0.09 }));
-      break;
-    case 'potion':
-      tone(bus, { freq: 420, dur: 0.09, type: 'sine', gain: 0.09, glide: 1.6 });
-      tone(bus, { freq: 880, dur: 0.12, type: 'sine', gain: 0.07, at: 0.09 });
-      noise(bus, { dur: 0.08, gain: 0.03, hp: 3000, at: 0.02 });
-      break;
-    case 'error':
-      tone(bus, { freq: 180, dur: 0.12, type: 'square', gain: 0.09, glide: 0.8 });
-      break;
-    default:
-      tone(bus, { freq: 660, dur: 0.06, type: 'triangle', gain: 0.08 });
-  }
+  const fn = SFX[name] || SFX.click;
+  fn(sfxBus);
 }
 
 /** 첫 터치에서 오디오를 깨우고 BGM을 시작한다 (모바일 사파리 정책 대응) */
@@ -309,7 +462,31 @@ export function armAudio(getTrack) {
   window.addEventListener('keydown', kick);
   document.addEventListener('visibilitychange', () => {
     if (!ctx) return;
-    if (document.hidden) ctx.suspend();
-    else ctx.resume();
+    if (document.hidden) {
+      if (ctx.state === 'running') ctx.suspend();
+    } else {
+      if (ctx.state === 'suspended') ctx.resume();
+      // 같은 곡은 유지하고, 예약 커서만 지금으로 되돌린다 (밀린 마디 몰아 울림 금지)
+      if (bgm.track) {
+        bgm.nextBar = ctx.currentTime + 0.05;
+        if (!bgm.timer) pump();
+      }
+    }
   });
 }
+
+/* ---------------- QA 훅 (§4.5) ---------------- */
+window.__audioDebug = {
+  onsets: () => DEBUG.onsets.slice(-64),
+  active: () => bgm.nodes.size,
+  activeTracks: () => (bgm.track && bgm.timer ? 1 : 0),
+  token: () => bgm.token,
+  want: () => bgm.want,
+  future: () => {
+    if (!ctx) return 0;
+    let n = 0;
+    for (const p of DEBUG.onsets.slice(-64)) if (p.t - ctx.currentTime > MAX_AHEAD) n += 1;
+    return n;
+  },
+  state: () => audioState(),
+};

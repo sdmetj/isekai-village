@@ -1,24 +1,24 @@
 // [영지 정보] — 계급·성 / 기사단 / 학교(수강생·졸업생 관리) / 영토(병사·점령전) / 대륙(국왕)
-import { CASTLE, BUILDING_BY_ID, BUILDINGS, ELEMENT_META } from '../data/buildings.js?v=3.2.0';
+import { CASTLE, BUILDING_BY_ID, BUILDINGS, ELEMENT_META } from '../data/buildings.js?v=4.0.0-alpha';
 import {
   RANKS, FUTURE_RANKS, NODES, KNIGHT_MAX, knightCost, knightPowerBonus, knightArmyBonus,
   knightIncomeBonus, SCHOOL_MAX_STUDENTS, SCHOOL_TOTAL, enrollCost, soldierCap, GRAD_POINTS,
   gradIncomeBonus, GRAD_BONUS, CASTLE_MAX_LV, castleCost, castleIncomeBonus, KING_REQ,
-} from '../data/domain.js?v=3.2.0';
-import { KINGDOMS, kingdomBonus } from '../data/kingdom.js?v=3.2.0';
-import * as B from '../core/balance.js?v=3.2.0';
-import * as A from '../core/actions.js?v=3.2.0';
-import { G } from '../core/state.js?v=3.2.0';
+} from '../data/domain.js?v=4.0.0-alpha';
+import { KINGDOMS, kingdomBonus } from '../data/kingdom.js?v=4.0.0-alpha';
+import * as B from '../core/balance.js?v=4.0.0-alpha';
+import * as A from '../core/actions.js?v=4.0.0-alpha';
+import { G } from '../core/state.js?v=4.0.0-alpha';
 import {
   t, L, fmt, fmtInt, fmtTime, icon, act, esc, UIState, openModal, closeModal, openSheet, closeSheet,
   toast, bar, refreshUI, confirmBox, contribBar, contribRows, elemChip,
-} from './common.js?v=3.2.0';
-import { buildingImg, rankEmblem, chibiImg } from './sprites.js?v=3.2.0';
-import { startWar, isWarOpen } from './war.js?v=3.2.0';
-import { KINGDOM_BY_ID } from '../data/kingdom.js?v=3.2.0';
-import { FELLOWS } from '../data/fellows.js?v=3.2.0';
-import { saveNow } from '../core/save.js?v=3.2.0';
-import { sfx } from '../audio.js?v=3.2.0';
+} from './common.js?v=4.0.0-alpha';
+import { buildingImg, rankEmblem, chibiImg } from './sprites.js?v=4.0.0-alpha';
+import { startWar, isWarOpen } from './war.js?v=4.0.0-alpha';
+import { KINGDOM_BY_ID } from '../data/kingdom.js?v=4.0.0-alpha';
+import { FELLOWS } from '../data/fellows.js?v=4.0.0-alpha';
+import { saveNow } from '../core/save.js?v=4.0.0-alpha';
+import { sfx } from '../audio.js?v=4.0.0-alpha';
 
 const s = () => G.s;
 /** 마이너스 금액 — 0에 가까우면 그냥 0 */

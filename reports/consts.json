@@ -1,0 +1,86 @@
+{
+  "buildings": [
+    {
+      "id": "inn",
+      "el": "happy",
+      "b0": 10,
+      "unlockStage": 0
+    },
+    {
+      "id": "forge",
+      "el": "diligent",
+      "b0": 16,
+      "unlockStage": 3
+    },
+    {
+      "id": "herbal",
+      "el": "wisdom",
+      "b0": 26,
+      "unlockStage": 6
+    },
+    {
+      "id": "magic",
+      "el": "wisdom",
+      "b0": 42,
+      "unlockStage": 9
+    },
+    {
+      "id": "guild",
+      "el": "brave",
+      "b0": 65,
+      "unlockStage": 12
+    },
+    {
+      "id": "onsen",
+      "el": "free",
+      "b0": 100,
+      "unlockStage": 15
+    },
+    {
+      "id": "bakery",
+      "el": "happy",
+      "b0": 150,
+      "unlockStage": 18
+    },
+    {
+      "id": "weaver",
+      "el": "diligent",
+      "b0": 230,
+      "unlockStage": 21
+    }
+  ],
+  "INCOME_GROWTH": 1.135,
+  "UPGRADE_BASE": 65.0,
+  "UPGRADE_GROWTH": 1.35,
+  "STAFF_INCOME": 0.035,
+  "STAFF_MAX": 15.0,
+  "BUILDING_MAX_LV": 30.0,
+  "UPKEEP_CAP": 0.08,
+  "UPKEEP_FOOD_PER_SOLDIER": 0.5,
+  "UPKEEP_FOOD_PER_TRAIN": 0.05,
+  "FOOD_BASE": 6.0,
+  "FOOD_BAKERY": 2.2,
+  "FOOD_INN": 0.6,
+  "FOOD_PRICE_RATE": 4e-05,
+  "FOOD_PRICE_MIN": 2.0,
+  "GRADE_POWER": {
+    "R": 150,
+    "SR": 450,
+    "SSR": 1150,
+    "UR": 3200
+  },
+  "LEVEL_GROWTH": 0.09,
+  "LB_POWER": 0.3,
+  "REQ_BASE": 280.0,
+  "REQ_GROWTH": 1.13,
+  "REQ_GROWTH_LATE": 1.06,
+  "STAGE_CLEAR_N": 600,
+  "STEWARD_REQ": {
+    "buildings": 8,
+    "minLv": 30
+  },
+  "WALL_GOLD": 3000000.0,
+  "WALL_CRYSTAL": 400.0,
+  "CASTLE_GOLD": 25000000.0,
+  "CASTLE_CRYSTAL": 3000.0
+}

@@ -1,26 +1,26 @@
 // 부트 · HUD · 탭 · 설정 · 이름 · 스토리 · 루프
-import { G, newState } from './core/state.js?v=3.2.0';
-import { loadSaved, saveNow, refreshTimers, offlineReward, readJSONFile, exportJSON, clearSaved } from './core/save.js?v=3.2.0';
-import * as A from './core/actions.js?v=3.2.0';
-import * as B from './core/balance.js?v=3.2.0';
-import { setLang, lang, t, L, fillNames } from './data/i18n.js?v=3.2.0';
-import { BUILDINGS } from './data/buildings.js?v=3.2.0';
+import { G, newState } from './core/state.js?v=4.0.0-alpha';
+import { loadSaved, saveNow, refreshTimers, offlineReward, readJSONFile, exportJSON, clearSaved, pushBackup, maybeAutoBackup, importSummary, backupInfo } from './core/save.js?v=4.0.0-alpha';
+import * as A from './core/actions.js?v=4.0.0-alpha';
+import * as B from './core/balance.js?v=4.0.0-alpha';
+import { setLang, lang, t, L, fillNames } from './data/i18n.js?v=4.0.0-alpha';
+import { BUILDINGS } from './data/buildings.js?v=4.0.0-alpha';
 import {
   fmt, fmtInt, fmtTime, icon, esc, setRefresher, refreshUI, toast, openModal, closeModal,
   confirmBox, overlayOpen, UIState, act, $, rankEmblem, bindActions,
-} from './ui/common.js?v=3.2.0';
-import { renderVillage, stopMapLife, openBuildingSheet } from './ui/map.js?v=3.2.0';
-import { renderAdventure } from './ui/adventure.js?v=3.2.0';
-import { renderFellows } from './ui/fellows.js?v=3.2.0';
-import { renderSummon } from './ui/summon.js?v=3.2.0';
-import { isBattleOpen } from './ui/battle.js?v=3.2.0';
-import { isWarOpen } from './ui/war.js?v=3.2.0';
-import { openDomain, refreshDomainBody, checkSiegeAutoOpen } from './ui/domain.js?v=3.2.0';
-import { RANKS } from './data/domain.js?v=3.2.0';
-import { KINGDOM_BY_ID } from './data/kingdom.js?v=3.2.0';
-import { setMuted, setBgmVolume, setSfxVolume, playBgm, armAudio, isMuted, sfx, audioState } from './audio.js?v=3.2.0';
+} from './ui/common.js?v=4.0.0-alpha';
+import { renderVillage, stopMapLife, openBuildingSheet, timePhase } from './ui/map.js?v=4.0.0-alpha';
+import { renderAdventure } from './ui/adventure.js?v=4.0.0-alpha';
+import { renderFellows } from './ui/fellows.js?v=4.0.0-alpha';
+import { renderSummon } from './ui/summon.js?v=4.0.0-alpha';
+import { isBattleOpen } from './ui/battle.js?v=4.0.0-alpha';
+import { isWarOpen } from './ui/war.js?v=4.0.0-alpha';
+import { openDomain, refreshDomainBody, checkSiegeAutoOpen } from './ui/domain.js?v=4.0.0-alpha';
+import { RANKS } from './data/domain.js?v=4.0.0-alpha';
+import { KINGDOM_BY_ID } from './data/kingdom.js?v=4.0.0-alpha';
+import { setMuted, setBgmVolume, setSfxVolume, playBgm, armAudio, isMuted, sfx, audioState } from './audio.js?v=4.0.0-alpha';
 
-window.__build = '3.2.0';
+window.__build = '4.0.0-alpha';
 window.__audioState = audioState;
 // 디버그·QA용: 수익/전투/병력 집게 결과를 그대로 확인할 수 있게 노출한다
 window.__mods = () => (G.s ? B.mods(G.s) : null);
@@ -43,6 +43,14 @@ let lastLang = null;
 function boot() {
   if (booted) return;
   booted = true;
+  // 마이그레이션 직전 자동 스냅샷 — v3 이하 저장본이면 반드시 백업을 남긴다
+  let prevRaw = null;
+  try { prevRaw = localStorage.getItem('isekai_territory_save_v2') || localStorage.getItem('isekai_village_save_v1'); } catch (e) { prevRaw = null; }
+  let prevV = 0;
+  try { prevV = prevRaw ? (JSON.parse(prevRaw).v || 0) : 0; } catch (e) { prevV = 0; }
+  if (prevRaw && prevV < 4) pushBackup('migrate');
+  else maybeAutoBackup();
+
   const saved = loadSaved();
   G.s = saved || newState();
   if (!G.s.lordName) G.s.lordName = '';
@@ -146,9 +154,20 @@ function renderAll() {
   renderTopbar();
   renderTabbar();
   drainEvents();
-  const bgm = tab === 'adventure' ? 'adventure' : (G.s.domain.castle && tab === 'village') ? 'castle' : 'village';
-  playBgm(bgm);
+  playBgm(bgmKeyFor(tab));
   if (!isBattleOpen() && !isWarOpen() && !overlayOpen()) setTimeout(showPendingScene, 150);
+}
+
+let bgmPhase = null;
+function bgmKeyFor(tab) {
+  if (tab === 'adventure') return 'adventure';
+  if (tab === 'village') {
+    const p = timePhase();
+    bgmPhase = p;
+    if (p === 'night') return 'village_night';
+    return G.s.domain.castle ? 'castle' : 'village';
+  }
+  return 'village';
 }
 
 function territoryLevel() {
@@ -394,23 +413,46 @@ function openSettings() {
   const input = node.querySelector('#importFile');
   input.addEventListener('change', async () => {
     const file = input.files && input.files[0];
+    input.value = '';
     if (!file) return;
+    let parsed = null;
     try {
-      const s = await readJSONFile(file);
-      dropWalkers();
-      G.s = s;
-      setLang(s.lang);
-      refreshTimers(G.s);
-      A.ensureUnlocks();
-      G.s.pendingOffline = null;
-      UIState.offline = null;
-      saveNow();
-      closeModal();
-      toast(t('set.imported'), { icon: 'check' });
-      renderAll();
+      parsed = await readJSONFile(file);
     } catch (e) {
-      toast(t('set.importFail'), { kind: 'warn' });
+      const msg = e && e.message === 'checksum' ? L({ ko: '파일이 손상되었습니다(체크섬 불일치). 기존 세이브는 그대로입니다.', ja: 'ファイルが壊れています（チェックサム不一致）。既存のセーブはそのままです。' }) : t('set.importFail');
+      toast(msg, { kind: 'warn' });
+      return;
     }
+    const s = parsed.save;
+    const sum = importSummary(s);
+    const rankName = L({ ko: sum.rank, ja: sum.rank === '황제' ? '皇帝' : sum.rank === '국왕' ? '国王' : '領主' });
+    const body = `${L({ ko: '이 세이브로 덮어쓸까요? 지금 세이브는 백업 슬롯에 먼저 보관합니다.', ja: 'このセーブで上書きしますか？今のセーブは先にバックアップ枠へ保管します。' })}
+
+${L({ ko: '영지', ja: '領地' })}: ${sum.territory}${sum.lord ? ' · ' + sum.lord : ''}
+${L({ ko: '계급', ja: '階級' })}: ${rankName}
+${L({ ko: '동료', ja: '仲間' })}: ${sum.fellows}${L({ ko: '명', ja: '人' })}
+${L({ ko: '스테이지', ja: 'ステージ' })}: ${sum.stage}
+${L({ ko: '골드', ja: 'ゴールド' })}: ${fmt(sum.gold)}
+${parsed.meta && parsed.meta.build ? `build: ${parsed.meta.build}` : ''}`;
+    const ok = await confirmBox({
+      title: L({ ko: '세이브 불러오기', ja: 'セーブ読み込み' }),
+      body,
+      ok: t('set.import'),
+      cancel: t('common.cancel'),
+    });
+    if (!ok) return;
+    pushBackup('import');       // 덮어쓰기 직전 스냅샷
+    dropWalkers();
+    G.s = s;
+    setLang(s.lang);
+    refreshTimers(G.s);
+    A.ensureUnlocks();
+    G.s.pendingOffline = null;
+    UIState.offline = null;
+    saveNow();
+    closeModal();
+    toast(t('set.imported'), { icon: 'check' });
+    renderAll();
   });
 }
 
@@ -507,8 +549,18 @@ act('resetGame', async () => {
   toast(t('set.reset'), { icon: 'check' });
 });
 
+let saveFailWarned = false;
+function notifySaveFail() {
+  if (saveFailWarned) return;
+  saveFailWarned = true;
+  const info = backupInfo();
+  const ok = info.slots.filter((x) => x.ok).length;
+  toast(L({ ko: `저장에 실패했습니다(용량 부족?). 백업 ${ok}개는 남아 있습니다.`, ja: `保存に失敗しました（容量不足？）。バックアップ${ok}件は残っています。` }), { kind: 'warn', icon: 'error', ms: 4200 });
+}
+
 /* ---------------- 루프 ---------------- */
 let lastTick = Date.now();
+let lastBgmCheck = 0;
 
 function startLoop() {
   setInterval(tick, 250);
@@ -569,6 +621,14 @@ function tick() {
     if (made > 0) { G.s.potion += made; G.s.potionAcc -= made; }
   }
   updateHUD();
+  if (UIState.tab === 'village' && now - (lastBgmCheck || 0) > 60000) {
+    lastBgmCheck = now;
+    const p = timePhase();
+    if (p !== bgmPhase) {
+      bgmPhase = p;
+      playBgm(bgmKeyFor('village'));
+    }
+  }
 
   const rem = document.querySelectorAll('[data-remain]');
   if (rem.length) {
@@ -583,7 +643,9 @@ function tick() {
     });
   }
 
-  if (now - G.lastSave > 6000) saveNow();
+  if (now - G.lastSave > 6000) {
+    if (!saveNow()) notifySaveFail();
+  }
 }
 
 document.addEventListener('DOMContentLoaded', () => { if (!booted) boot(); });

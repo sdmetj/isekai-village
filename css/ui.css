@@ -313,73 +313,80 @@ body::before {
   transform: scale(1.05);
 }
 .map-canvas {
-  position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 1;
+  position: absolute; left: 0; top: 0; width: 66.6667%; height: 100%; z-index: 1;
+  aspect-ratio: 960 / 1440;
   background-size: 100% 100%; background-repeat: no-repeat;
-  box-shadow: 0 0 26px 10px rgba(10,18,30,.35);
   transition: opacity .3s ease;
 }
 /* 정밀 도트 — 픽셀 격자를 그대로 살린다 */
 .map-canvas, .mb-img, .cimg, .mimg { image-rendering: pixelated; }
 .bimg { image-rendering: pixelated; }
-.map-tint { position: absolute; inset: 0;
-  background: linear-gradient(180deg, rgba(12,20,38,.28) 0%, rgba(12,20,38,0) 22%, rgba(12,20,38,0) 78%, rgba(8,12,22,.35) 100%);
-  pointer-events: none; }
+/* 발판 레이어 — 배경 위·건물 아래. 그림자는 여기에 한 번만 베이크되어 있다 */
+.map-pads {
+  position: absolute; inset: 0; z-index: 1;
+  background-size: 100% 100%; background-repeat: no-repeat;
+  pointer-events: none;
+}
 .map-buildings { position: absolute; inset: 0; }
 
 .map-bld {
-  position: absolute; transform: translate(-50%, -100%) scale(var(--s, 1));
+  position: absolute; transform: translate(-50%, -100%);
   transform-origin: 50% 100%;
-  width: 29%; display: flex; flex-direction: column; align-items: center;
-  filter: drop-shadow(0 4px 5px rgba(20,30,50,.3));
-  animation: bldIn .5s cubic-bezier(.2,.9,.3,1) both;
+  display: flex; flex-direction: column; align-items: center;
+  padding: 0;
+  animation: bldIn .42s cubic-bezier(.2,.9,.3,1) both;
   transition: filter .15s ease;
 }
-.map-bld:active { filter: drop-shadow(0 4px 6px rgba(20,30,50,.4)) brightness(1.06); }
-@keyframes bldIn { from { opacity: 0; transform: translate(-50%, -94%) scale(calc(var(--s,1) * .92)); } to { opacity: 1; transform: translate(-50%, -100%) scale(var(--s,1)); } }
-.mb-img { width: 100%; height: auto; display: block; margin-bottom: -2px; }
+.map-bld:active { filter: brightness(1.07); }
+@keyframes bldIn { from { opacity: 0; transform: translate(-50%, -96%); } to { opacity: 1; transform: translate(-50%, -100%); } }
+.mb-img { width: 100%; height: auto; display: block; }
 .mb-plate {
-  position: absolute; left: 50%; bottom: 1%; transform: translateX(-50%);
-  display: inline-flex; align-items: center; gap: 5px;
-  padding: 2px 8px 2px 10px; border-radius: 7px;
+  position: absolute; left: 50%; top: calc(100% + 2px); bottom: auto; transform: translateX(-50%);
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 1px 7px 1px 8px; border-radius: 6px;
   background: linear-gradient(180deg, #7d5a33, #4a3117);
-  border: 1px solid #d0a463; box-shadow: 0 3px 8px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,235,190,.4);
-  font-size: 10px; font-weight: 800; color: #fff1d6; letter-spacing: .2px; white-space: nowrap;
-  text-shadow: 0 1px 1px rgba(0,0,0,.65);
+  border: 1px solid #d0a463; box-shadow: 0 2px 6px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,235,190,.4);
+  font-size: 9.5px; font-weight: 800; color: #fff1d6; letter-spacing: .2px; white-space: nowrap;
+  text-shadow: 0 1px 1px rgba(0,0,0,.65); pointer-events: none;
 }
 .mb-plate b { font-weight: 800; }
-.mb-plate i { font-style: normal; font-size: 8.5px; color: #ffe0a0; opacity: .95; }
-.mb-inc {
-  display: inline-flex; align-items: center; gap: 2px; margin-top: -3px;
-  padding: 1px 6px; border-radius: 999px;
-  background: rgba(10,16,28,.6); border: 1px solid rgba(232,192,122,.3);
-  font-size: 9px; font-weight: 800; color: #ffe6b3; opacity: .9;
-}
-.mb-inc .ic { width: 9px; height: 9px; }
-.mb-face { position: absolute; right: -2px; bottom: 2px; width: 26%; }
+.mb-plate i { font-style: normal; font-size: 8px; color: #ffe0a0; opacity: .95; }
+.mb-face { position: absolute; right: -6%; top: calc(100% - 26px); width: 26%; pointer-events: none; }
 .mb-chibi { width: 100%; height: auto; filter: drop-shadow(0 2px 3px rgba(0,0,0,.35)); }
 
+/* 밤의 창문 불빛 — 낮에는 꺼져 있다 */
+.mb-glow { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .8s ease; }
+.mb-glow i {
+  position: absolute; width: 24%; height: 13%; border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 50%, rgba(255,224,150,.95), rgba(255,190,90,.4) 55%, rgba(255,180,80,0) 74%);
+  mix-blend-mode: screen;
+}
+.mb-glow i:nth-child(1) { left: 28%; top: 46%; }
+.mb-glow i:nth-child(2) { left: 52%; top: 54%; }
+.map-stage[data-phase="dusk"] .mb-glow { opacity: .45; }
+.map-stage[data-phase="night"] .mb-glow { opacity: 1; }
+
+/* 빈터 — 건물과 같은 발판 위, 같은 foot. 건설해도 위치가 튀지 않는다 */
 .map-plot {
-  position: absolute; transform: translate(-50%, -50%) scale(var(--s, 1));
-  width: 44px; height: 44px; border-radius: 50%;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0;
+  position: absolute; transform: translate(-50%, -50%);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
   padding: 0;
-  border: 1.5px dashed rgba(255,246,220,.55);
-  background: rgba(18,26,42,.32);
+  border: 1.6px dashed rgba(255,246,220,.55);
+  border-radius: 50% / 46%;
+  background: rgba(18,26,42,.30);
   backdrop-filter: blur(1px);
   color: #fff4dc;
 }
-.map-plot .plot-mark { font-size: 12px; opacity: .8; }
+.map-plot .plot-mark { font-size: 12px; opacity: .8; display: flex; }
 .map-plot .plot-hint { font-size: 8px; font-weight: 800; letter-spacing: .2px; opacity: .85; }
-.map-plot .plot-name { display: none; }
+.map-plot .plot-name { font-size: 8.5px; font-weight: 800; opacity: .92; white-space: nowrap; }
 .map-plot:active { background: rgba(232,192,122,.28); border-style: solid; }
-.plot-mark { font-size: 13px; opacity: .85; display: flex; }
-.plot-name { font-size: 9.5px; font-weight: 800; letter-spacing: .6px; opacity: .9; }
-.plot-hint { font-size: 8.5px; opacity: .8; white-space: nowrap; }
 
 .map-gate {
   position: absolute; left: 50%; top: 32%; transform: translate(-50%, -50%);
   width: 30%; display: flex; flex-direction: column; align-items: center; gap: 2px;
   animation: gateGlow 2.6s ease-in-out infinite;
+  z-index: 500;
 }
 .gate-sign { padding: 2px 8px; border-radius: 5px; background: linear-gradient(180deg,#3c2c16,#241a0d);
   border: 1px solid #c79a55; font-size: 10px; font-weight: 800; color: #ffe8bb; }
@@ -401,6 +408,8 @@ body::before {
 .walker.flip .w-body { transform: scaleX(-1); }
 .walker.walking .w-body { animation: bob .55s ease-in-out infinite; }
 @keyframes bob { 0%,100% { transform: translateY(0) rotate(-1deg); } 50% { transform: translateY(-3px) rotate(1.5deg); } }
+.walker.greeting .w-body { animation: greetBob .9s ease-in-out infinite; }
+@keyframes greetBob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-2px) } }
 .w-tag {
   margin-top: -2px; padding: 0 5px; border-radius: 6px;
   background: rgba(10,16,28,.5); font-size: 8px; font-weight: 800; color: #f2e6cc; white-space: nowrap; opacity: .85;
@@ -416,6 +425,22 @@ body::before {
   white-space: normal;
 }
 .w-bubble.on { opacity: 1; transform: translate(-50%, 0) scale(1); }
+
+/* 낮 / 아침 / 노을 / 밤 — 화면 전체에 얹히는 색 (게임플레이 영향 0) */
+.map-shade { position: absolute; inset: 0; z-index: 900; pointer-events: none; transition: background .9s ease; }
+.map-stage[data-phase="morning"] .map-shade {
+  background: linear-gradient(180deg, rgba(255,233,201,.16), rgba(255,236,205,.05) 45%, rgba(255,240,214,.12));
+}
+.map-stage[data-phase="day"] .map-shade {
+  background: radial-gradient(ellipse at 50% 42%, rgba(0,0,0,0) 58%, rgba(12,18,32,.20) 100%);
+}
+.map-stage[data-phase="dusk"] .map-shade {
+  background: linear-gradient(180deg, rgba(255,156,107,.22), rgba(255,140,90,.15) 46%, rgba(92,58,92,.24));
+}
+.map-stage[data-phase="night"] .map-shade {
+  background: linear-gradient(180deg, rgba(30,42,80,.44), rgba(24,32,62,.34) 52%, rgba(10,14,30,.52));
+}
+.map-stage[data-phase="night"] .map-canvas { filter: brightness(.9) saturate(.95); }
 
 .map-air { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 .petal { position: absolute; width: 7px; height: 7px; border-radius: 50% 0 50% 50%;
@@ -454,20 +479,27 @@ body::before {
 
 .offline-card {
   position: absolute; left: 10px; right: 10px; top: 38px; z-index: 4;
-  display: flex; align-items: center; gap: 7px;
-  padding: 7px 9px; border-radius: 13px;
+  display: flex; flex-direction: column;
+  border-radius: 13px; overflow: hidden;
   background: linear-gradient(180deg, rgba(38,50,80,.96), rgba(20,27,46,.96));
   border: 1px solid var(--line-2); box-shadow: var(--sh);
   animation: offIn .3s ease both;
 }
 @keyframes offIn { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
-.oc-main { display: flex; align-items: center; gap: 4px; font-size: 10.5px; color: #e8d6b4; }
-.oc-main .ic { width: 12px; height: 12px; }
+.oc-main { display: flex; align-items: center; gap: 5px; width: 100%; padding: 7px 10px; font-size: 10.5px; color: #e8d6b4; text-align: left; }
+.oc-main .ic { width: 12px; height: 12px; flex: none; }
 .oc-main b { font-weight: 800; color: #fff1d8; white-space: nowrap; }
-.oc-gain { display: flex; align-items: center; gap: 3px; font-size: 11.5px; font-weight: 800; color: #ffe2a8; margin-left: auto; }
+.oc-gain-mini { margin-left: auto; display: inline-flex; align-items: center; gap: 2px; font-size: 11px; font-weight: 800; color: #ffe2a8; }
+.oc-gain-mini .ic { width: 11px; height: 11px; }
+.oc-caret { display: flex; transition: transform .2s ease; opacity: .8; }
+.oc-caret .ic { width: 12px; height: 12px; transform: rotate(90deg); }
+.offline-card[data-open="1"] .oc-caret .ic { transform: rotate(-90deg); }
+.oc-body { display: none; padding: 0 10px 9px; align-items: center; gap: 8px; }
+.offline-card[data-open="1"] .oc-body { display: flex; }
+.oc-gain { display: flex; align-items: center; gap: 3px; font-size: 11.5px; font-weight: 800; color: #ffe2a8; }
 .oc-gain .ic { width: 12px; height: 12px; }
 .oc-gain b { margin-right: 3px; white-space: nowrap; }
-.offline-card .btn { flex: none; }
+.offline-card .btn { flex: none; margin-left: auto; }
 .oc-head, .oc-sub { display: none; }
 .wall-cta {
   position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 4;
