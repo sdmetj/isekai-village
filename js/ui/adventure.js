@@ -1,16 +1,16 @@
 // [모험] — 출정 편성(5인) · 스테이지 40 · 던전 · 주간 보스
-import { CHAPTERS, STAGES, STAGE_BY_N, MOB_NAMES } from '../data/stages.js?v=2.1.2';
-import { DUNGEONS, BOSS_TIERS } from '../data/dungeons.js?v=2.1.2';
-import { FELLOW_BY_ID, GRADE_META } from '../data/fellows.js?v=2.1.2';
-import * as B from '../core/balance.js?v=2.1.2';
-import * as A from '../core/actions.js?v=2.1.2';
-import { G } from '../core/state.js?v=2.1.2';
+import { CHAPTERS, STAGES, STAGE_BY_N, MOB_NAMES } from '../data/stages.js?v=2.1.3';
+import { DUNGEONS, BOSS_TIERS } from '../data/dungeons.js?v=2.1.3';
+import { FELLOW_BY_ID, GRADE_META } from '../data/fellows.js?v=2.1.3';
+import * as B from '../core/balance.js?v=2.1.3';
+import * as A from '../core/actions.js?v=2.1.3';
+import { G } from '../core/state.js?v=2.1.3';
 import {
   t, L, fmt, fmtInt, fmtTime, icon, act, esc, UIState, toast, bar, refreshUI, portrait, gradeTag,
-} from './common.js?v=2.1.2';
-import { monsterImg, chibiImg, asset } from './sprites.js?v=2.1.2';
-import { startBattle } from './battle.js?v=2.1.2';
-import { sfx } from '../audio.js?v=2.1.2';
+} from './common.js?v=2.1.3';
+import { monsterImg, chibiImg, asset } from './sprites.js?v=2.1.3';
+import { startBattle } from './battle.js?v=2.1.3';
+import { sfx } from '../audio.js?v=2.1.3';
 
 const s = () => G.s;
 

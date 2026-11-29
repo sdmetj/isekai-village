@@ -1,12 +1,12 @@
 // [영지] — 애니메 일러스트 맵 · 건물 배치 · SD 동료 산책 · 말풍선
-import { BUILDINGS, BUILDING_BY_ID } from '../data/buildings.js?v=2.1.2';
-import { FELLOW_BY_ID } from '../data/fellows.js?v=2.1.2';
-import * as B from '../core/balance.js?v=2.1.2';
-import * as A from '../core/actions.js?v=2.1.2';
-import { G } from '../core/state.js?v=2.1.2';
-import { t, L, fmt, fmtInt, fmtTime, icon, act, esc, UIState, openModal, closeModal, toast, bar, refreshUI, openSheet, closeSheet, confirmBox } from './common.js?v=2.1.2';
-import { asset, buildingImg, chibiImg, rankEmblem } from './sprites.js?v=2.1.2';
-import { sfx } from '../audio.js?v=2.1.2';
+import { BUILDINGS, BUILDING_BY_ID } from '../data/buildings.js?v=2.1.3';
+import { FELLOW_BY_ID } from '../data/fellows.js?v=2.1.3';
+import * as B from '../core/balance.js?v=2.1.3';
+import * as A from '../core/actions.js?v=2.1.3';
+import { G } from '../core/state.js?v=2.1.3';
+import { t, L, fmt, fmtInt, fmtTime, icon, act, esc, UIState, openModal, closeModal, toast, bar, refreshUI, openSheet, closeSheet, confirmBox } from './common.js?v=2.1.3';
+import { asset, buildingImg, chibiImg, rankEmblem } from './sprites.js?v=2.1.3';
+import { sfx } from '../audio.js?v=2.1.3';
 
 const s = () => G.s;
 
@@ -73,10 +73,9 @@ export function renderVillage(root, preservedWalkers) {
               </button>`;
             }
             const income = B.buildingIncome(st, def.id);
-            return `<button class="map-bld" style="left:${x}%;top:${y}%;--s:${sc}" data-act="bld" data-id="${def.id}">
-              <span class="mb-sign">${esc(L(def.name))}<b>Lv ${b.lv}</b></span>
+            return `<button class="map-bld" style="left:${x}%;top:${y}%;--s:${sc}" data-act="bld" data-id="${def.id}" aria-label="${esc(L(def.name))} Lv ${b.lv}">
               ${buildingImg(def.art, 'mb-img')}
-              <span class="mb-inc">${icon('gold')}${fmt(income)}</span>
+              <span class="mb-plate"><b>${esc(L(def.name))}</b><i>Lv ${b.lv}</i></span>
               ${b.fellow ? `<span class="mb-face">${chibiImg(b.fellow, 'mb-chibi')}</span>` : ''}
             </button>`;
           }).join('')}
@@ -243,6 +242,11 @@ function startWalkers(preserved) {
     line = line.replace(/\{lord\}/g, G.s.lordName || L({ ko: '영주', ja: '領主' }));
     const bubble = node.querySelector('[data-bubble]');
     if (!bubble) return;
+    nodes.forEach((n) => {
+      const bb = n.querySelector('[data-bubble]');
+      if (bb && bb !== bubble) bb.classList.remove('on');
+      n.classList.remove('talking');
+    });
     bubble.textContent = line;
     bubble.classList.add('on');
     node.classList.add('talking');
