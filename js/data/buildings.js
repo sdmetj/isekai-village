@@ -70,7 +70,7 @@ export const BUILDINGS = [
     },
   },
   {
-    // v2.2.0: 잠금 배지가 대장간 지붕에 겹치지 않게 y 26 → 22.5
+    // v2.2.1: 잠금 배지가 대장간 지붕에 겹치지 않게 y 26 → 22.5
     id: 'weaver', el: 'diligent', b0: 230, unlockStage: 21, art: 'weaver', pos: { x: 71, y: 22.5, s: 0.74 }, posWalled: { x: 72, y: 57, s: 0.74 },
     name: { ko: '직조 공방', ja: '織物工房' },
     desc: {

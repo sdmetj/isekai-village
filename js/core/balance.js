@@ -1,8 +1,8 @@
 // 수치 모델 — 마을 수익 · 동료 전투력 · 성(城) 조건
-import { BUILDINGS, BUILDING_BY_ID, CASTLE, ELEMENT_META } from '../data/buildings.js?v=2.2.0';
-import { FELLOW_BY_ID } from '../data/fellows.js?v=2.2.0';
-import { STAGE_BY_N } from '../data/stages.js?v=2.2.0';
-import { NODES, STEWARD_REQ, RANKS, gradIncomeBonus, knightPowerBonus, armyPower } from '../data/domain.js?v=2.2.0';
+import { BUILDINGS, BUILDING_BY_ID, CASTLE, ELEMENT_META } from '../data/buildings.js?v=2.2.1';
+import { FELLOW_BY_ID } from '../data/fellows.js?v=2.2.1';
+import { STAGE_BY_N } from '../data/stages.js?v=2.2.1';
+import { NODES, STEWARD_REQ, RANKS, gradIncomeBonus, knightPowerBonus, armyPower } from '../data/domain.js?v=2.2.1';
 
 export const GRADE_POWER = { R: 150, SR: 450, SSR: 1150 };
 export const ROLE_POWER = { manage: 0.8, battle: 1.25, balance: 1.0 };

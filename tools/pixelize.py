@@ -131,7 +131,7 @@ def pixelize_sprite(src: Path, out: Path, mode: str = "height", size: int = 124,
         logical = seat_shadow(logical, **cfg)
     big = logical.resize((logical.width * factor, logical.height * factor), Image.Resampling.NEAREST)
     out.parent.mkdir(parents=True, exist_ok=True)
-    big.save(out, quality=92, method=6)
+    big.save(out, lossless=True, quality=100, method=6)
     return {"out": str(out), "logical": list(logical.size), "file": list(big.size)}
 
 
