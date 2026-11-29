@@ -156,6 +156,7 @@ export function startBattle(stage, onDone) {
     const row = root.querySelector(`[data-si="${skills.indexOf(c)}"]`);
     if (row) { row.classList.add('on'); setTimeout(() => row.classList.remove('on'), 1200); }
     session.fired.push({ name: L(c.skill.name), dmg, type: sk.type });
+    session.skillTotal += dmg;
 
     let fx = '';
     if (sk.type === 'nuke') {
@@ -170,7 +171,6 @@ export function startBattle(stage, onDone) {
       }
       pulse('red');
       sfx('hit');
-      session.skillTotal += dmg;
       fx = `${Math.round(sk.coef * 100)}% · ${fmtInt(dmg)}`;
     } else if (sk.type === 'aoe') {
       const alive = eUnits.map((u, i) => (eHp[i] > 0 ? i : -1)).filter((i) => i >= 0);
@@ -180,7 +180,6 @@ export function startBattle(stage, onDone) {
         eHp[i] = Math.max(0, eHp[i] - pct);
         floatNum(eUnits[i], each, 'to-enemy skill');
       });
-      session.skillTotal += each * alive.length;
       pulse('red');
       sfx('skill');
       fx = `${skillTypeLabel('aoe')} ${fmtInt(each)} × ${alive.length}`;
