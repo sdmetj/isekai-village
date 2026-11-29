@@ -16,9 +16,10 @@ import { renderSummon } from './ui/summon.js';
 import { isBattleOpen } from './ui/battle.js';
 import { openDomain } from './ui/domain.js';
 import { RANKS } from './data/domain.js';
-import { setMuted, setBgmVolume, setSfxVolume, playBgm, armAudio, isMuted, sfx } from './audio.js';
+import { setMuted, setBgmVolume, setSfxVolume, playBgm, armAudio, isMuted, sfx, audioState } from './audio.js';
 
-window.__build = '2.0.5';
+window.__build = '2.0.6';
+window.__audioState = audioState;
 
 const TABS = [
   { id: 'village', icon: 'castle' },
@@ -152,7 +153,7 @@ function renderTopbar() {
         <span class="he-lv">Lv ${territoryLevel()}</span>
       </button>
       <button class="hud-title" data-act="editName">
-        <small>${esc(L(rank.title))}</small>
+        <small>${esc(L(rank.title))}${st.lordName ? ' · ' + esc(st.lordName) : ''}</small>
         <b>${esc(st.territory || L({ ko: '새벽빛 영지', ja: '暁の領地' }))}</b>
       </button>
       <div class="hud-btns">
@@ -165,6 +166,7 @@ function renderTopbar() {
       <span class="res gold"><i>${icon('gold')}</i><b data-res="gold">${fmt(st.gold)}</b></span>
       <span class="res crystal"><i>${icon('crystal')}</i><b data-res="crystal">${fmt(st.crystal)}</b></span>
       <span class="res ticket"><i>${icon('ticket')}</i><b data-res="ticket">${fmt(st.ticket)}</b></span>
+      <span class="res token"><i>${icon('token')}</i><b data-res="token">${fmt(st.token)}</b></span>
       <span class="res soldier"><i>${icon('soldier')}</i><b data-res="soldier">${fmt(st.domain.soldiers)}</b></span>
       <span class="res income"><i>${icon('clock')}</i><b data-res="income">${fmt(A.income())}</b><small>${t('common.perSec')}</small></span>
     </div>`;
@@ -177,6 +179,7 @@ function updateHUD() {
   set('gold', fmt(st.gold));
   set('crystal', fmt(st.crystal));
   set('ticket', fmt(st.ticket));
+  set('token', fmt(st.token));
   set('soldier', fmt(st.domain.soldiers));
   set('income', fmt(A.income()));
 }

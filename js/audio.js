@@ -222,6 +222,7 @@ export function setSfxVolume(v) {
 }
 
 export function isMuted() { return muted; }
+export function audioState() { return { hasCtx: !!ctx, state: ctx ? ctx.state : 'none', bgm: current, muted }; }
 
 /* ---------------- 효과음 ---------------- */
 export function sfx(name) {
