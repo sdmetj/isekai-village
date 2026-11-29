@@ -1,7 +1,7 @@
 /* 《이세계 영지》 v3 — 서비스 워커
    온라인일 때는 네트워크 우선 → 배포 직후 최신 코드가 바로 반영됩니다.
    오프라인이면 설치 시점에 받아둔 캐시로 실행됩니다. */
-const CACHE = 'isekai-territory-v3.0.4';
+const CACHE = 'isekai-territory-v3.0.5';
 const ASSETS = [
   './',
   './index.html',

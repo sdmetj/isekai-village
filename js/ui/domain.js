@@ -1,21 +1,21 @@
 // [영지 정보] — 계급·성 / 기사단 / 학교(수강생·졸업생 관리) / 영토(병사·점령전) / 대륙(국왕)
-import { CASTLE, BUILDING_BY_ID, BUILDINGS, ELEMENT_META } from '../data/buildings.js?v=3.0.4';
+import { CASTLE, BUILDING_BY_ID, BUILDINGS, ELEMENT_META } from '../data/buildings.js?v=3.0.5';
 import {
   RANKS, FUTURE_RANKS, NODES, KNIGHT_MAX, knightCost, knightPowerBonus, knightArmyBonus,
   knightIncomeBonus, SCHOOL_MAX_STUDENTS, SCHOOL_TOTAL, enrollCost, soldierCap, GRAD_POINTS,
   gradIncomeBonus, GRAD_BONUS, CASTLE_MAX_LV, castleCost, castleIncomeBonus, KING_REQ,
-} from '../data/domain.js?v=3.0.4';
-import { KINGDOMS, kingdomBonus } from '../data/kingdom.js?v=3.0.4';
-import * as B from '../core/balance.js?v=3.0.4';
-import * as A from '../core/actions.js?v=3.0.4';
-import { G } from '../core/state.js?v=3.0.4';
+} from '../data/domain.js?v=3.0.5';
+import { KINGDOMS, kingdomBonus } from '../data/kingdom.js?v=3.0.5';
+import * as B from '../core/balance.js?v=3.0.5';
+import * as A from '../core/actions.js?v=3.0.5';
+import { G } from '../core/state.js?v=3.0.5';
 import {
   t, L, fmt, fmtInt, fmtTime, icon, act, esc, UIState, openModal, closeModal, openSheet, closeSheet,
   toast, bar, refreshUI, confirmBox,
-} from './common.js?v=3.0.4';
-import { buildingImg, rankEmblem, chibiImg } from './sprites.js?v=3.0.4';
-import { startWar } from './war.js?v=3.0.4';
-import { sfx } from '../audio.js?v=3.0.4';
+} from './common.js?v=3.0.5';
+import { buildingImg, rankEmblem, chibiImg } from './sprites.js?v=3.0.5';
+import { startWar } from './war.js?v=3.0.5';
+import { sfx } from '../audio.js?v=3.0.5';
 
 const s = () => G.s;
 
@@ -170,8 +170,8 @@ function rankTab() {
     : st.domain.king
       ? `<div class="rank-done king">
           ${icon('crown')}<span>${esc(t('dom.kingDone'))}</span>
-          <button class="btn btn-accent sm" data-act="domTab" data-tab="kingdom">${esc(t('king.title'))}</button>
-        </div>`
+        </div>
+        <button class="btn btn-accent wide" data-act="domTab" data-tab="kingdom" style="margin-top:6px">${icon('globe')} ${esc(t('king.title'))}</button>`
       : '';
 
   return `
@@ -197,9 +197,9 @@ function rankTab() {
       ${checkRow(checks[3].ok, L(CASTLE.castle.name))}
       <div class="req-note ${allOk ? 'ready' : ''}">${esc(allOk ? t('dom.promoteReady') : t('dom.promoteNeed'))}</div>
     </div>` : `
-    <div class="rank-done">
+    ${tier === 1 ? `<div class="rank-done">
       ${icon('crown')}<span>${esc(L({ ko: '성주 단계가 열렸어요. 기사단·학교·영토를 다룰 수 있어요.', ja: '城主段階が開きました。騎士団・学校・領土を扱えます。' }))}</span>
-    </div>`}
+    </div>` : ''}`}
 
     ${wallCard}
     ${castleCard}
