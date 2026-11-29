@@ -80,10 +80,12 @@ export function goodsRate(state) {
   return 6 + w / 2;
 }
 
-/** 상단 적재량 — 직조공방×5 + 20, 연구 `내정 4`가 +25% */
+/** 상단 적재량 — 20 + 직조공방 Lv, 연구 `내정 4`가 +25%.
+    생산(시간당 6 + Lv/2)과 맞춰 한 구간에 마차가 절반쯤 차게 한다 —
+    오프라인으로 쌓인 물량은 상한까지 한 번에 싣는다. */
 export function loadCap(state, marketBonus) {
   const w = (state && state.buildings && state.buildings.weaver && state.buildings.weaver.lv) || 0;
-  return Math.round((20 + w * 5) * (1 + (marketBonus || 0)));
+  return Math.round((20 + w) * (1 + (marketBonus || 0)));
 }
 
 /** 상자 1개(시세 1.0)의 값 — 현재 수익 기준. 수익이 0이면 최소값. */
