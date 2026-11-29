@@ -1,16 +1,16 @@
 // [모험] — 출정 편성(5인) · 스테이지 40 · 던전 · 주간 보스
-import { CHAPTERS, STAGES, STAGE_BY_N, MOB_NAMES } from '../data/stages.js?v=3.0.9';
-import { DUNGEONS, BOSS_TIERS } from '../data/dungeons.js?v=3.0.9';
-import { FELLOW_BY_ID, GRADE_META } from '../data/fellows.js?v=3.0.9';
-import * as B from '../core/balance.js?v=3.0.9';
-import * as A from '../core/actions.js?v=3.0.9';
-import { G } from '../core/state.js?v=3.0.9';
+import { CHAPTERS, STAGES, STAGE_BY_N, MOB_NAMES } from '../data/stages.js?v=3.0.10';
+import { DUNGEONS, BOSS_TIERS } from '../data/dungeons.js?v=3.0.10';
+import { FELLOW_BY_ID, GRADE_META } from '../data/fellows.js?v=3.0.10';
+import * as B from '../core/balance.js?v=3.0.10';
+import * as A from '../core/actions.js?v=3.0.10';
+import { G } from '../core/state.js?v=3.0.10';
 import {
   t, L, fmt, fmtInt, fmtTime, icon, act, esc, UIState, toast, bar, refreshUI, portrait, gradeTag,
-} from './common.js?v=3.0.9';
-import { monsterImg, chibiImg, asset } from './sprites.js?v=3.0.9';
-import { startBattle } from './battle.js?v=3.0.9';
-import { sfx } from '../audio.js?v=3.0.9';
+} from './common.js?v=3.0.10';
+import { monsterImg, chibiImg, asset } from './sprites.js?v=3.0.10';
+import { startBattle } from './battle.js?v=3.0.10';
+import { sfx } from '../audio.js?v=3.0.10';
 
 const s = () => G.s;
 
@@ -94,7 +94,7 @@ function renderStages() {
       const view = A.stageState(x.n);
       const cls = view.cleared ? 'cleared' : view.current ? 'current' : 'locked';
       const rw = x.reward;
-      const mob = MOB_NAMES[x.mainSprite] || null;
+      const mob = x.boss ? null : (MOB_NAMES[x.mainSprite] || null);
       return `<div class="stage-row ${cls}">
         <div class="sr-thumb ${x.boss ? 'boss' : ''}">
           ${monsterImg(x.mainSprite)}
