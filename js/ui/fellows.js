@@ -1,16 +1,16 @@
 // [동료] — 도감(필터·페이지) · 인연 · 상세 · 육성 · 배치 · 편성
-import { FELLOWS, FELLOW_BY_ID, GRADE_META } from '../data/fellows.js?v=4.0.0-beta2';
-import { BOND_LEVELS, BOND_REWARD, BOND_INCOME, BOND_POWER } from '../data/bonds.js?v=4.0.0-beta2';
-import { BUILDING_BY_ID, ELEMENT_META } from '../data/buildings.js?v=4.0.0-beta2';
-import * as B from '../core/balance.js?v=4.0.0-beta2';
-import * as A from '../core/actions.js?v=4.0.0-beta2';
-import { G } from '../core/state.js?v=4.0.0-beta2';
+import { FELLOWS, FELLOW_BY_ID, GRADE_META } from '../data/fellows.js?v=4.0.0-beta3';
+import { BOND_LEVELS, BOND_REWARD, BOND_INCOME, BOND_POWER, BOND_BY_ID } from '../data/bonds.js?v=4.0.0-beta3';
+import { BUILDING_BY_ID, ELEMENT_META } from '../data/buildings.js?v=4.0.0-beta3';
+import * as B from '../core/balance.js?v=4.0.0-beta3';
+import * as A from '../core/actions.js?v=4.0.0-beta3';
+import { G } from '../core/state.js?v=4.0.0-beta3';
 import {
   t, L, fmt, fmtInt, icon, act, esc, UIState, openModal, closeModal, toast, bar, refreshUI, portrait, gradeTag, confirmBox, haptic,
-} from './common.js?v=4.0.0-beta2';
-import { chibiImg } from './sprites.js?v=4.0.0-beta2';
-import { fillNames } from '../data/i18n.js?v=4.0.0-beta2';
-import { sfx } from '../audio.js?v=4.0.0-beta2';
+} from './common.js?v=4.0.0-beta3';
+import { chibiImg } from './sprites.js?v=4.0.0-beta3';
+import { fillNames } from '../data/i18n.js?v=4.0.0-beta3';
+import { sfx } from '../audio.js?v=4.0.0-beta3';
 
 const s = () => G.s;
 const PAGE_SIZE = 24;
@@ -197,6 +197,7 @@ function bondViewHtml() {
       </div>
       <div class="bond-tip">${esc(t('bond.tip'))}</div>
     </div>
+    ${info.inked >= info.total ? `<div class="dex-complete">${icon('heart')} ${esc(t('bond.done', { n: info.total }))} <small>${esc(t('bond.doneSub'))}</small></div>` : ''}
     <div class="bond-grid">${cards}</div>`;
 }
 
@@ -219,6 +220,10 @@ function openBond(id) {
     } else {
       const r = BOND_REWARD[3] || {};
       reward = t('bond.rewardOnce', { a: r.token || 0, b: r.crystal || 0 });
+      if (b.prize && FELLOW_BY_ID[b.prize]) {
+        const pn = L(FELLOW_BY_ID[b.prize].name);
+        reward += ' · ' + t('bond.prize', { name: st.fellows[b.prize] ? `${pn} (${t('bond.prizeGot')})` : pn });
+      }
     }
     return `<div class="bd-row ${on ? 'on' : ''}">
       <span class="bd-check">${on ? icon('check') : ''}</span>
@@ -267,6 +272,7 @@ export function openFellow(id) {
   const lordName = st.lordName || L({ ko: '영주', ja: '領主' });
 
   const u = def.unlock || {};
+  const bondOf = u.type === 'bond' ? BOND_BY_ID[u.bond] : null;
   const howto = u.type === 'start'
     ? t('fel.start')
     : u.type === 'stage'
@@ -275,9 +281,13 @@ export function openFellow(id) {
         ? L({ ko: '소환에서 만날 수 있어요', ja: '召喚で出会えます' })
         : u.type === 'token'
           ? t('fel.token')
-          : u.type === 'conquest'
-            ? L({ ko: '주변 영지 6곳을 모두 점령하면 찾아와요', ja: '周辺領地6か所をすべて占領すると来ます' })
-            : L({ ko: '국왕으로 즉위하면 찾아와요', ja: '国王に即位すると来ます' });
+          : u.type === 'bond' && bondOf
+            ? t('fel.bondHow', { a: L(FELLOW_BY_ID[bondOf.a].name), b: L(FELLOW_BY_ID[bondOf.b].name) })
+            : u.type === 'dispatch' || u.type === 'imperial'
+              ? t('fel.seat')
+              : u.type === 'conquest'
+                ? L({ ko: '주변 영지 6곳을 모두 점령하면 찾아와요', ja: '周辺領地6か所をすべて占領すると来ます' })
+                : L({ ko: '국왕으로 즉위하면 찾아와요', ja: '国王に即位すると来ます' });
 
   const body = `
     <div class="fdetail" style="--gc:${g.color};--gs:${g.soft}">

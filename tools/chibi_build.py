@@ -39,7 +39,7 @@ ORDER = [
     'ria', 'tomi', 'sera', 'doti', 'mio', 'yena', 'solsol', 'hina', 'moka', 'ruta',
     'kaya', 'luna', 'bell', 'greta', 'arin', 'noa', 'eunha', 'chloe', 'yuri', 'nadia',
     'sela', 'seraphine', 'rowen', 'iseul', 'adel', 'rosetta', 'aria', 'lize', 'kanna', 'astrea',
-]
+] + [f'n{i:02d}' for i in range(1, 71)]   # 4B: 100명 전원
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from pixelize import load_palette, quantize, bleed_colors  # noqa: E402
@@ -121,19 +121,29 @@ def build(fid: str) -> dict:
     canvas = Image.new('RGBA', (CANVAS_W, CANVAS_H), (0, 0, 0, 0))
     canvas.alpha_composite(Image.fromarray(spr, 'RGBA'), (max(0, px), max(0, py)))
 
-    # 발밑 그림자 (도트 타원)
+    # 발밑 그림자 (도트 타원) — 발이 없는 칸(다리 사이)에는 깔지 않는다:
+    # 그림자가 다리 사이를 막으면 그 틈이 '구멍'으로 잡혀 chibi_check가 실패한다.
     a = np.array(canvas)
     cx = CANVAS_W / 2
     rx = max(4.0, min(w * 0.46, 20.0))
     ry = 1.6
     cy = BASELINE + 1.1
+    fgm = a[:, :, 3] > 0
+    feet = fgm[max(0, BASELINE - 8):BASELINE + 1].any(0)
+    allowed = np.zeros(CANVAS_W, bool)
+    for x in np.where(feet)[0]:
+        allowed[max(0, x - 2):min(CANVAS_W, x + 3)] = True
+    if not allowed.any():
+        allowed[:] = True
     gg = ImageDraw.Draw(canvas)
     for yy in range(BASELINE + 1, CANVAS_H):
         t = (yy - cy) / ry
         if abs(t) > 1:
             continue
         half = rx * (1 - t * t) ** 0.5
-        gg.line([(cx - half, yy), (cx + half, yy)], fill=(26, 32, 28, 96))
+        for xx in range(max(0, int(round(cx - half))), min(CANVAS_W, int(round(cx + half)) + 1)):
+            if allowed[xx]:
+                gg.point((xx, yy), fill=(26, 32, 28, 96))
     a2 = np.array(canvas)
     body = a2[:, :, 3] > 0
     sh = (a2[:, :, 3] > 0) & (a2[:, :, 3] < 255)

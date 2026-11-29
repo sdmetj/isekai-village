@@ -1,7 +1,7 @@
 // 동료 메타 — 이름·등급·속성·역할·소속 시설·해금 경로
 // lines는 fellow_stories.js, skill은 fellow_skills.js에서 합쳐 FELLOWS를 만든다(기존 import 경로 유지).
-import { FELLOW_STORIES } from './fellow_stories.js?v=4.0.0-beta2';
-import { FELLOW_SKILLS } from './fellow_skills.js?v=4.0.0-beta2';
+import { FELLOW_STORIES } from './fellow_stories.js?v=4.0.0-beta3';
+import { FELLOW_SKILLS } from './fellow_skills.js?v=4.0.0-beta3';
 
 export const FELLOW_META = [
   {
@@ -423,6 +423,186 @@ export const FELLOW_META = [
     name: { ko: '엘리', ja: 'エリ' },
     title: { ko: '제과점 대표 겸 검객', ja: '菓子屋の店主兼剣士' },
     unlock: { type: 'stage', stage: 50 },
+  },
+  {
+    id: 'n41', grade: 'SSR', el: 'wisdom', role: 'balance', home: 'magic',
+    name: { ko: '진서', ja: 'ジンソ' },
+    title: { ko: '금서 서고의 낭독자', ja: '禁書庫の朗読者' },
+    unlock: { type: 'token' },
+  },
+  {
+    id: 'n42', grade: 'SSR', el: 'free', role: 'manage', home: 'onsen',
+    name: { ko: '니나', ja: 'ニナ' },
+    title: { ko: '탕의 침술사', ja: '湯の鍼師' },
+    unlock: { type: 'stage', stage: 47 },
+  },
+  {
+    id: 'n43', grade: 'SSR', el: 'diligent', role: 'balance', home: 'weaver',
+    name: { ko: '란희', ja: 'ランヒ' },
+    title: { ko: '저주 자수 장인', ja: '呪い刺繍師' },
+    unlock: { type: 'token' },
+  },
+  {
+    id: 'n44', grade: 'SSR', el: 'diligent', role: 'balance', home: 'forge',
+    name: { ko: '샤린', ja: 'シャリン' },
+    title: { ko: '갑주 연결 장인', ja: '甲冑繋ぎ師' },
+    unlock: { type: 'stage', stage: 51 },
+  },
+  {
+    id: 'n45', grade: 'SSR', el: 'free', role: 'manage', home: 'onsen',
+    name: { ko: '메이', ja: 'メイ' },
+    title: { ko: '김의 길잡이', ja: '湯けむりの導き手' },
+    unlock: { type: 'stage', stage: 55 },
+  },
+  {
+    id: 'n46', grade: 'SSR', el: 'brave', role: 'balance', home: 'guild',
+    name: { ko: '바다', ja: 'バダ' },
+    title: { ko: '용병단의 감시관', ja: '傭兵団の監視官' },
+    unlock: { type: 'token' },
+  },
+  {
+    id: 'n47', grade: 'SSR', el: 'brave', role: 'manage', home: 'guild',
+    name: { ko: '피나', ja: 'ピナ' },
+    title: { ko: '야전 구호대장', ja: '野戦の救護隊長' },
+    unlock: { type: 'token' },
+  },
+  {
+    id: 'n48', grade: 'SSR', el: 'diligent', role: 'manage', home: 'forge',
+    name: { ko: '드보라', ja: 'ドボラ' },
+    title: { ko: '대장간의 감독관', ja: '鍛冶場の監督官' },
+    unlock: { type: 'imperial' },
+  },
+  {
+    id: 'n49', grade: 'SSR', el: 'diligent', role: 'battle', home: 'forge',
+    name: { ko: '규리', ja: 'ギュリ' },
+    title: { ko: '불꽃의 검장인', ja: '炎の刀鍛冶' },
+    unlock: { type: 'stage', stage: 59 },
+  },
+  {
+    id: 'n50', grade: 'SSR', el: 'wisdom', role: 'balance', home: 'herbal',
+    name: { ko: '네리', ja: 'ネリ' },
+    title: { ko: '약원의 정원사', ja: '薬草園の庭師' },
+    unlock: { type: 'stage', stage: 62 },
+  },
+  {
+    id: 'n51', grade: 'SSR', el: 'free', role: 'manage', home: 'onsen',
+    name: { ko: '코하루', ja: 'コハル' },
+    title: { ko: '밤탕의 노래꾼', ja: '夜湯の歌い手' },
+    unlock: { type: 'token' },
+  },
+  {
+    id: 'n52', grade: 'SSR', el: 'wisdom', role: 'manage', home: 'magic',
+    name: { ko: '데이지', ja: 'デイジー' },
+    title: { ko: '연금 치유사', ja: '錬金の癒し手' },
+    unlock: { type: 'stage', stage: 66 },
+  },
+  {
+    id: 'n53', grade: 'SSR', el: 'brave', role: 'battle', home: 'guild',
+    name: { ko: '비올라', ja: 'ビオラ' },
+    title: { ko: '창기병 대장', ja: '槍騎兵隊長' },
+    unlock: { type: 'dispatch' },
+  },
+  {
+    id: 'n54', grade: 'SSR', el: 'happy', role: 'battle', home: 'bakery',
+    name: { ko: '별하', ja: 'ビョルハ' },
+    title: { ko: '축제 검무수', ja: '祭りの剣舞手' },
+    unlock: { type: 'stage', stage: 69 },
+  },
+  {
+    id: 'n55', grade: 'SSR', el: 'diligent', role: 'battle', home: 'weaver',
+    name: { ko: '겨울', ja: 'キョウル' },
+    title: { ko: '베틀의 검수', ja: '機織りの剣手' },
+    unlock: { type: 'stage', stage: 73 },
+  },
+  {
+    id: 'n56', grade: 'SSR', el: 'brave', role: 'battle', home: 'guild',
+    name: { ko: '파린', ja: 'パリン' },
+    title: { ko: '성벽 돌격수', ja: '城壁の突撃手' },
+    unlock: { type: 'dispatch' },
+  },
+  {
+    id: 'n57', grade: 'SSR', el: 'happy', role: 'battle', home: 'inn',
+    name: { ko: '사라', ja: 'サラ' },
+    title: { ko: '주점의 검무수', ja: '酒場の剣舞手' },
+    unlock: { type: 'stage', stage: 77 },
+  },
+  {
+    id: 'n58', grade: 'SSR', el: 'happy', role: 'balance', home: 'bakery',
+    name: { ko: '차미', ja: 'チャミ' },
+    title: { ko: '과실주 양조사', ja: '果実酒の醸造師' },
+    unlock: { type: 'stage', stage: 79 },
+  },
+  {
+    id: 'n59', grade: 'SSR', el: 'wisdom', role: 'balance', home: 'magic',
+    name: { ko: '크리스', ja: 'クリス' },
+    title: { ko: '예언의 마도사', ja: '予言の魔道士' },
+    unlock: { type: 'imperial' },
+  },
+  {
+    id: 'n60', grade: 'UR', el: 'brave', role: 'battle', home: 'guild',
+    name: { ko: '발레리', ja: 'ヴァレリ' },
+    title: { ko: '붉은 깃발의 지휘관', ja: '赤旗の指揮官' },
+    unlock: { type: 'bond', bond: 'b43' },
+  },
+  {
+    id: 'n61', grade: 'UR', el: 'diligent', role: 'manage', home: 'weaver',
+    name: { ko: '올리아', ja: 'オリア' },
+    title: { ko: '직조 공방의 주인', ja: '織工房の主' },
+    unlock: { type: 'bond', bond: 'b37' },
+  },
+  {
+    id: 'n62', grade: 'UR', el: 'wisdom', role: 'battle', home: 'herbal',
+    name: { ko: '에스텔', ja: 'エステル' },
+    title: { ko: '독의 대가', ja: '毒の大家' },
+    unlock: { type: 'token' },
+  },
+  {
+    id: 'n63', grade: 'UR', el: 'happy', role: 'battle', home: 'inn',
+    name: { ko: '오데트', ja: 'オデット' },
+    title: { ko: '여관의 무희', ja: '宿の舞姫' },
+    unlock: { type: 'stage', stage: 75 },
+  },
+  {
+    id: 'n64', grade: 'UR', el: 'free', role: 'manage', home: 'onsen',
+    name: { ko: '치요', ja: 'チヨ' },
+    title: { ko: '탕의 설계자', ja: '湯の設計者' },
+    unlock: { type: 'token' },
+  },
+  {
+    id: 'n65', grade: 'UR', el: 'diligent', role: 'manage', home: 'weaver',
+    name: { ko: '정하', ja: 'ジョンハ' },
+    title: { ko: '명주 직조가', ja: '名織の匠' },
+    unlock: { type: 'token' },
+  },
+  {
+    id: 'n66', grade: 'UR', el: 'wisdom', role: 'battle', home: 'herbal',
+    name: { ko: '현아', ja: 'ヒョナ' },
+    title: { ko: '약초원의 파수꾼', ja: '薬草園の番人' },
+    unlock: { type: 'bond', bond: 'b45' },
+  },
+  {
+    id: 'n67', grade: 'UR', el: 'wisdom', role: 'balance', home: 'herbal',
+    name: { ko: '담비', ja: 'ダンビ' },
+    title: { ko: '맥의 의원', ja: '脈の医師' },
+    unlock: { type: 'token' },
+  },
+  {
+    id: 'n68', grade: 'UR', el: 'happy', role: 'balance', home: 'inn',
+    name: { ko: '빛나', ja: 'ビンナ' },
+    title: { ko: '여관의 가희', ja: '宿の歌姫' },
+    unlock: { type: 'token' },
+  },
+  {
+    id: 'n69', grade: 'UR', el: 'brave', role: 'balance', home: 'guild',
+    name: { ko: '찬란', ja: 'チャンラン' },
+    title: { ko: '길드의 재판관', ja: 'ギルドの審判官' },
+    unlock: { type: 'token' },
+  },
+  {
+    id: 'n70', grade: 'UR', el: 'free', role: 'balance', home: 'onsen',
+    name: { ko: '늘봄', ja: 'ヌルボム' },
+    title: { ko: '탕의 순례자', ja: '湯の巡礼者' },
+    unlock: { type: 'token' },
   },
 
 ];

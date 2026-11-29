@@ -30,11 +30,11 @@ def main():
 
     roster = re.findall(r"id: '(\w+)', grade: '", open(FELLOWS, encoding='utf-8').read())
     src = open(BONDS, encoding='utf-8').read()
-    pairs = re.findall(r"\{ id: '(b\d+)', a: '(\w+)', b: '(\w+)', line: \{ ko: '([^']*)', ja: '([^']*)' \} \}", src)
+    pairs = re.findall(r"\{ id: '(b\d+)', a: '(\w+)', b: '(\w+)', (?:prize: '(\w+)', )?line: \{ ko: '([^']*)', ja: '([^']*)' \} \}", src)
 
     findings = []
     seen = {}
-    for bid, x, y, ko, ja in pairs:
+    for bid, x, y, prize, ko, ja in pairs:
         if x == y:
             findings.append(f'{bid}: 자기 자신과의 쌍 ({x})')
         for fid in (x, y):
@@ -45,6 +45,10 @@ def main():
             seen[fid] = bid
         if not ko.strip() or not ja.strip():
             findings.append(f'{bid}: 한 줄 ko/ja 누락')
+        if prize:
+            if prize not in roster:
+                findings.append(f'{bid}: prize {prize}가 로스터에 없음')
+            seen.setdefault('prize:' + prize, bid)
     for fid in roster:
         if fid not in seen:
             findings.append(f'{fid}: 어떤 인연에도 속하지 않음')

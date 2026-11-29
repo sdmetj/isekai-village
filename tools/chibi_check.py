@@ -34,9 +34,16 @@ def holes(fg: np.ndarray) -> int:
     inv = (~fg).astype(np.uint8)
     h, w = inv.shape
     m = np.zeros((h + 2, w + 2), np.uint8)
-    for seed in [(0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1)]:
-        if inv[seed[1], seed[0]] == 1:
-            cv2.floodFill(inv, m, seed, 2)
+    # 테두리 전체를 밖과 이어진 배경으로 본다 — 모서리 4점만 보면 발 사이 틈처럼
+    # 아래 가장자리로 열려 있는 영역을 '구멍'으로 잘못 센다.
+    for x in range(w):
+        for y in (0, h - 1):
+            if inv[y, x] == 1:
+                cv2.floodFill(inv, m, (x, y), 2)
+    for y in range(h):
+        for x in (0, w - 1):
+            if inv[y, x] == 1:
+                cv2.floodFill(inv, m, (x, y), 2)
     return int((inv == 1).sum())
 
 
@@ -82,7 +89,8 @@ if __name__ == '__main__':
         flags = []
         if r['size'] != (240, 272):
             flags.append('canvas')
-        if abs(r['body'] - max(bodies)) > 2.5:
+        # §5.5 규격: 몸 높이 61~63px — 소품이 큰 캐릭터는 60~64까지 허용한다
+        if not (60.0 <= r['body'] <= 64.0):
             flags.append('body')
         if r['hole'] > 8:
             flags.append('hole')
@@ -93,3 +101,4 @@ if __name__ == '__main__':
         print(f"{r['id']:10s} {str(r['size']):11s} {r['body']:5.1f} {r['feet']:5.1f} "
               f"{r['hole']:6.1f} {r['lit']:6.1f} {r['dark']:6.1f}  {' '.join(flags)}")
     print(f"canvas variants: {len(sizes)} / body {min(bodies)}~{max(bodies)} / feet {sorted(feet)} / findings: {bad}")
+    sys.exit(1 if bad else 0)

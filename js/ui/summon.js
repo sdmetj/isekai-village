@@ -1,13 +1,13 @@
 // [소환] — 위시리스트 · 주간 순환 픽업 · 천장 분리(UR 80 / SSR 20) · 1회/10연 · 무료 · 증표 교환 · 도감
-import { FELLOWS, FELLOW_BY_ID, GRADE_META, GRADE_ORDER } from '../data/fellows.js?v=4.0.0-beta2';
-import { ELEMENT_META } from '../data/buildings.js?v=4.0.0-beta2';
-import * as A from '../core/actions.js?v=4.0.0-beta2';
-import { G } from '../core/state.js?v=4.0.0-beta2';
+import { FELLOWS, FELLOW_BY_ID, GRADE_META, GRADE_ORDER } from '../data/fellows.js?v=4.0.0-beta3';
+import { ELEMENT_META } from '../data/buildings.js?v=4.0.0-beta3';
+import * as A from '../core/actions.js?v=4.0.0-beta3';
+import { G } from '../core/state.js?v=4.0.0-beta3';
 import {
   t, L, fmt, fmtInt, icon, act, esc, openModal, closeModal, toast, bar, refreshUI, gradeTag,
-} from './common.js?v=4.0.0-beta2';
-import { summonPortal, chibiImg } from './sprites.js?v=4.0.0-beta2';
-import { sfx } from '../audio.js?v=4.0.0-beta2';
+} from './common.js?v=4.0.0-beta3';
+import { summonPortal, chibiImg } from './sprites.js?v=4.0.0-beta3';
+import { sfx } from '../audio.js?v=4.0.0-beta3';
 
 const s = () => G.s;
 const SHARDS = { R: 10, SR: 20, SSR: 40, UR: 80 };
@@ -55,7 +55,7 @@ export function renderSummon(root) {
           <div class="pk-title">${esc(L(pick.title))}</div>
         </div>
       </div>
-      <div class="pk-note">${esc(t('sum.pickupNote'))}</div>
+      <div class="pk-note">${esc(t('sum.pickupNote'))} · ${esc(t('sum.pickupCycle', { n: A.PICKUP_WEEKS }))}</div>
     </div>` : ''}
 
     <div class="wish-card">
@@ -91,7 +91,7 @@ export function renderSummon(root) {
 
     <div class="sum-foot">
       <button class="btn btn-soft wide" data-act="exchange">
-        ${icon('token')} ${esc(t('sum.exchange'))} <small>${st.token}/10</small>
+        ${icon('token')} ${esc(t('sum.exchange'))} <small>${st.token}</small>
       </button>
       <div class="dex-head"><span>${esc(t('sum.dex', { a: owned, b: FELLOWS.length }))}</span></div>
       <div class="dex-grid">
@@ -225,33 +225,48 @@ act('wishPick', (d) => {
   openModal({ title: t('sum.wish'), sub: t('sum.wishFree'), body, cls: 'modal-tall' });
 });
 
-/* ---------------- 증표 교환 ---------------- */
-act('exchange', () => {
+/* ---------------- 증표 교환 (4B-3: 주간 로테이션 20명 · UR 30증표) ---------------- */
+function exchangeRows() {
   const st = s();
-  const body = `
-    <p class="exchange-note">${esc(t('sum.exchangeBody'))}</p>
-    <div class="exchange-list">
-      ${FELLOWS.filter((f) => f.grade !== 'UR').slice().sort((a, b) => GRADE_ORDER[b.grade] - GRADE_ORDER[a.grade]).map((def) => {
-        const has = !!st.fellows[def.id];
-        const g = GRADE_META[def.grade];
-        const can = st.token >= 10;
-        return `<div class="ex-row">
-          <div class="ex-badge" style="--gc:${g.color}">${def.grade}</div>
-          <div class="ex-name">${esc(L(def.name))}<small>${esc(L(def.title))}</small></div>
-          <div class="ex-state">${has ? esc(t('sum.owned')) : `${icon('token')} 10`}</div>
-          <button class="btn btn-soft sm ${can ? '' : 'is-disabled'}" data-act="exchangeDo" data-id="${def.id}">${esc(t('sum.exchangeBtn'))}</button>
-        </div>`;
-      }).join('')}
+  return A.exchangePool().list.map((def) => {
+    const has = !!st.fellows[def.id];
+    const g = GRADE_META[def.grade];
+    const cost = A.exchangeCost(def.id);
+    const can = st.token >= cost;
+    return `<div class="ex-row ${def.grade === 'UR' ? 'ur' : ''}">
+      <div class="ex-badge" style="--gc:${g.color}">${def.grade}</div>
+      <div class="ex-name">${esc(L(def.name))}<small>${esc(L(def.title))}</small></div>
+      <div class="ex-state">${has ? esc(t('sum.owned')) : `${icon('token')} ${cost}`}</div>
+      <button class="btn btn-soft sm ${can ? '' : 'is-disabled'}" data-act="exchangeDo" data-id="${def.id}">${esc(t('sum.exchangeBtn'))}</button>
     </div>`;
-  openModal({ title: t('sum.exchange'), sub: `${st.token}/10`, body, cls: 'modal-tall' });
+  }).join('');
+}
+
+function exchangeBody() {
+  const pool = A.exchangePool();
+  const days = Math.max(1, Math.ceil(pool.resetsIn / 86400000));
+  return `
+    <p class="exchange-note">${esc(t('sum.exchangeBody'))}</p>
+    <div class="exchange-rot">${icon('token')} ${esc(t('sum.exchangeRot', { n: pool.size, d: days }))}</div>
+    <div class="exchange-list" id="exList">${exchangeRows()}</div>`;
+}
+
+act('exchange', () => {
+  openModal({ title: t('sum.exchange'), sub: `${s().token}`, body: exchangeBody(), cls: 'modal-tall' });
 });
 
 act('exchangeDo', (d) => {
   const r = A.exchangeFellow(d.id);
-  if (!r.ok) { toast(t('toast.token'), { kind: 'warn', icon: 'token' }); sfx('error'); return; }
+  if (!r.ok) {
+    toast(r.reason === 'rotation' ? t('sum.exchangeGone') : t('toast.token'), { kind: 'warn', icon: 'token' });
+    sfx('error');
+    return;
+  }
   const def = FELLOW_BY_ID[d.id];
   sfx('unlock');
-  toast(`${L(def.name)} ${r.isNew ? t('sum.new') : t('sum.dup', { n: 40 })}`, { icon: 'heart' });
-  closeModal();
+  toast(`${L(def.name)} ${r.isNew ? t('sum.new') : t('sum.dup', { n: r.shards })}`, { icon: 'heart' });
   refreshUI();
+  // 모달을 닫지 않고 목록만 다시 그린다 — 증표·보유 상태가 즉시 반영된다
+  const box = document.getElementById('exList');
+  if (box) box.innerHTML = exchangeRows();
 });

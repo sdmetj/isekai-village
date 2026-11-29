@@ -1,6 +1,6 @@
 // 저장 · 불러오기 · 일일/주간 리셋 · 방치 보상 (v4: 백업 3슬롯 · 내보내기 메타 · 불러오기 요약)
-import { SAVE_KEY, LEGACY_KEY, SAVE_VERSION, G, normalize, dayKey, weekKey } from './state.js?v=4.0.0-beta2';
-import { GRAD_POINTS, GROW_PER_MIN } from '../data/domain.js?v=4.0.0-beta2';
+import { SAVE_KEY, LEGACY_KEY, SAVE_VERSION, G, normalize, dayKey, weekKey } from './state.js?v=4.0.0-beta3';
+import { GRAD_POINTS, GROW_PER_MIN } from '../data/domain.js?v=4.0.0-beta3';
 
 export const BACKUP_KEYS = ['isekai_territory_save_bak0', 'isekai_territory_save_bak1', 'isekai_territory_save_bak2'];
 const BACKUP_META = 'isekai_territory_backup_meta';

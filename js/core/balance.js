@@ -1,12 +1,12 @@
 // 수치 모델 — 비용·계급 판정만 남긴 호환 계층 (v3.2)
 // 모든 보너스 계산은 core/mods.js 한 곳으로 옮겼고, 이 파일은 예전 import 경로를 그대로 쓸 수 있게
 // mods.js를 다시 내보낸다. 새 계산을 넣을 때는 mods.js에만 추가한다.
-import { BUILDINGS, CASTLE } from '../data/buildings.js?v=4.0.0-beta2';
-import { STAGE_BY_N } from '../data/stages.js?v=4.0.0-beta2';
-import { NODES, STEWARD_REQ, KING_REQ, RANKS } from '../data/domain.js?v=4.0.0-beta2';
-import { GRADE_POWER, UPGRADE_BASE, UPGRADE_GROWTH } from './mods.js?v=4.0.0-beta2';
+import { BUILDINGS, CASTLE } from '../data/buildings.js?v=4.0.0-beta3';
+import { STAGE_BY_N } from '../data/stages.js?v=4.0.0-beta3';
+import { NODES, STEWARD_REQ, KING_REQ, RANKS } from '../data/domain.js?v=4.0.0-beta3';
+import { GRADE_POWER, UPGRADE_BASE, UPGRADE_GROWTH } from './mods.js?v=4.0.0-beta3';
 
-export * from './mods.js?v=4.0.0-beta2';
+export * from './mods.js?v=4.0.0-beta3';
 
 export function buildingSheet(state) {
   return BUILDINGS.map((def) => {

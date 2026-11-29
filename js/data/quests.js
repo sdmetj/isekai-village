@@ -1,6 +1,6 @@
 // 일일 의뢰 5종 · 영지 업적
-import { FELLOWS } from './fellows.js?v=4.0.0-beta2';
-import { BONDS, bondStage } from './bonds.js?v=4.0.0-beta2';
+import { FELLOWS } from './fellows.js?v=4.0.0-beta3';
+import { BONDS, bondStage } from './bonds.js?v=4.0.0-beta3';
 
 const builtList = (s) => Object.values(s.buildings || {}).filter((b) => b && b.lv > 0);
 const sumBuildingLv = (s) => builtList(s).reduce((a, b) => a + (b.lv || 0), 0);
@@ -162,4 +162,10 @@ export const ACHIEVEMENTS = [
     name: { ko: '첫 인연', ja: '最初の絆' }, desc: { ko: '인연 각인 1쌍', ja: '絆の刻印1組' } },
   { id: 'a49', goal: 10, value: bondsInked, reward: { crest: 2, imperial: 10 },
     name: { ko: '이어진 사람들', ja: '繋がる人々' }, desc: { ko: '인연 각인 10쌍', ja: '絆の刻印10組' } },
+  { id: 'a49b', goal: 25, value: bondsInked, reward: { token: 5, crest: 3 },
+    name: { ko: '스물다섯 쌍', ja: '二十五組' }, desc: { ko: '인연 각인 25쌍', ja: '絆の刻印25組' } },
+  { id: 'a49c', goal: 50, value: bondsInked, reward: { crest: 8, imperial: 40, crystal: 2000 },
+    name: { ko: '백 명의 인연', ja: '百人の絆' }, desc: { ko: '인연 각인 50쌍 (인연 도감 완성)', ja: '絆の刻印50組（絆図鑑完成）' } },
+  { id: 'a32d', goal: 100, value: owned, reward: { crest: 10, token: 15, imperial: 30 },
+    name: { ko: '백 사람', ja: '百人' }, desc: { ko: '동료 100명 (도감 100인 완성)', ja: '仲間100人（図鑑100人完成）' } },
 ];

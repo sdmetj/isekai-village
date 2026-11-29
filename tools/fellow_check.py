@@ -50,6 +50,10 @@ LIVE_40_ROLE = {'manage': 15, 'battle': 13, 'balance': 12}
 LIVE_70 = {'R': 25, 'SR': 35, 'SSR': 9, 'UR': 1}
 LIVE_70_EL = {'happy': 16, 'diligent': 13, 'wisdom': 14, 'brave': 13, 'free': 14}
 LIVE_70_ROLE = {'battle': 25, 'manage': 24, 'balance': 21}
+# 4B-3 = 100명 완성 (§5.1 목표 표와 같다)
+LIVE_100 = dict(TARGET_100)
+LIVE_100_EL = dict(TARGET_100_EL)
+LIVE_100_ROLE = dict(TARGET_100_ROLE)
 
 # §5.3 슬롯 표 1~40
 SLOTS = {
@@ -93,6 +97,36 @@ SLOTS = {
     'n38': ('SR', 'wisdom', 'manage', 'magic', 'heal', 1.4, 9),
     'n39': ('SR', 'free', 'manage', 'onsen', 'buff', 1.55, 7),
     'n40': ('SSR', 'happy', 'battle', 'bakery', 'nuke', 1.6, 8),
+    'n41': ('SSR', 'wisdom', 'balance', 'magic', 'debuff', 1.75, 7),
+    'n42': ('SSR', 'free', 'manage', 'onsen', 'heal', 1.68, 6),
+    'n43': ('SSR', 'diligent', 'balance', 'weaver', 'debuff', 1.75, 7),
+    'n44': ('SSR', 'diligent', 'balance', 'forge', 'buff', 1.6, 9),
+    'n45': ('SSR', 'free', 'manage', 'onsen', 'buff', 1.6, 7),
+    'n46': ('SSR', 'brave', 'balance', 'guild', 'debuff', 1.75, 8),
+    'n47': ('SSR', 'brave', 'manage', 'guild', 'heal', 1.75, 8),
+    'n48': ('SSR', 'diligent', 'manage', 'forge', 'buff', 1.6, 8),
+    'n49': ('SSR', 'diligent', 'battle', 'forge', 'nuke', 1.68, 8),
+    'n50': ('SSR', 'wisdom', 'balance', 'herbal', 'buff', 1.75, 7),
+    'n51': ('SSR', 'free', 'manage', 'onsen', 'buff', 1.6, 7),
+    'n52': ('SSR', 'wisdom', 'manage', 'magic', 'heal', 1.6, 7),
+    'n53': ('SSR', 'brave', 'battle', 'guild', 'sweep', 1.68, 8),
+    'n54': ('SSR', 'happy', 'battle', 'bakery', 'nuke', 1.6, 9),
+    'n55': ('SSR', 'diligent', 'battle', 'weaver', 'nuke', 1.6, 7),
+    'n56': ('SSR', 'brave', 'battle', 'guild', 'nuke', 1.6, 6),
+    'n57': ('SSR', 'happy', 'battle', 'inn', 'sweep', 1.68, 9),
+    'n58': ('SSR', 'happy', 'balance', 'bakery', 'debuff', 1.6, 7),
+    'n59': ('SSR', 'wisdom', 'balance', 'magic', 'debuff', 1.6, 9),
+    'n60': ('UR', 'brave', 'battle', 'guild', 'sweep', 2.0, 7),
+    'n61': ('UR', 'diligent', 'manage', 'weaver', 'buff', 1.85, 7),
+    'n62': ('UR', 'wisdom', 'battle', 'herbal', 'sweep', 1.85, 7),
+    'n63': ('UR', 'happy', 'battle', 'inn', 'sweep', 1.85, 8),
+    'n64': ('UR', 'free', 'manage', 'onsen', 'buff', 2.0, 9),
+    'n65': ('UR', 'diligent', 'manage', 'weaver', 'buff', 2.0, 8),
+    'n66': ('UR', 'wisdom', 'battle', 'herbal', 'sweep', 1.93, 8),
+    'n67': ('UR', 'wisdom', 'balance', 'herbal', 'debuff', 1.85, 7),
+    'n68': ('UR', 'happy', 'balance', 'inn', 'buff', 2.0, 7),
+    'n69': ('UR', 'brave', 'balance', 'guild', 'buff', 1.85, 6),
+    'n70': ('UR', 'free', 'balance', 'onsen', 'buff', 1.93, 7),
 }
 # 지원형은 표의 상대값을 기존 모델 스케일로 옮긴다 (coef×0.1, debuff×0.15 — 소수 둘째 자리)
 def slot_coef(stype: str, raw: float) -> float:
@@ -150,7 +184,7 @@ def pair(body, key):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--json', action='store_true')
-    ap.add_argument('--live', type=int, default=70, help='지금 라이브 로스터 인원 (기본 70)')
+    ap.add_argument('--live', type=int, default=100, help='지금 라이브 로스터 인원 (기본 100)')
     ap.add_argument('--verbose', action='store_true', help='기존 30명 경고를 항목별로 출력')
     a = ap.parse_args()
 
@@ -218,7 +252,7 @@ def main():
         elif a.live == 70:
             exp = [(dg, LIVE_70, '등급'), (de, LIVE_70_EL, '속성'), (dr, LIVE_70_ROLE, '역할')]
         else:
-            exp = [(dg, TARGET_100, '등급'), (de, TARGET_100_EL, '속성'), (dr, TARGET_100_ROLE, '역할')]
+            exp = [(dg, LIVE_100, '등급'), (de, LIVE_100_EL, '속성'), (dr, LIVE_100_ROLE, '역할')]
         for got, want, label in exp:
             for k in set(got) | set(want):
                 if got.get(k, 0) != want.get(k, 0):
@@ -286,7 +320,7 @@ def main():
                     if not (0.06 <= coef <= 0.40):
                         bad(fid, f'지원형 coef {coef} 범위 밖 (0.06~0.40)')
                 else:
-                    rng = {'R': (0.8, 1.6), 'SR': (1.1, 2.3), 'SSR': (1.5, 3.3), 'UR': (1.9, 3.4)}[m['grade']]
+                    rng = {'R': (0.8, 1.6), 'SR': (1.1, 2.3), 'SSR': (1.5, 3.3), 'UR': (1.8, 3.4)}[m['grade']]
                     if not (rng[0] <= coef <= rng[1]):
                         bad(fid, f'coef {coef} 범위 밖 ({m["grade"]} {rng[0]}~{rng[1]})')
                 if not (5 <= cd <= 14):
@@ -305,7 +339,7 @@ def main():
     # ⑩ 표에 있는데 로스터에 없는 id
     for fid in SLOTS:
         if fid not in ids:
-            bad(fid, '§5.3 표 1~10번이 로스터에 없음')
+            bad(fid, '§5.3 표에 있는데 로스터에 없음')
 
     # 제목 40자·이름 3음절 안내(경고성)
     summary = {

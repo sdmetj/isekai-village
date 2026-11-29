@@ -1200,7 +1200,11 @@ body::before {
 .pull-grid.one .pc-tag { font-size: 9.5px; }
 .pull-foot { font-size: 10px; color: #a9b2c7; margin: 4px 0 2px; }
 .exchange-note { font-size: 11px; color: #c3cadb; line-height: 1.55; margin: 0 0 10px; }
+.exchange-rot { display: flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 700; color: #e6c88a;
+  background: rgba(217, 164, 65, .10); border: 1px solid rgba(217, 164, 65, .28); border-radius: 8px;
+  padding: 7px 9px; margin: 0 0 10px; }
 .exchange-list { display: flex; flex-direction: column; gap: 4px; }
+.ex-row.ur { background: linear-gradient(90deg, rgba(210, 85, 107, .12), transparent 70%); border-radius: 8px; }
 .ex-row { display: flex; align-items: center; gap: 7px; padding: 6px 8px; border-radius: 9px;
   background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.07); }
 .ex-badge { width: 24px; height: 24px; border-radius: 6px; display: grid; place-items: center; font-size: 8.5px;

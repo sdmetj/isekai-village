@@ -1,27 +1,27 @@
 // 게임 액션 — 상태 변경은 전부 여기를 지나간다.
-import { BUILDINGS, BUILDING_BY_ID, CASTLE } from '../data/buildings.js?v=4.0.0-beta2';
-import { FELLOWS, FELLOW_BY_ID } from '../data/fellows.js?v=4.0.0-beta2';
+import { BUILDINGS, BUILDING_BY_ID, CASTLE } from '../data/buildings.js?v=4.0.0-beta3';
+import { FELLOWS, FELLOW_BY_ID } from '../data/fellows.js?v=4.0.0-beta3';
 import {
-  BONDS, bondStage, BOND_INCOME, BOND_POWER, BOND_REWARD,
-} from '../data/bonds.js?v=4.0.0-beta2';
-import { STAGE_BY_N, SCENES } from '../data/stages.js?v=4.0.0-beta2';
-import { DAILY_QUESTS, DAILY_BONUS, ACHIEVEMENTS } from '../data/quests.js?v=4.0.0-beta2';
+  BONDS, BOND_BY_ID, bondStage, BOND_INCOME, BOND_POWER, BOND_REWARD,
+} from '../data/bonds.js?v=4.0.0-beta3';
+import { STAGE_BY_N, SCENES } from '../data/stages.js?v=4.0.0-beta3';
+import { DAILY_QUESTS, DAILY_BONUS, ACHIEVEMENTS } from '../data/quests.js?v=4.0.0-beta3';
 import {
   DUNGEONS, trialReq, bossHp, BOSS_TIERS, BOSS_NAMES, BOSS_ATTEMPTS, GOLEM_HOURS,
-} from '../data/dungeons.js?v=4.0.0-beta2';
+} from '../data/dungeons.js?v=4.0.0-beta3';
 import {
   NODES, NODE_BY_ID, KNIGHT_MAX, knightCost, SCHOOL_MAX_STUDENTS, SCHOOL_TOTAL, GRAD_POINTS,
   GROW_PER_MIN, enrollCost, CHILD_NAMES, soldierCap, recruitCost, trainCost,
   ARMY_MAX_TRAIN, STEWARD_REQ, KING_REQ,
   CASTLE_MAX_LV, castleCost, castleIncomeBonus,
-} from '../data/domain.js?v=4.0.0-beta2';
+} from '../data/domain.js?v=4.0.0-beta3';
 import {
   KINGDOMS, KINGDOM_BY_ID, campaignPhase, campaignRemain, marchMs, siegeMs, kingdomBonus,
-} from '../data/kingdom.js?v=4.0.0-beta2';
-import * as B from './balance.js?v=4.0.0-beta2';
-import * as M from './mods.js?v=4.0.0-beta2';
-import { G, touch, dayKey } from './state.js?v=4.0.0-beta2';
-import { refreshTimers } from './save.js?v=4.0.0-beta2';
+} from '../data/kingdom.js?v=4.0.0-beta3';
+import * as B from './balance.js?v=4.0.0-beta3';
+import * as M from './mods.js?v=4.0.0-beta3';
+import { G, touch, dayKey } from './state.js?v=4.0.0-beta3';
+import { refreshTimers } from './save.js?v=4.0.0-beta3';
 
 export const S = () => G.s;
 export const income = () => B.totalIncome(G.s);
@@ -99,6 +99,12 @@ export function checkFellowUnlocks() {
     if (u.type === 'stage') ok = s.progress.stage >= u.stage;
     else if (u.type === 'conquest') ok = owned >= (u.nodes || 6);
     else if (u.type === 'king') ok = !!s.domain.king;
+    else if (u.type === 'bond') {
+      const b = BOND_BY_ID[u.bond];
+      ok = !!b && bondStage(s, b) >= 3;
+    }
+    // 'dispatch'(4C-2 파견) · 'imperial'(4D 황제) 자리는 그 시스템이 열릴 때 조건을 채운다.
+    // 그때까지 해당 인원은 소환 풀과 증표 교환 로테이션에서 만날 수 있다(아래 exchangePool).
     if (ok) {
       grantFellow(def.id);
       got.push(def);
@@ -303,24 +309,54 @@ export function potionInfo() {
   };
 }
 
+/* 증표 교환 (4B-3, §5.6) — 전원 상시 노출 대신 매주 20명만 문을 연다.
+   UR은 30증표. 로테이션은 'summon·token(그리고 아직 열리지 않은 파견·황제 자리)' 인원을
+   등급 내림차순으로 세워 두고 주마다 20칸씩 밀어 보여 준다. */
+export const EXCHANGE_SIZE = 20;
+export const EXCHANGE_COST = { R: 10, SR: 10, SSR: 10, UR: 30 };
+const EXCHANGE_EPOCH = Date.UTC(2026, 0, 5);   // 픽업과 같은 월요일 기준
+const EXCHANGE_SEATS = new Set(['summon', 'token', 'dispatch', 'imperial']);
+
+export function exchangeCost(id) {
+  return EXCHANGE_COST[gradeOf(id)] || 10;
+}
+
+export function exchangePool(now = Date.now()) {
+  const all = FELLOWS.filter((f) => EXCHANGE_SEATS.has((f.unlock || {}).type))
+    .slice()
+    .sort((a, b) => (GO[b.grade] - GO[a.grade]) || a.id.localeCompare(b.id));
+  const weekStart = EXCHANGE_EPOCH + Math.floor((now - EXCHANGE_EPOCH) / (7 * 86400000)) * 7 * 86400000;
+  const week = Math.floor((now - EXCHANGE_EPOCH) / (7 * 86400000));
+  const n = Math.min(EXCHANGE_SIZE, all.length);
+  const start = all.length ? ((week * n) % all.length + all.length) % all.length : 0;
+  const list = all.length ? Array.from({ length: n }, (_, i) => all[(start + i) % all.length]) : [];
+  return {
+    list, total: all.length, size: n, start,
+    resetsIn: weekStart + 7 * 86400000 - now,
+    weekLabel: week + 1,
+  };
+}
+
 export function exchangeFellow(id) {
   const s = S();
   const def = FELLOW_BY_ID[id];
   if (!def) return { ok: false, reason: 'bad' };
-  if (def.grade === 'UR') return { ok: false, reason: 'ur' };
-  if (s.token < 10) return { ok: false, reason: 'token' };
-  s.token -= 10;
+  if (!exchangePool().list.some((f) => f.id === id)) return { ok: false, reason: 'rotation' };
+  const cost = exchangeCost(id);
+  if (s.token < cost) return { ok: false, reason: 'token', need: cost };
+  s.token -= cost;
   if (s.fellows[id]) {
-    s.fellows[id].shards += 40;
+    const shards = SHARD_VALUE[def.grade] || 10;
+    s.fellows[id].shards += shards;
     touch();
-    return { ok: true, shards: 40 };
+    return { ok: true, shards, cost };
   }
   s.fellows[id] = { lv: 1, lb: 0, aw: 0, shards: 0 };
   if ((s.party || []).length < 5) s.party.push(id);
   emit('newFellow', def);
   touch();
   checkAchievements();
-  return { ok: true, isNew: true };
+  return { ok: true, isNew: true, cost };
 }
 
 /* ---------- 출정 편성 ---------- */
@@ -498,6 +534,11 @@ export function checkBondRewards() {
       }
       if (rw.token) s.token += rw.token;
       if (rw.crystal) s.crystal += rw.crystal;
+      // 4B-3: 인연 3단계에서 그 두 사람의 스승·지휘관이 찾아온다(§5.6 확정 획득 경로)
+      if (lv >= 3 && b.prize && !s.fellows[b.prize] && FELLOW_BY_ID[b.prize]) {
+        grantFellow(b.prize);
+        got.push({ id: b.id, stage: lv, fellow: b.prize });
+      }
       marks[b.id] = lv;
       got.push({ id: b.id, stage: lv, reward: rw });
     }
@@ -518,14 +559,15 @@ const WISH_RATE = 0.50;     // 같은 등급이 나왔을 때 위시 동료일 �
 const GO = { R: 1, SR: 2, SSR: 3, UR: 4 };
 const gradeOf = (id) => (FELLOW_BY_ID[id] || {}).grade;
 
-/** 이번 주 픽업 — SSR·UR을 등급 내림차순으로 돌린다(주마다 1명, 4~6주 뒤 같은 배너가 돌아온다) */
+/** 주간 픽업 — 순환 폭을 6주로 고정한다(§5.6: 4~6주 뒤 같은 배너가 다시 돌아온다).
+    100명이 되면 SSR·UR만 40명이라 40주짜리 순환이 되어 '이번 주의 얼굴'이 사라지기 때문.
+    새 배치가 들어오면 이 6명만 갈아 끼운다. */
+export const PICKUP_POOL = ['n70', 'n66', 'n64', 'n60', 'n57', 'n54'];
+export const PICKUP_WEEKS = PICKUP_POOL.length;
 export function pickupFellow(now = Date.now()) {
-  const cycle = FELLOWS.filter((f) => f.grade === 'SSR' || f.grade === 'UR')
-    .slice()
-    .sort((a, b) => (GO[b.grade] - GO[a.grade]) || a.id.localeCompare(b.id));
+  const cycle = PICKUP_POOL.map((id) => FELLOW_BY_ID[id]).filter(Boolean);
   if (!cycle.length) return null;
-  const EPOCH = Date.UTC(2026, 0, 5);   // 월요일 기준
-  const weeks = Math.floor((now - EPOCH) / (7 * 86400000));
+  const weeks = Math.floor((now - Date.UTC(2026, 0, 5)) / (7 * 86400000));
   const idx = ((weeks % cycle.length) + cycle.length) % cycle.length;
   return cycle[idx];
 }
