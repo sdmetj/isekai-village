@@ -1,32 +1,42 @@
 // [모험] — 출정 편성(5인) · 스테이지 40 · 던전 · 주간 보스
-import { CHAPTERS, STAGES, STAGE_BY_N, MOB_NAMES } from '../data/stages.js?v=3.1.1';
-import { DUNGEONS, BOSS_TIERS } from '../data/dungeons.js?v=3.1.1';
-import { FELLOW_BY_ID, GRADE_META } from '../data/fellows.js?v=3.1.1';
-import * as B from '../core/balance.js?v=3.1.1';
-import * as A from '../core/actions.js?v=3.1.1';
-import { G } from '../core/state.js?v=3.1.1';
+import { CHAPTERS, STAGES, STAGE_BY_N, MOB_NAMES } from '../data/stages.js?v=3.2.0';
+import { DUNGEONS, BOSS_TIERS } from '../data/dungeons.js?v=3.2.0';
+import { FELLOW_BY_ID, GRADE_META } from '../data/fellows.js?v=3.2.0';
+import * as B from '../core/balance.js?v=3.2.0';
+import * as A from '../core/actions.js?v=3.2.0';
+import { G } from '../core/state.js?v=3.2.0';
 import {
-  t, L, fmt, fmtInt, fmtTime, icon, act, esc, UIState, toast, bar, refreshUI, portrait, gradeTag,
-} from './common.js?v=3.1.1';
-import { monsterImg, chibiImg, asset } from './sprites.js?v=3.1.1';
-import { startBattle } from './battle.js?v=3.1.1';
-import { sfx } from '../audio.js?v=3.1.1';
+  t, L, fmt, fmtInt, fmtTime, icon, act, esc, UIState, toast, bar, refreshUI, portrait, gradeTag, elemChip,
+} from './common.js?v=3.2.0';
+import { monsterImg, chibiImg, asset } from './sprites.js?v=3.2.0';
+import { startBattle } from './battle.js?v=3.2.0';
+import { sfx } from '../audio.js?v=3.2.0';
 
 const s = () => G.s;
 
 /* ---------------- 편성 ---------------- */
+/** 지금 노리는 스테이지 — 편성 미리보기의 기준 적 속성 */
+function targetStage(st) {
+  return STAGE_BY_N[Math.min(STAGES.length, (st.progress.stage || 0) + 1)] || null;
+}
+
 function partyBar() {
   const st = s();
   const party = st.party || [];
-  const power = A.power();
+  const target = targetStage(st);
+  const enemyEl = target ? target.el : null;
+  const syn = B.comboMods(st, enemyEl);
+  const bp = B.battlePower(st, enemyEl);
+  const formLabel = syn.formKind ? t('dmg.form.' + syn.formKind) : '';
   return `
   <div class="party-card">
     <div class="party-top">
       <div class="pp">
         <span class="pp-label">${esc(t('adv.myPower'))}</span>
-        <span class="pp-val">${icon('power')}<b>${fmtInt(power)}</b></span>
+        <span class="pp-val">${icon('power')}<b>${fmtInt(bp.total)}</b></span>
       </div>
       <div class="party-actions">
+        <button class="btn btn-ghost sm" data-act="partyRecommend">${esc(t('dmg.recommend'))}</button>
         <button class="btn btn-ghost sm" data-act="partyToggle">${esc(UIState.partyEdit ? t('adv.partySave') : t('adv.partyEdit'))}</button>
       </div>
     </div>
@@ -40,10 +50,24 @@ function partyBar() {
         }
         return `<button class="slot" data-act="partySlot" data-id="${id}" style="--gc:${(GRADE_META[def.grade] || GRADE_META.R).color}">
           <img src="${asset('assets/chibi/' + id + '.webp')}" alt="" draggable="false" />
+          <span class="slot-el" style="--ec:${(B.ELEMENT_META[def.el] || {}).color || '#8fa6c8'}"></span>
           <span class="slot-lv">${f.lv}</span>
           ${UIState.partyEdit ? `<span class="slot-x">${icon('x')}</span>` : ''}
         </button>`;
       }).join('')}
+    </div>
+    <div class="party-syn">
+      <div class="ps-line">
+        <span class="ps-el">${esc(t('dmg.vs'))} ${elemChip(enemyEl)}</span>
+        <span class="ps-bonus">${esc(t('dmg.synergy'))} <b>+${Math.round(syn.pct * 100)}%</b></span>
+      </div>
+      <div class="ps-badges">
+        ${syn.elementPct ? `<span class="ps-b on">${esc(t('dmg.element'))} +${Math.round(syn.elementPct * 100)}%<i>${syn.adv}</i></span>` : `<span class="ps-b off">${esc(t('dmg.element'))} +0%</span>`}
+        ${syn.formPct ? `<span class="ps-b on">${esc(formLabel)} +${Math.round(syn.formPct * 100)}%</span>` : `<span class="ps-b off">${esc(t('dmg.form.none'))}</span>`}
+        ${syn.rolePct ? `<span class="ps-b on">${esc(t('dmg.role'))} +${Math.round(syn.rolePct * 100)}%</span>` : `<span class="ps-b off">${esc(t('dmg.role'))} +0%</span>`}
+        <span class="ps-b on">${esc(t('dmg.skill'))} +${fmt(bp.skill)}</span>
+      </div>
+      <div class="ps-hint">${esc(t('dmg.stageHint'))}</div>
     </div>
     <div class="party-note">${esc(t('adv.partyCount', { n: party.length }))} · ${esc(t('adv.partyNote'))}</div>
     ${UIState.partyEdit ? `
@@ -95,14 +119,16 @@ function renderStages() {
       const cls = view.cleared ? 'cleared' : view.current ? 'current' : 'locked';
       const rw = x.reward;
       const mob = x.boss ? null : (MOB_NAMES[x.mainSprite] || null);
+      const bp = B.battlePower(st, x.el);
+      const pass = bp.total >= x.req;
       return `<div class="stage-row ${cls}">
         <div class="sr-thumb ${x.boss ? 'boss' : ''}">
           ${monsterImg(x.mainSprite)}
           <span class="sr-key">${stageLabel(x)}</span>
         </div>
         <div class="sr-body">
-          <div class="sr-name">${esc(L(x.boss ? x.bossName : x.name))} ${x.boss ? `<span class="boss-tag">${esc(t('adv.boss8'))}</span>` : ''}</div>
-          <div class="sr-meta">${icon('power')} ${fmtInt(x.req)}${mob ? `<span class="dot">·</span>${esc(L(mob))}` : ''}</div>
+          <div class="sr-name">${esc(L(x.boss ? x.bossName : x.name))} ${x.boss ? `<span class="boss-tag">${esc(t('adv.boss8'))}</span>` : ''} ${elemChip(x.el)}</div>
+          <div class="sr-meta">${icon('power')} ${fmtInt(x.req)}${mob ? `<span class="dot">·</span>${esc(L(mob))}` : ''}<span class="dot">·</span><b class="sr-mine ${pass ? 'ok' : 'no'}">${fmtInt(bp.total)}</b>${bp.combo.pct ? `<i class="sr-bonus">+${Math.round(bp.combo.pct * 100)}%</i>` : ''}</div>
           <div class="sr-rw">
             ${rw.fellow ? `<span class="rw fel">${esc(L(FELLOW_BY_ID[rw.fellow].name))}</span>` : ''}
             ${rw.token ? `<span class="rw tok">${icon('token')}${rw.token}</span>` : ''}
@@ -175,7 +201,7 @@ function renderDungeons() {
             <span class="dun-left">${esc(t('adv.floor', { n: info.floor }))}</span>
             <button class="btn btn-primary sm" data-act="trial">${esc(t('adv.challenge'))}</button>
           </div>
-          <div class="dun-next">${esc(t('adv.trialNext', { n: fmtInt(info.next) }))} · ${esc(t('adv.trialBest', { n: info.best }))}</div>
+          <div class="dun-next">${esc(t('adv.trialNext', { n: fmtInt(info.next) }))} · ${esc(t('adv.trialBest', { n: info.best }))} ${elemChip(B.trialElement(info.floor + 1))}</div>
         </div>
       </div>`;
     }).join('')}
@@ -185,10 +211,11 @@ function renderDungeons() {
 /* ---------------- 주간 보스 ---------------- */
 function renderBoss() {
   const info = A.bossInfo();
+  const ci = A.combatInfo('boss');
   return `<div class="boss-card">
     <div class="boss-art">${monsterImg(info.sprite, 'boss-spr')}</div>
     <div class="boss-name">${esc(L(info.name))}</div>
-    <div class="boss-sub">${esc(t('adv.noRank'))}</div>
+    <div class="boss-sub">${esc(t('adv.noRank'))} ${ci ? elemChip(ci.el) : ''}</div>
     <div class="boss-bar">${bar(info.pct)}<span>${icon('sword')} ${fmtInt(info.dmg)} / ${fmtInt(info.hp)}</span></div>
     <div class="boss-foot">
       <span class="dun-left">${esc(t('adv.attempts', { n: 3 - info.left }))}</span>
@@ -250,6 +277,16 @@ act('partyPick', (d) => {
 act('partyAuto', () => {
   A.autoParty();
   sfx('level');
+  refreshUI();
+});
+
+act('partyRecommend', () => {
+  const st = s();
+  const target = targetStage(st);
+  const r = A.autoPartyFor(target ? target.el : null);
+  if (!r.ok) { toast(t('adv.partyEmpty'), { kind: 'warn', icon: 'users' }); sfx('error'); return; }
+  sfx('level');
+  toast(t('dmg.recommendDone', { n: Math.round(r.gained) }), { icon: 'users' });
   refreshUI();
 });
 

@@ -175,6 +175,15 @@ const BOSS_SPRITE = {
   65: 'golem', 70: 'golem', 75: 'dragon', 80: 'dragon',
 };
 
+// 몬스터 → 속성 매핑 (v3.2 · 상성은 스테이지의 주 몬스터 속성으로 정해진다)
+export const MON_ELEM = {
+  slime: 'happy', mushroom: 'happy', treant: 'happy',
+  wolf: 'diligent', goblin: 'diligent', spider: 'diligent',
+  ghost: 'wisdom', skeleton: 'wisdom', wisp: 'wisdom',
+  imp: 'brave', golem: 'brave', dragon: 'brave',
+  bat: 'free', wraith: 'free', serpent: 'free',
+};
+
 // 첫 클리어 보상 (동료·증표·휘장 오버라이드)
 const REWARD_OVERRIDE = {
   4:  { fellow: 'doti' },
@@ -237,6 +246,7 @@ function buildStages() {
           ? [BOSS_SPRITE[n], mobs[(i + 1) % 3], mobs[(i + 2) % 3]]
           : [mobs[i % 3], mobs[(i + 1) % 3], mobs[(i + 2) % 3]],
         mainSprite: boss ? BOSS_SPRITE[n] : mobs[i % 3],
+        el: MON_ELEM[boss ? BOSS_SPRITE[n] : mobs[i % 3]] || 'diligent',
         reward: {
           gold,
           crystal: 10 + Math.max(0, ch.n - 4) * 8,

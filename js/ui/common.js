@@ -1,8 +1,9 @@
 // 공통 UI — DOM 헬퍼 · 모달/시트 · 토스트 · 액션 위임
-import { t, L, fmt, fmtInt, fmtTime, lang } from '../data/i18n.js?v=3.1.1';
-import { icon, asset, rankEmblem } from './sprites.js?v=3.1.1';
-import { GRADE_META } from '../data/fellows.js?v=3.1.1';
-import { sfx } from '../audio.js?v=3.1.1';
+import { t, L, fmt, fmtInt, fmtTime, lang } from '../data/i18n.js?v=3.2.0';
+import { icon, asset, rankEmblem } from './sprites.js?v=3.2.0';
+import { GRADE_META } from '../data/fellows.js?v=3.2.0';
+import { ELEMENT_META } from '../data/buildings.js?v=3.2.0';
+import { sfx } from '../audio.js?v=3.2.0';
 
 export { t, L, fmt, fmtInt, fmtTime, icon, lang, rankEmblem };
 
@@ -193,6 +194,46 @@ export function rewardChips(got) {
 export function bar(pct, cls = '') {
   const p = Math.max(0, Math.min(100, pct * 100));
   return `<div class="bar ${cls}"><i style="width:${p.toFixed(1)}%"></i></div>`;
+}
+
+/** 속성 칩 — 적 속성·편성 속성을 색점으로 표시 */
+export function elemChip(el, label = '') {
+  const m = el ? ELEMENT_META[el] : null;
+  if (!m) return '';
+  return `<span class="elem-chip" style="--ec:${m.color}"><i></i>${esc(label || L(m.name))}</span>`;
+}
+
+/* ---------- 기여도 분해 (전투·수익 공용) ----------
+   rows: [{ k, pct?, amt, ... }] — amt의 합이 total이 되는 단일 출처(core/mods.js)를 그대로 받아 쓴다. */
+export const CONTRIB_COLORS = {
+  base: '#8fa6c8', soldiers: '#8fa6c8', vanguard: '#c9a05a',
+  element: '#3fa3ad', formation: '#e8c07a', role: '#a894e8', skill: '#e8798f',
+  facility: '#8fa6c8', placement: '#3fa3ad', grad: '#7a72d6', achieve: '#c9a05a',
+  knight: '#e8c07a', castle: '#c9a05a', nodes: '#4f9e74', kingdom: '#7a72d6',
+  prestige: '#e8798f', tax: '#9fe0b8', upkeep: '#df7189',
+};
+const PLAIN_KEYS = ['base', 'soldiers', 'vanguard', 'facility', 'tax'];
+
+/** 누적 막대 — 각 항목이 전체에서 차지하는 몫 */
+export function contribBar(rows, total) {
+  const sum = Math.max(1, Math.round(total || 0));
+  return `<div class="ct-bar">${(rows || [])
+    .filter((r) => r.amt > 0)
+    .map((r) => `<i style="width:${((r.amt / sum) * 100).toFixed(2)}%;background:${CONTRIB_COLORS[r.k] || '#8fa6c8'}"></i>`)
+    .join('')}</div>`;
+}
+
+/** 항목별 행 — prefix는 i18n 접두사('dmg' 또는 'mods') */
+export function contribRows(rows, prefix = 'dmg') {
+  return (rows || [])
+    .filter((r) => r.amt || r.pct)
+    .map((r) => {
+      const pct = r.pct ? `<i class="ct-pct">+${Math.round(r.pct * 100)}%</i>` : '';
+      const plain = PLAIN_KEYS.includes(r.k);
+      const val = (plain ? '' : r.amt >= 0 ? '+' : '') + fmtInt(r.amt);
+      return `<div class="ct-row ${r.pct ? 'up' : ''}"><span>${esc(t(prefix + '.' + r.k))} ${pct}</span><b>${val}</b></div>`;
+    })
+    .join('');
 }
 
 /* ---------- 동료 이미지 ---------- */

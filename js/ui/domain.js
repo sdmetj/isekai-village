@@ -1,24 +1,24 @@
 // [영지 정보] — 계급·성 / 기사단 / 학교(수강생·졸업생 관리) / 영토(병사·점령전) / 대륙(국왕)
-import { CASTLE, BUILDING_BY_ID, BUILDINGS, ELEMENT_META } from '../data/buildings.js?v=3.1.1';
+import { CASTLE, BUILDING_BY_ID, BUILDINGS, ELEMENT_META } from '../data/buildings.js?v=3.2.0';
 import {
   RANKS, FUTURE_RANKS, NODES, KNIGHT_MAX, knightCost, knightPowerBonus, knightArmyBonus,
   knightIncomeBonus, SCHOOL_MAX_STUDENTS, SCHOOL_TOTAL, enrollCost, soldierCap, GRAD_POINTS,
   gradIncomeBonus, GRAD_BONUS, CASTLE_MAX_LV, castleCost, castleIncomeBonus, KING_REQ,
-} from '../data/domain.js?v=3.1.1';
-import { KINGDOMS, kingdomBonus } from '../data/kingdom.js?v=3.1.1';
-import * as B from '../core/balance.js?v=3.1.1';
-import * as A from '../core/actions.js?v=3.1.1';
-import { G } from '../core/state.js?v=3.1.1';
+} from '../data/domain.js?v=3.2.0';
+import { KINGDOMS, kingdomBonus } from '../data/kingdom.js?v=3.2.0';
+import * as B from '../core/balance.js?v=3.2.0';
+import * as A from '../core/actions.js?v=3.2.0';
+import { G } from '../core/state.js?v=3.2.0';
 import {
   t, L, fmt, fmtInt, fmtTime, icon, act, esc, UIState, openModal, closeModal, openSheet, closeSheet,
-  toast, bar, refreshUI, confirmBox,
-} from './common.js?v=3.1.1';
-import { buildingImg, rankEmblem, chibiImg } from './sprites.js?v=3.1.1';
-import { startWar, isWarOpen } from './war.js?v=3.1.1';
-import { KINGDOM_BY_ID } from '../data/kingdom.js?v=3.1.1';
-import { FELLOWS } from '../data/fellows.js?v=3.1.1';
-import { saveNow } from '../core/save.js?v=3.1.1';
-import { sfx } from '../audio.js?v=3.1.1';
+  toast, bar, refreshUI, confirmBox, contribBar, contribRows, elemChip,
+} from './common.js?v=3.2.0';
+import { buildingImg, rankEmblem, chibiImg } from './sprites.js?v=3.2.0';
+import { startWar, isWarOpen } from './war.js?v=3.2.0';
+import { KINGDOM_BY_ID } from '../data/kingdom.js?v=3.2.0';
+import { FELLOWS } from '../data/fellows.js?v=3.2.0';
+import { saveNow } from '../core/save.js?v=3.2.0';
+import { sfx } from '../audio.js?v=3.2.0';
 
 const s = () => G.s;
 
@@ -55,6 +55,60 @@ function checkRow(ok, label, now, need) {
     <span class="chk-label">${label}</span>
     ${need != null ? `<span class="chk-num">${fmtInt(now)}/${fmtInt(need)}</span>` : ''}
   </div>`;
+}
+
+/** 속성 칩 — 적 속성·편성 속성을 색점으로 표시 */
+
+/* ---------------- 수익 분해 (P0-1) ---------------- */
+function incomeCard() {
+  const st = s();
+  if (!st) return '';
+  const inc = B.incomeMods(st);
+  const top = inc.rows.filter((r) => r.amt > 0).sort((a, b) => b.amt - a.amt).slice(0, 4);
+  return `<div class="inc-card" data-act="openIncome" role="button" tabindex="0">
+    <div class="ic-head">
+      <span>${icon('gold')} ${esc(t('mods.gross'))}</span>
+      <b>${fmt(inc.gross)}<small>${t('common.perSec')}</small></b>
+    </div>
+    ${contribBar(inc.rows, inc.gross)}
+    <div class="ic-rows">${contribRows(top, 'mods')}</div>
+    <div class="ic-foot">
+      <span>${esc(t('mods.upkeep'))} <b class="neg">-${fmt(inc.upkeep.cost)}</b></span>
+      <span class="dot">·</span>
+      <span>${esc(t('mods.feed', { n: Math.round(inc.upkeep.feed * 100) }))}</span>
+      <span class="ic-more">${esc(t('mods.seeAll'))} ${icon('chevron')}</span>
+    </div>
+  </div>`;
+}
+
+/** 수익 분해 상세 — HUD 수익 배지·영지정보에서 연다 */
+export function openIncomeSheet() {
+  const st = s();
+  const inc = B.incomeMods(st);
+  const up = inc.upkeep;
+  const body = `
+    <div class="inc-sheet">
+      <div class="is-head">
+        <div class="is-label">${esc(t('mods.net'))}</div>
+        <div class="is-value">${icon('gold')}<b>${fmt(inc.net)}</b><small>${t('common.perSec')}</small></div>
+        <div class="is-gross">${esc(t('mods.gross'))} ${fmt(inc.gross)} · ${esc(t('mods.upkeep'))} ${fmt(-up.cost)}</div>
+      </div>
+      ${contribBar(inc.rows, inc.gross)}
+      <div class="is-rows">${contribRows(inc.rows, 'mods')}</div>
+      <div class="sec-label mt">${icon('soldier')} ${esc(t('mods.upkeep'))}</div>
+      <div class="is-rows up-rows">
+        <div class="ct-row"><span>${esc(t('mods.foodNeed'))}</span><b>${fmtInt(up.need)}</b></div>
+        <div class="ct-row"><span>${esc(t('mods.foodSupply'))}</span><b>${fmtInt(up.supply)}</b></div>
+        <div class="ct-row up"><span>${esc(t('mods.feedLabel'))}</span><b>${Math.round(up.feed * 100)}%</b></div>
+        <div class="ct-row"><span>${esc(t('mods.upkeep'))}${up.capped ? ` <i class="ct-pct">${esc(t('mods.cap'))}</i>` : ''}</span><b>-${fmtInt(up.cost)}</b></div>
+        <div class="ct-row"><span>${esc(t('mods.trainState'))}</span><b class="${up.halt ? 'neg' : 'pos'}">${esc(up.halt ? t('mods.haltShort') : t('mods.trainOk'))}</b></div>
+      </div>
+      <p class="is-note">${esc(t('mods.upkeepNote'))}</p>
+      ${up.halt ? `<p class="is-warn">${esc(t('mods.halt'))}</p>` : ''}
+      <button class="btn btn-ghost wide" data-close="sheet">${esc(t('common.close'))}</button>
+    </div>`;
+  openSheet(body, 'sheet-income');
+  sfx('open');
 }
 
 function domainHTML() {
@@ -204,6 +258,8 @@ function rankTab() {
       <span>${icon('power')} ${esc(L({ ko: '동료 위신', ja: '仲間の威信' }))} <b>+${Math.round(B.powerIncomeBonus(st) * 100)}%</b> ${esc(L({ ko: '영지 수익', ja: '領地収入' }))}</span>
       <span>${icon('potion')} ${fmt(st.potion)}</span>
     </div>
+
+    ${incomeCard()}
 
     ${tier === 0 ? `
     <div class="sec-title">${esc(t('dom.next'))} · ${esc(L(RANKS[1].name))}</div>
@@ -356,6 +412,7 @@ function territoryTab() {
   const ar = A.army();
   const nodes = A.nodeList();
   const owned = nodes.filter((n) => n.owned).length;
+  const up = ar.upkeep;
 
   return `
     <div class="facility">
@@ -373,12 +430,20 @@ function territoryTab() {
         <span>${icon('power')} ${esc(t('army.vanguard'))} <b>+${fmtInt(ar.vanguard)}</b></span>
         <span class="ap-total">${esc(t('army.strategic'))} <b>${fmtInt(ar.power)}</b></span>
       </div>
+      <div class="up-card ${up.halt ? 'halt' : ''}">
+        <span class="up-ic">${icon('soldier')}</span>
+        <div class="up-body">
+          <div class="up-line">${esc(t('mods.upkeep'))} <b>-${fmt(up.cost)}${t('common.perSec')}</b>
+            <small>${esc(t('mods.feed', { n: Math.round(up.feed * 100) }))}${up.capped ? ` · ${esc(t('mods.cap'))}` : ''}</small></div>
+          <div class="up-note">${esc(up.halt ? t('mods.halt') : t('mods.upkeepNote'))}</div>
+        </div>
+      </div>
       <div class="army-btns">
         <button class="btn btn-soft ${ar.soldiers >= ar.cap || st.gold < ar.recruit ? 'is-disabled' : ''}" data-act="recruit" ${ar.soldiers >= ar.cap ? 'disabled' : ''}>
           ${esc(t('army.recruit'))}<small>${icon('gold')}${fmtInt(ar.recruit)}</small>
         </button>
-        <button class="btn btn-soft ${ar.train >= ar.maxTrain || st.gold < ar.trainCost ? 'is-disabled' : ''}" data-act="trainArmy" ${ar.train >= ar.maxTrain ? 'disabled' : ''}>
-          ${esc(t('army.train'))}<small>${icon('gold')}${fmtInt(ar.trainCost)}</small>
+        <button class="btn btn-soft ${ar.train >= ar.maxTrain || st.gold < ar.trainCost || up.halt ? 'is-disabled' : ''}" data-act="trainArmy" ${ar.train >= ar.maxTrain ? 'disabled' : ''}>
+          ${esc(up.halt ? t('mods.haltShort') : t('army.train'))}<small>${icon('gold')}${fmtInt(ar.trainCost)}</small>
         </button>
       </div>
       <div class="fac-note">${icon('soldier')} ${esc(t('army.note'))}</div>
@@ -390,9 +455,13 @@ function territoryTab() {
         <div class="node ${n.owned ? 'owned' : ''}">
           <span class="node-flag">${icon('flag')}</span>
           <div class="node-txt">
-            <div class="node-name">${esc(L(n.name))} ${n.owned ? `<small>${esc(t('dom.owned'))}</small>` : ''}</div>
+            <div class="node-name">${esc(L(n.name))} ${elemChip(n.el)} ${n.owned ? `<small>${esc(t('dom.owned'))}</small>` : ''}</div>
             <div class="node-desc">${esc(L(n.desc))}</div>
-            <div class="node-meta">${icon('soldier')} ${esc(t('dom.reqArmy'))} ${fmtInt(n.req)} · ${icon('gold')} +${fmtInt(n.tax)}${t('common.perSec')} · <b>+${Math.round(n.mul * 100)}%</b></div>
+            <div class="node-meta">${esc(t('dom.reqArmy'))} ${fmtInt(n.req)} · ${icon('gold')} +${fmtInt(n.tax)}${t('common.perSec')} · <b>+${Math.round(n.mul * 100)}%</b></div>
+            <div class="node-power ${n.ok ? 'ok' : ''}">${icon('sword')} ${esc(t('dmg.myShort'))} <b>${fmtInt(n.my)}</b>
+              ${n.combo && n.combo.elementPct ? `<i>${esc(t('dmg.element'))} +${Math.round(n.combo.elementPct * 100)}%</i>` : ''}
+              ${n.combo && n.combo.formPct ? `<i>${esc(t('dmg.formation'))} +${Math.round(n.combo.formPct * 100)}%</i>` : ''}
+            </div>
           </div>
           ${n.owned
             ? `<span class="node-check">${icon('check')}</span>`
@@ -541,6 +610,7 @@ function cheatHTML() {
       <div class="cheat-list">
         ${cheatRow('arrive', t('cheat.arrive'), t('cheat.arriveDesc'), 'arrow')}
         ${cheatRow('siegeDone', t('cheat.siegeDone'), t('cheat.siegeDoneDesc'), 'sword')}
+        ${cheatRow('halt', t('cheat.halt'), t('cheat.haltDesc'), 'soldier')}
       </div>
 
       <div class="sec-label mt">${esc(t('cheat.resGroup'))}</div>
@@ -638,10 +708,17 @@ function openKingdomSheet(id) {
     </button>`;
   } else {
     action = `<button class="btn btn-primary wide ${k.ok && !busyOther ? '' : 'is-disabled'}" data-act="sendCampaign" data-id="${k.id}" ${k.ok && !busyOther ? '' : 'disabled'}>
-      ${icon('flag')} ${esc(t('king.send'))}<small>${icon('soldier')} ${fmtInt(ar.power)} / ${fmtInt(k.req)}</small>
+      ${icon('flag')} ${esc(t('king.send'))}<small>${icon('soldier')} ${fmtInt(k.my || ar.power)} / ${fmtInt(k.req)}</small>
     </button>
     ${busyOther ? `<div class="fac-note">${esc(t('king.busy'))}</div>` : ''}`;
   }
+
+  const info = A.combatInfo('kingdom', id);
+  const powerBlock = info ? `<div class="ks-power">
+    <div class="ksp-top">${icon('power')} ${esc(t('dmg.total'))} <b>${fmtInt(info.total)}</b> <small>/ ${fmtInt(k.req)}</small> ${elemChip(k.el)}</div>
+    ${contribBar(info.rows, info.total)}
+    ${contribRows(info.rows, 'dmg')}
+  </div>` : '';
 
   const body = `
     <div class="ks">
@@ -665,6 +742,7 @@ function openKingdomSheet(id) {
         </div>
         <div class="ks-perm">${esc(t('king.taxMul', { n: Math.round(k.taxMul * 100) }))} · ${esc(t('king.powerMul', { n: Math.round(k.powerMul * 100) }))}</div>
       </div>
+      ${powerBlock}
       ${action}
       <button class="btn btn-ghost wide" data-close="sheet">${esc(t('common.close'))}</button>
     </div>`;
@@ -676,6 +754,10 @@ function openKingdomSheet(id) {
 act('openDomain', (d) => {
   sfx('open');
   openDomain(d.tab);
+});
+
+act('openIncome', () => {
+  openIncomeSheet();
 });
 
 act('domTab', (d) => {
@@ -870,11 +952,14 @@ act('attackNode', (d) => {
   startWar({
     title: n ? L(n.name) : '',
     subtitle: `${t('dom.reqArmy')} ${fmtInt(pv.req)}`,
-    myPower: pv.my,
+    myPower: r.my,
     enemyPower: pv.req,
     win: r.win,
     kind: 'node',
     vanguard: A.army().vanguard,
+    soldier: r.breakdown ? r.breakdown.soldier : undefined,
+    breakdown: r.breakdown || null,
+    enemyEl: r.breakdown ? r.breakdown.enemyEl : (n ? n.el : null),
     allyCount: Math.max(3, Math.min(6, Math.round(pv.soldiers / 45) + 2)),
     enemyCount: Math.max(3, Math.min(6, Math.round(pv.enemy / 2))),
     onDone: () => {
@@ -933,7 +1018,8 @@ act('claimCampaign', (d) => {
 /** 공성/행군 중이거나 끝난 캠페인의 전투 옵션 */
 function siegeOpts(k, camp) {
   const ar = A.army();
-  const my = camp && camp.power ? camp.power : ar.power;
+  const info = A.combatInfo('kingdom', k.id);
+  const my = camp && camp.power ? camp.power : (info ? info.total : ar.power);
   const now = Date.now();
   const ph = camp ? (now < camp.arriveAt ? 'march' : 'siege') : 'siege';
   return {
@@ -946,6 +1032,9 @@ function siegeOpts(k, camp) {
     allyCount: 4,
     enemyCount: 5,
     vanguard: ar.vanguard,
+    soldier: info ? info.soldier : ar.soldierPower,
+    breakdown: info,
+    enemyEl: k.el || null,
   };
 }
 
@@ -1033,6 +1122,7 @@ act('cheat', (d) => {
     fellows: ['cheat.fellows', 'heart'],
     arrive: ['king.siege', 'flag'],
     siegeDone: ['war.siegeDone', 'sword'],
+    halt: ['mods.haltShort', 'soldier'],
   };
   if (key === 'emperor') {
     sfx('win');

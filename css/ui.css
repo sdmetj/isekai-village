@@ -1742,3 +1742,124 @@ body::before {
 .cheat-fellows { margin-top: 6px; font-size: 10px; color: #9aa3bd; display: flex; align-items: center; gap: 4px; }
 .cheat-fellows .ic { width: 12px; height: 12px; }
 .kn-tag.reward { background: rgba(255,214,120,.3); color: #fff3cf; border: 1px solid rgba(255,214,120,.5); }
+
+/* ---------- v3.2: 상성·편성 미리보기 · 기여도 분해 · 수익 분해 · 병력 유지비 ---------- */
+.elem-chip { display: inline-flex; align-items: center; gap: 3px; padding: 0 5px; border-radius: 999px;
+  font-size: 8.5px; font-weight: 800; color: #e8eefb; background: rgba(255,255,255,.06);
+  border: 1px solid rgba(255,255,255,.16); white-space: nowrap; }
+.elem-chip i { width: 6px; height: 6px; border-radius: 50%; background: var(--ec, #8fa6c8);
+  box-shadow: 0 0 6px var(--ec, #8fa6c8); }
+
+/* 편성 미리보기 */
+.party-actions { display: flex; gap: 4px; }
+.party-syn { margin-top: 7px; padding: 7px 8px; border-radius: 10px;
+  background: rgba(8,12,22,.35); border: 1px solid rgba(232,192,122,.22); }
+.ps-line { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.ps-el { display: inline-flex; align-items: center; gap: 3px; font-size: 9px; color: #b9c3d8; }
+.ps-bonus { font-size: 9.5px; color: #cfd6e6; }
+.ps-bonus b { font-size: 11px; color: #ffd98a; }
+.ps-badges { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 5px; }
+.ps-b { display: inline-flex; align-items: center; gap: 2px; padding: 1px 5px; border-radius: 6px;
+  font-size: 8px; font-weight: 700; border: 1px solid rgba(255,255,255,.1); color: #9aa5bb; background: rgba(255,255,255,.03); }
+.ps-b.on { color: #ffe9b8; border-color: rgba(232,192,122,.45); background: rgba(232,192,122,.12); }
+.ps-b i { font-style: normal; color: #9fe0b8; font-size: 7.5px; }
+.ps-hint { margin-top: 4px; font-size: 8.5px; color: #8d97ad; line-height: 1.35; }
+.slot-el { position: absolute; top: 4px; left: 4px; width: 7px; height: 7px; border-radius: 50%;
+  background: var(--ec, #8fa6c8); box-shadow: 0 0 6px var(--ec, #8fa6c8), 0 0 0 1px rgba(0,0,0,.5); }
+
+/* 스테이지 행 — 내 화력 */
+.sr-mine { color: #cfd6e6; font-size: 9.5px; }
+.sr-mine.ok { color: #9fe0b8; }
+.sr-mine.no { color: #f0a4b2; }
+.sr-bonus { font-style: normal; font-size: 8px; font-weight: 800; color: #9fe0b8; }
+
+/* 기여도 분해 — 공용 */
+.ct-bar { display: flex; height: 7px; border-radius: 999px; overflow: hidden; background: rgba(255,255,255,.07); margin: 6px 0; }
+.ct-bar i { display: block; height: 100%; opacity: .92; }
+.ct-row { display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  font-size: 9.5px; color: #b9c3d8; padding: 1.5px 0; }
+.ct-row > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ct-row b { color: #dfe6f4; font-weight: 800; }
+.ct-row.up b { color: #ffe08a; }
+.ct-row b.neg { color: #f0a4b2; }
+.ct-row b.pos { color: #9fe0b8; }
+.ct-pct { font-style: normal; font-size: 8.5px; font-weight: 800; color: #9fe0b8; margin-left: 2px; }
+
+/* 아레나 — 전투 중 요약 · 결과 기여도 */
+.b-caption { display: flex; flex-direction: column; gap: 3px; }
+.bc-main { font-size: 11px; }
+.bc-total { font-size: 14px; color: #fff2cf; }
+.bc-chips { display: flex; flex-wrap: wrap; gap: 3px; justify-content: center; }
+.bc-chips > span { font-size: 8.5px; padding: 0 5px; border-radius: 5px; background: rgba(255,255,255,.05);
+  border: 1px solid rgba(255,255,255,.08); color: #aeb8cc; }
+.bc-chips .bc-up { color: #ffe08a; border-color: rgba(232,192,122,.35); background: rgba(232,192,122,.1); }
+.bc-chips .bc-el { color: #dbe6ff; border-color: rgba(140,180,255,.3); }
+.br-power { margin-top: 10px; text-align: left; background: rgba(255,255,255,.04);
+  border: 1px solid rgba(232,192,122,.2); border-radius: 12px; padding: 8px 9px; }
+.bp-top { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; font-size: 10px; color: #cfd6e6; }
+.bp-top b { font-size: 13px; color: #fff2cf; }
+.bp-top small { color: #9fb0cf; font-size: 9px; margin-left: auto; }
+.bp-top .ic { width: 12px; height: 12px; }
+.bp-el { font-size: 8.5px; color: #dbe6ff; padding: 0 5px; border-radius: 5px;
+  border: 1px solid rgba(255,255,255,.16); }
+.bp-note { margin-top: 3px; font-size: 8.5px; color: #9fe0b8; }
+
+/* 전략전 — 결과 기여도 */
+.war-powerline .bp { color: #9fe0b8; }
+.war-powerline .el { color: #dbe6ff; }
+.wr-power { text-align: left; background: rgba(255,255,255,.04); border: 1px solid rgba(232,192,122,.2);
+  border-radius: 10px; padding: 7px 9px; margin-bottom: 10px; }
+
+/* 수익 분해 카드 (영지 정보) */
+.inc-card { display: block; width: 100%; text-align: left; margin: 2px 0 8px; padding: 9px 10px; border-radius: 13px;
+  background: linear-gradient(160deg, rgba(46,58,92,.62), rgba(18,24,40,.8));
+  border: 1px solid rgba(232,192,122,.28); color: inherit; }
+.ic-head { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; font-size: 10px; color: #cfd6e6; }
+.ic-head .ic { width: 12px; height: 12px; vertical-align: -2px; }
+.ic-head b { font-size: 13px; color: #ffd98a; }
+.ic-head b small { font-size: 8.5px; color: #b9b3a0; margin-left: 1px; }
+.ic-rows { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
+.ic-foot { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; margin-top: 5px;
+  font-size: 8.5px; color: #9aa5bb; border-top: 1px solid rgba(255,255,255,.07); padding-top: 4px; }
+.ic-foot b { color: #f0a4b2; }
+.ic-more { margin-left: auto; display: inline-flex; align-items: center; color: #e6cca0; }
+.ic-more .ic { width: 10px; height: 10px; }
+
+/* 수익 분해 시트 */
+.inc-sheet { padding: 4px 2px 8px; }
+.is-head { text-align: center; margin-bottom: 8px; }
+.is-label { font-size: 9.5px; letter-spacing: 1px; color: #c9b993; }
+.is-value { display: flex; align-items: center; justify-content: center; gap: 4px; font-size: 24px; font-weight: 900; color: #fff2cf; }
+.is-value .ic { width: 18px; height: 18px; }
+.is-value small { font-size: 10px; color: #b9b3a0; font-weight: 700; }
+.is-gross { font-size: 9.5px; color: #9aa5bb; margin-top: 1px; }
+.is-rows { display: flex; flex-direction: column; }
+.is-note { margin: 8px 0 0; font-size: 9px; color: #8d97ad; line-height: 1.45; }
+.is-warn { margin: 6px 0 0; font-size: 9.5px; font-weight: 800; color: #f0a4b2;
+  background: rgba(224,104,122,.12); border: 1px solid rgba(224,104,122,.32); border-radius: 9px; padding: 6px 8px; }
+.up-rows .ct-row { font-size: 9.5px; }
+
+/* 병력 유지비 카드 (영토) */
+.up-card { display: flex; gap: 7px; align-items: flex-start; margin-top: 8px; padding: 7px 9px; border-radius: 10px;
+  background: rgba(8,12,22,.4); border: 1px solid rgba(255,255,255,.09); }
+.up-card.halt { border-color: rgba(224,104,122,.45); background: rgba(90,30,44,.35); }
+.up-ic { color: #9fb6d8; font-size: 14px; line-height: 1; }
+.up-ic .ic { width: 14px; height: 14px; }
+.up-body { flex: 1; min-width: 0; }
+.up-line { font-size: 10px; color: #cfd6e6; display: flex; align-items: baseline; gap: 4px; flex-wrap: wrap; }
+.up-line b { color: #f0a4b2; font-weight: 800; }
+.up-line small { font-size: 8.5px; color: #9aa5bb; }
+.up-note { margin-top: 2px; font-size: 8.5px; color: #8d97ad; line-height: 1.4; }
+.up-card.halt .up-note { color: #f0a4b2; font-weight: 700; }
+.node-power { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; margin-top: 2px; font-size: 9px; color: #9aa5bb; }
+.node-power b { color: #f0a4b2; font-size: 10px; }
+.node-power.ok b { color: #9fe0b8; }
+.node-power i { font-style: normal; color: #9fe0b8; font-size: 8.5px; }
+.node-power .ic { width: 10px; height: 10px; }
+.ks-power { margin: 8px 0 4px; text-align: left; background: rgba(255,255,255,.04);
+  border: 1px solid rgba(232,192,122,.2); border-radius: 10px; padding: 7px 9px; }
+.ksp-top { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; font-size: 9.5px; color: #cfd6e6; }
+.ksp-top b { font-size: 12px; color: #fff2cf; }
+.ksp-top small { color: #9fb0cf; font-size: 9px; }
+.ksp-top .ic { width: 12px; height: 12px; }
+.ms-chip.income, .res.income { cursor: pointer; }

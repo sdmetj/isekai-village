@@ -1,11 +1,11 @@
 // 전략 전투 연출 — 점령전 · 국왕 대륙전(행군/공성) 공용 미니 전장
 // 아군 병사 도트 부대 + 출정 동료(최대 5인)가 함께 싸우고,
 // 플레이어가 동료의 고유 지휘 스킬을 직접 눌러 발동한다.
-import { t, L, esc, icon, haptic } from './common.js?v=3.1.1';
-import { asset } from './sprites.js?v=3.1.1';
-import { sfx } from '../audio.js?v=3.1.1';
-import { G } from '../core/state.js?v=3.1.1';
-import * as B from '../core/balance.js?v=3.1.1';
+import { t, L, esc, icon, haptic, contribBar, contribRows } from './common.js?v=3.2.0';
+import { asset } from './sprites.js?v=3.2.0';
+import { sfx } from '../audio.js?v=3.2.0';
+import { G } from '../core/state.js?v=3.2.0';
+import * as B from '../core/balance.js?v=3.2.0';
 
 let open = false;
 let timers = [];
@@ -63,7 +63,7 @@ export function startWar(opts) {
   const o = Object.assign({
     title: '', subtitle: '', myPower: 0, enemyPower: 0, win: true,
     allyCount: 5, enemyCount: 5, kind: 'node', mode: 'result', phase: '',
-    remain: 0, onDone: null,
+    remain: 0, onDone: null, breakdown: null, enemyEl: null,
   }, opts || {});
   clearTimers();
   const root = document.getElementById('battle-root');
@@ -152,8 +152,11 @@ export function startWar(opts) {
         <span class="war-side-label enemy"><b>${Math.round(o.enemyPower).toLocaleString()}</b> ${esc(siege ? t('war.defenders') : t('war.enemy'))}</span>
       </div>
       <div class="war-powerline">
-        <span>${icon('soldier')} ${esc(t('army.soldierPower'))} ${Math.round(Math.max(0, o.myPower - (o.vanguard || 0))).toLocaleString()}</span>
+        <span>${icon('soldier')} ${esc(t('army.soldierPower'))} ${Math.round(o.soldier != null ? o.soldier : Math.max(0, o.myPower - (o.vanguard || 0))).toLocaleString()}</span>
         <span class="vp">${icon('power')} ${esc(t('army.vanguard'))} +${Math.round(o.vanguard || 0).toLocaleString()}</span>
+        ${o.breakdown && o.breakdown.combo && (o.breakdown.combo.elementPct || o.breakdown.combo.formPct || o.breakdown.combo.rolePct)
+    ? `<span class="bp">${esc(t('dmg.synergy'))} +${Math.round((o.breakdown.combo.elementPct + o.breakdown.combo.formPct + o.breakdown.combo.rolePct) * 100)}%</span>` : ''}
+        ${o.enemyEl && B.ELEMENT_META[o.enemyEl] ? `<span class="el" style="--ec:${B.ELEMENT_META[o.enemyEl].color}">${esc(L(B.ELEMENT_META[o.enemyEl].name))}</span>` : ''}
         ${fellows.length ? `<span class="fs">${fellows.map((c) => esc(L(c.skill.name))).join(' · ')}</span>` : ''}
       </div>
     </div>
@@ -416,6 +419,10 @@ export function startWar(opts) {
           <span class="dot">·</span>
           <span>${esc(siege ? t('war.defenders') : t('war.enemy'))} ${Math.round(o.enemyPower).toLocaleString()}</span>
         </div>
+        ${o.breakdown ? `<div class="wr-power">
+          ${contribBar(o.breakdown.rows, o.myPower)}
+          ${contribRows(o.breakdown.rows, 'dmg')}
+        </div>` : ''}
         ${skillTotal > 0 ? `<div class="wr-skill">${icon('power')} ${esc(t('war.skillDmg'))} <b>+${Math.round(skillTotal).toLocaleString()}</b></div>` : ''}
         <button class="btn btn-primary wide" id="war-close">${esc(t('war.close'))}</button>
       </div>`;

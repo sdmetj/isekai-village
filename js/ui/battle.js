@@ -1,13 +1,13 @@
 // 전투 — 3초 자동 + 즉시 스킵 · 5인 편성 아레나
 // 편성 동료가 타이밍마다 고유 스킬을 발동한다 (컷인 배너 + 플래시 + 실제 수치).
-import { FELLOW_BY_ID, GRADE_META } from '../data/fellows.js?v=3.1.1';
-import { STAGE_BY_N, MOB_NAMES } from '../data/stages.js?v=3.1.1';
-import * as A from '../core/actions.js?v=3.1.1';
-import * as B from '../core/balance.js?v=3.1.1';
-import { G } from '../core/state.js?v=3.1.1';
-import { t, L, fmt, fmtInt, icon, esc, haptic } from './common.js?v=3.1.1';
-import { monsterImg, chibiImg, asset } from './sprites.js?v=3.1.1';
-import { sfx } from '../audio.js?v=3.1.1';
+import { FELLOW_BY_ID, GRADE_META } from '../data/fellows.js?v=3.2.0';
+import { STAGE_BY_N, MOB_NAMES } from '../data/stages.js?v=3.2.0';
+import * as A from '../core/actions.js?v=3.2.0';
+import * as B from '../core/balance.js?v=3.2.0';
+import { G } from '../core/state.js?v=3.2.0';
+import { t, L, fmt, fmtInt, icon, esc, haptic, contribBar, contribRows } from './common.js?v=3.2.0';
+import { monsterImg, chibiImg, asset } from './sprites.js?v=3.2.0';
+import { sfx } from '../audio.js?v=3.2.0';
 
 let timers = [];
 let open = false;
@@ -35,10 +35,13 @@ export function startBattle(stage, onDone) {
   const skills = B.partySkills(st).filter((c) => allies.some((a) => a.id === c.id));
   const enemies = stage.monsters.slice(0, 3).map((m, i) => ({ sprite: m, boss: stage.boss && i === 0 }));
   const win = res.win;
+  const cb = res.breakdown || null;
+  const enemyEl = st.el || (cb && cb.enemyEl) || null;
+  const elName = enemyEl && B.ELEMENT_META[enemyEl] ? L(B.ELEMENT_META[enemyEl].name) : '';
   const enemyUnitHp = Math.max(1, res.req / enemies.length);
   const skillPool = skills.reduce((sum, c) => sum + (c.dmg || 0), 0);
 
-  session = { stage, onDone, finished: false, out: null, win, root, skillTotal: 0, fired: [], skillPool };
+  session = { stage, onDone, finished: false, out: null, win, root, skillTotal: 0, fired: [], skillPool, breakdown: cb };
 
   root.innerHTML = `
   <div class="battle-back">
@@ -72,8 +75,16 @@ export function startBattle(stage, onDone) {
         <div class="b-cutin" id="b-cutin"></div>
       </div>
       <div class="b-caption">
-        ${esc(t('adv.myPower'))} <b>${fmtInt(res.my)}</b> <span class="dot">·</span> ${esc(t('adv.reqPower'))} <b>${fmtInt(res.req)}</b>
-        ${skillPool ? `<span class="dot">·</span>${esc(t('adv.skillTotal'))} <b class="bs-pool">+${fmtInt(skillPool)}</b>` : ''}
+        <div class="bc-main">${esc(t('dmg.total'))} <b class="bc-total">${fmtInt(res.my)}</b>
+          <span class="dot">·</span> ${esc(t('adv.reqPower'))} <b>${fmtInt(res.req)}</b></div>
+        <div class="bc-chips">
+          ${elName ? `<span class="bc-el" style="--ec:${(B.ELEMENT_META[enemyEl] || {}).color || '#8fa6c8'}">${esc(elName)}</span>` : ''}
+          <span class="bc-base">${esc(t('dmg.base'))} ${fmtInt(cb ? cb.base : res.my)}</span>
+          ${cb && cb.combo.elementPct ? `<span class="bc-up">${esc(t('dmg.element'))} +${Math.round(cb.combo.elementPct * 100)}%</span>` : ''}
+          ${cb && cb.combo.formPct ? `<span class="bc-up">${esc(t('dmg.formation'))} +${Math.round(cb.combo.formPct * 100)}%</span>` : ''}
+          ${cb && cb.combo.rolePct ? `<span class="bc-up">${esc(t('dmg.role'))} +${Math.round(cb.combo.rolePct * 100)}%</span>` : ''}
+          ${skillPool ? `<span class="bc-up">${esc(t('dmg.skill'))} +${fmtInt(cb ? cb.skill : 0)}</span>` : ''}
+        </div>
       </div>
       <div class="b-skillline" id="b-skillline">
         ${skills.map((c, i) => `<span class="bsl grade-${c.def.grade}" data-si="${i}">
@@ -302,13 +313,29 @@ export function startBattle(stage, onDone) {
     const nextStage = STAGE_BY_N[nextN];
     const canNext = win && out && out.first && nextStage && nextN <= G.s.progress.stage + 1;
 
+    const cb = session.breakdown || null;
+    const enemyEl = stage.el || (cb && cb.enemyEl) || null;
+    const elName = enemyEl && B.ELEMENT_META[enemyEl] ? L(B.ELEMENT_META[enemyEl].name) : '';
+    const powerBlock = cb ? `<div class="br-power">
+      <div class="bp-top">
+        <span>${icon('power')} ${esc(t('dmg.total'))} <b>${fmtInt(cb.total)}</b></span>
+        <small>${esc(t('adv.reqPower'))} ${fmtInt(stage.req)}</small>
+        ${elName ? `<span class="bp-el" style="--ec:${(B.ELEMENT_META[enemyEl] || {}).color || '#8fa6c8'}">${esc(t('dmg.enemyEl', { el: elName }))}</span>` : ''}
+      </div>
+      ${contribBar(cb.rows, cb.total)}
+      ${contribRows(cb.rows, 'dmg')}
+      ${cb.combo.adv ? `<div class="bp-note">${esc(t('dmg.advNote', { n: cb.combo.adv }))}</div>` : ''}
+      ${cb.combo.formKind ? `<div class="bp-note">${esc(t('dmg.form.' + cb.combo.formKind))}</div>` : ''}
+    </div>` : '';
+
     body.innerHTML = `
       <div class="br-card ${win ? 'win' : 'lose'}">
         <div class="br-badge">${win ? icon('star') : icon('shield')}</div>
         <div class="br-title">${win ? esc(t('adv.victory')) : esc(t('adv.defeat'))}</div>
         <div class="br-sub">${esc(stage.key)} · ${esc(L(stage.boss ? stage.bossName : stage.name))}</div>
         ${win ? `<div class="br-label">${esc(out && out.first ? t('adv.firstClear') : t('adv.replayReward'))}</div>${rwHTML}`
-          : `<p class="br-msg">${esc(t('adv.defeatBody'))}</p><div class="br-cmp">${icon('power')} ${fmtInt(A.power())} / ${fmtInt(stage.req)}</div>`}
+          : `<p class="br-msg">${esc(t('adv.defeatBody'))}</p>`}
+        ${powerBlock}
         ${skillRows}
         <div class="br-actions">
           <button class="btn btn-ghost" id="b-close">${esc(t('adv.close'))}</button>

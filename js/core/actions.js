@@ -1,23 +1,24 @@
 // 게임 액션 — 상태 변경은 전부 여기를 지나간다.
-import { BUILDINGS, BUILDING_BY_ID, CASTLE } from '../data/buildings.js?v=3.1.1';
-import { FELLOWS, FELLOW_BY_ID } from '../data/fellows.js?v=3.1.1';
-import { STAGE_BY_N, SCENES } from '../data/stages.js?v=3.1.1';
-import { DAILY_QUESTS, DAILY_BONUS, ACHIEVEMENTS } from '../data/quests.js?v=3.1.1';
+import { BUILDINGS, BUILDING_BY_ID, CASTLE } from '../data/buildings.js?v=3.2.0';
+import { FELLOWS, FELLOW_BY_ID } from '../data/fellows.js?v=3.2.0';
+import { STAGE_BY_N, SCENES } from '../data/stages.js?v=3.2.0';
+import { DAILY_QUESTS, DAILY_BONUS, ACHIEVEMENTS } from '../data/quests.js?v=3.2.0';
 import {
   DUNGEONS, trialReq, bossHp, BOSS_TIERS, BOSS_NAMES, BOSS_ATTEMPTS, GOLEM_HOURS,
-} from '../data/dungeons.js?v=3.1.1';
+} from '../data/dungeons.js?v=3.2.0';
 import {
   NODES, NODE_BY_ID, KNIGHT_MAX, knightCost, SCHOOL_MAX_STUDENTS, SCHOOL_TOTAL, GRAD_POINTS,
   GROW_PER_MIN, enrollCost, CHILD_NAMES, soldierCap, recruitCost, trainCost,
-  ARMY_MAX_TRAIN, knightPowerBonus, armyPower, STEWARD_REQ, KING_REQ,
-  CASTLE_MAX_LV, castleCost, castleIncomeBonus, knightIncomeBonus,
-} from '../data/domain.js?v=3.1.1';
+  ARMY_MAX_TRAIN, STEWARD_REQ, KING_REQ,
+  CASTLE_MAX_LV, castleCost, castleIncomeBonus,
+} from '../data/domain.js?v=3.2.0';
 import {
   KINGDOMS, KINGDOM_BY_ID, campaignPhase, campaignRemain, marchMs, siegeMs, kingdomBonus,
-} from '../data/kingdom.js?v=3.1.1';
-import * as B from './balance.js?v=3.1.1';
-import { G, touch, dayKey } from './state.js?v=3.1.1';
-import { refreshTimers } from './save.js?v=3.1.1';
+} from '../data/kingdom.js?v=3.2.0';
+import * as B from './balance.js?v=3.2.0';
+import * as M from './mods.js?v=3.2.0';
+import { G, touch, dayKey } from './state.js?v=3.2.0';
+import { refreshTimers } from './save.js?v=3.2.0';
 
 export const S = () => G.s;
 export const income = () => B.totalIncome(G.s);
@@ -25,11 +26,8 @@ export const power = () => B.teamPower(G.s);
 export const topFellows = (s, n) => B.topFellows(s || G.s, n || 5);
 export const partySkills = (s) => B.partySkills(s || G.s);
 export const vanguard = (s) => B.vanguardPower(s || G.s);
-/** 전략전 화력 = 병사 화력 + 출정 동료 선봉 화력 */
-export const strategicPower = (s) => {
-  const st = s || G.s;
-  return armyPower(st) + B.vanguardPower(st);
-};
+/** 전략전 화력 = 병사 화력 + 출정 동료 선봉 화력 (+ 상성·편성·역할·스킬) */
+export const strategicPower = (s) => M.strategicMods(s || G.s).total;
 export const ownedFellows = (s) => B.ownedFellows(s || G.s);
 
 const SHARD_VALUE = { R: 10, SR: 20, SSR: 40, UR: 80 };
@@ -314,6 +312,98 @@ export function autoParty() {
   return { ok: true, party: s.party };
 }
 
+/** 적 속성에 맞춘 추천 편성 — 상성·편성·역할을 함께 보고 유효 화력이 가장 높은 조합을 고른다 */
+export function autoPartyFor(enemyEl) {
+  const s = S();
+  const owned = Object.keys(s.fellows)
+    .map((id) => ({ id, def: FELLOW_BY_ID[id], f: s.fellows[id] }))
+    .filter((x) => x.def);
+  if (!owned.length) return { ok: false, reason: 'empty' };
+
+  const before = M.battlePower(s, enemyEl).total;
+  const evalIds = (ids) => M.battlePower({ ...s, party: ids }, enemyEl).total;
+  const byPower = owned.slice().sort((a, b) => B.fellowPower(b.f, b.def) - B.fellowPower(a.f, a.def));
+  const byEl = {};
+  for (const el of M.ELEMENT_ORDER) byEl[el] = byPower.filter((x) => x.def.el === el);
+
+  const cands = [];
+  const push = (list) => {
+    const ids = list.slice(0, 5).map((x) => x.id);
+    if (ids.length) cands.push(ids);
+  };
+  push(byPower.slice(0, 5));
+  // 같은 속성 5인
+  for (const el of M.ELEMENT_ORDER) push(byEl[el].slice(0, 5));
+  // 3 + 2
+  for (const a of M.ELEMENT_ORDER) {
+    for (const b of M.ELEMENT_ORDER) {
+      if (a === b) continue;
+      const list = byEl[a].slice(0, 3).concat(byEl[b].slice(0, 2));
+      if (list.length >= 3) push(list);
+    }
+  }
+  // 상성 인원 우선 5인
+  const advFirst = byPower.slice().sort((a, b) => {
+    const av = M.beats(a.def.el, enemyEl) ? 1 : 0;
+    const bv = M.beats(b.def.el, enemyEl) ? 1 : 0;
+    if (av !== bv) return bv - av;
+    return B.fellowPower(b.f, b.def) - B.fellowPower(a.f, a.def);
+  });
+  push(advFirst);
+  // 전위·후위 각 1명 보장
+  const front = advFirst.filter((x) => x.def.role === 'battle');
+  const back = advFirst.filter((x) => x.def.role === 'manage');
+  if (front.length && back.length) push([front[0], back[0]].concat(advFirst.filter((x) => x !== front[0] && x !== back[0])));
+
+  let best = s.party || [];
+  let bestP = evalIds(best);
+  for (const ids of cands) {
+    const p = evalIds(ids);
+    if (p > bestP) { bestP = p; best = ids; }
+  }
+  if (best !== s.party) {
+    s.party = best.slice(0, 5);
+    touch();
+  }
+  return { ok: true, party: s.party, before, after: bestP, gained: bestP - before };
+}
+
+/** 지금 편성의 조합 보너스 (적 속성 기준) */
+export function partySynergy(enemyEl) {
+  return M.comboMods(S(), enemyEl || null);
+}
+
+/** 대상별 유효 화력 + 기여도 분해 (UI 공용) */
+export function combatInfo(kind, id) {
+  const s = S();
+  if (kind === 'stage') {
+    const st = STAGE_BY_N[Number(id)];
+    if (!st) return null;
+    return { kind, target: st.n, el: st.el, req: st.req, ...M.battlePower(s, st.el) };
+  }
+  if (kind === 'trial') {
+    const floor = s.dungeon.trial.floor + 1;
+    const el = M.trialElement(floor);
+    return { kind, target: floor, el, req: trialReq(floor), ...M.battlePower(s, el) };
+  }
+  if (kind === 'boss') {
+    const info = bossInfo();
+    const el = M.bossElement(info.sprite);
+    return { kind, target: info.week, el, req: info.hp, ...M.battlePower(s, el) };
+  }
+  if (kind === 'node') {
+    const n = NODE_BY_ID[id];
+    if (!n) return null;
+    return { kind, target: id, el: n.el, req: n.req, ...M.strategicMods(s, n.el) };
+  }
+  if (kind === 'kingdom') {
+    const k = KINGDOM_BY_ID[id];
+    if (!k) return null;
+    return { kind, target: id, el: k.el, req: k.req, ...M.strategicMods(s, k.el) };
+  }
+  return null;
+}
+
 export function isInParty(id) {
   return (S().party || []).includes(id);
 }
@@ -401,9 +491,9 @@ export function fightStage(n) {
   if (!st) return { ok: false, reason: 'bad' };
   const s = S();
   if (n > s.progress.stage + 1) return { ok: false, reason: 'locked' };
-  const my = power();
-  const win = my >= st.req;
-  return { ok: true, win, my, req: st.req, stage: st };
+  const cb = M.battlePower(s, st.el);
+  const win = cb.total >= st.req;
+  return { ok: true, win, my: cb.total, req: st.req, stage: st, breakdown: cb };
 }
 
 export function clearStage(n) {
@@ -533,7 +623,9 @@ export function doTrial() {
   refreshTimers(s);
   const next = s.dungeon.trial.floor + 1;
   const need = trialReq(next);
-  if (power() < need) return { ok: false, reason: 'power', need };
+  const el = M.trialElement(next);
+  const cb = M.battlePower(s, el);
+  if (cb.total < need) return { ok: false, reason: 'power', need, my: cb.total, breakdown: cb };
   s.dungeon.trial.floor = next;
   s.dungeon.trial.best = Math.max(s.dungeon.trial.best || 0, next);
   s.stats.dungeons += 1;
@@ -574,7 +666,9 @@ export function attackBoss() {
   refreshTimers(s);
   const info = bossInfo();
   if (info.left <= 0) return { ok: false, reason: 'limit' };
-  const dmg = Math.round(power() * 1.5);
+  const el = M.bossElement(info.sprite);
+  const cb = M.battlePower(s, el);
+  const dmg = Math.round(cb.total * 1.5);
   s.boss.used += 1;
   s.boss.total += dmg;
   s.stats.bossAttacks = (s.stats.bossAttacks || 0) + 1;
@@ -587,7 +681,7 @@ export function attackBoss() {
   });
   touch();
   checkAchievements();
-  return { ok: true, dmg, got, total: s.boss.total, hp: info.hp };
+  return { ok: true, dmg, got, total: s.boss.total, hp: info.hp, breakdown: cb };
 }
 
 /* ---------- 일일 의뢰 ---------- */
@@ -778,6 +872,7 @@ export function kingdomList() {
   return KINGDOMS.map((k) => {
     const camp = camps.find((c) => c.kingdom === k.id && !c.claimed) || null;
     const mine = camps.filter((c) => c.kingdom === k.id);
+    const sm = M.strategicMods(s, k.el);
     return {
       ...k,
       owned: !!owned[k.id],
@@ -786,7 +881,9 @@ export function kingdomList() {
       campaign: camp,
       phase: camp ? campaignPhase(camp, now) : 'none',
       remain: camp ? campaignRemain(camp, now) : 0,
-      ok: strategicPower(s) >= k.req,
+      my: sm.total,
+      combo: sm.combo,
+      ok: sm.total >= k.req,
     };
   });
 }
@@ -804,7 +901,8 @@ export function sendCampaign(id) {
   if (s.domain.kingdoms && s.domain.kingdoms[id]) return { ok: false, reason: 'owned' };
   const busy = activeCampaign();
   if (busy) return { ok: false, reason: 'busy' };
-  const my = strategicPower(s);
+  const sm = M.strategicMods(s, k.el);
+  const my = sm.total;
   const now = Date.now();
   const camp = {
     id: 'c' + (s.domain.campSeq || 1),
@@ -813,6 +911,7 @@ export function sendCampaign(id) {
     arriveAt: now + marchMs(k),
     endAt: now + marchMs(k) + siegeMs(k),
     power: my,
+    el: k.el,
     win: my >= k.req,
     claimed: false,
   };
@@ -820,7 +919,7 @@ export function sendCampaign(id) {
   s.domain.campaigns.push(camp);
   s.stats.wars = (s.stats.wars || 0) + 1;
   touch();
-  return { ok: true, campaign: camp, win: camp.win };
+  return { ok: true, campaign: camp, win: camp.win, breakdown: sm };
 }
 
 export function claimCampaign(id) {
@@ -882,6 +981,9 @@ export function trainSoldiers() {
   const s = S();
   if (!s.domain.castle) return { ok: false, reason: 'locked' };
   if (s.domain.train >= ARMY_MAX_TRAIN) return { ok: false, reason: 'max' };
+  // 유지비를 댈 수 없으면 병사는 줄이지않고 훈련만 멈춘다 (안전장치)
+  const up = M.upkeepInfo(s, M.incomeMods(s).gross);
+  if (up.halt) return { ok: false, reason: 'halt', upkeep: up };
   const cost = trainCost(s.domain.train);
   if (s.gold < cost) return { ok: false, reason: 'gold', cost };
   s.gold -= cost;
@@ -892,28 +994,37 @@ export function trainSoldiers() {
 
 export function army() {
   const s = S();
+  const am = M.armyMods(s);
+  const combo = M.comboMods(s);
   return {
-    power: strategicPower(s),
-    soldierPower: armyPower(s),
-    vanguard: B.vanguardPower(s),
+    power: M.strategicMods(s).total,
+    soldierPower: am.soldier,
+    vanguard: am.vanguard,
     soldiers: s.domain.soldiers,
     cap: soldierCap(s.domain.knightLv),
     train: s.domain.train,
     recruit: recruitCost(s.domain.soldiers),
     trainCost: trainCost(s.domain.train),
     maxTrain: ARMY_MAX_TRAIN,
+    upkeep: M.upkeepInfo(s, M.incomeMods(s).gross),
+    combo,
   };
 }
 
 /* ---------- 점령전 ---------- */
 export function nodeList() {
   const s = S();
-  return NODES.map((n) => ({
-    ...n,
-    owned: !!s.domain.nodes[n.id].owned,
-    tries: s.domain.nodes[n.id].tries || 0,
-    ok: strategicPower(s) >= n.req,
-  }));
+  return NODES.map((n) => {
+    const sm = M.strategicMods(s, n.el);
+    return {
+      ...n,
+      owned: !!s.domain.nodes[n.id].owned,
+      tries: s.domain.nodes[n.id].tries || 0,
+      my: sm.total,
+      combo: sm.combo,
+      ok: sm.total >= n.req,
+    };
+  });
 }
 
 /** 전투 연출용 미리보기 (실제 판정은 attackNode) */
@@ -921,14 +1032,15 @@ export function nodePreview(id) {
   const s = S();
   const n = NODE_BY_ID[id];
   if (!n) return null;
-  const my = strategicPower(s);
+  const sm = M.strategicMods(s, n.el);
   return {
     node: n,
-    my,
+    my: sm.total,
     req: n.req,
-    win: my >= n.req,
+    win: sm.total >= n.req,
     soldiers: s.domain.soldiers,
     enemy: Math.max(6, Math.round(n.req / 900)),
+    breakdown: sm,
   };
 }
 
@@ -938,9 +1050,10 @@ export function attackNode(id) {
   if (!n) return { ok: false };
   if (!s.domain.castle) return { ok: false, reason: 'locked' };
   if (s.domain.nodes[id].owned) return { ok: false, reason: 'owned' };
-  const my = strategicPower(s);
+  const sm = M.strategicMods(s, n.el);
+  const my = sm.total;
   s.domain.nodes[id].tries = (s.domain.nodes[id].tries || 0) + 1;
-  if (my < n.req) { touch(); return { ok: true, win: false, my, req: n.req }; }
+  if (my < n.req) { touch(); return { ok: true, win: false, my, req: n.req, breakdown: sm }; }
   s.domain.nodes[id].owned = true;
   s.stats.conquests = (s.stats.conquests || 0) + 1;
   s.domain.soldiers = Math.max(0, s.domain.soldiers - 3);
@@ -949,7 +1062,7 @@ export function attackNode(id) {
   checkFellowUnlocks();
   touch();
   checkAchievements();
-  return { ok: true, win: true, my, req: n.req, got, tax: n.tax };
+  return { ok: true, win: true, my, req: n.req, got, tax: n.tax, breakdown: sm };
 }
 
 /* ---------- 학교 ---------- */
@@ -1203,6 +1316,13 @@ export function cheat(key) {
       return { ok: true, kingdom: c.kingdom, win: !!c.win };
     }
     case 'gold': s.gold += 1000000000; touch(); return { ok: true, amount: 1000000000 };
+    // 유지비 과부하: 골드를 비워 훈련 정지 상태를 확인한다 (병사는 줄지 않는다)
+    case 'halt': {
+      s.domain.soldiers = Math.max(60, s.domain.soldiers || 0);
+      s.gold = 0;
+      touch();
+      return { ok: true };
+    }
     case 'crystal': s.crystal += 10000; touch(); return { ok: true, amount: 10000 };
     case 'ticket': s.ticket += 100; touch(); return { ok: true, amount: 100 };
     case 'soldiers': s.domain.soldiers += 50000; touch(); return { ok: true, amount: 50000 };

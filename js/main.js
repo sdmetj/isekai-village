@@ -1,27 +1,29 @@
 // 부트 · HUD · 탭 · 설정 · 이름 · 스토리 · 루프
-import { G, newState } from './core/state.js?v=3.1.1';
-import { loadSaved, saveNow, refreshTimers, offlineReward, readJSONFile, exportJSON, clearSaved } from './core/save.js?v=3.1.1';
-import * as A from './core/actions.js?v=3.1.1';
-import * as B from './core/balance.js?v=3.1.1';
-import { setLang, lang, t, L, fillNames } from './data/i18n.js?v=3.1.1';
-import { BUILDINGS } from './data/buildings.js?v=3.1.1';
+import { G, newState } from './core/state.js?v=3.2.0';
+import { loadSaved, saveNow, refreshTimers, offlineReward, readJSONFile, exportJSON, clearSaved } from './core/save.js?v=3.2.0';
+import * as A from './core/actions.js?v=3.2.0';
+import * as B from './core/balance.js?v=3.2.0';
+import { setLang, lang, t, L, fillNames } from './data/i18n.js?v=3.2.0';
+import { BUILDINGS } from './data/buildings.js?v=3.2.0';
 import {
   fmt, fmtInt, fmtTime, icon, esc, setRefresher, refreshUI, toast, openModal, closeModal,
   confirmBox, overlayOpen, UIState, act, $, rankEmblem, bindActions,
-} from './ui/common.js?v=3.1.1';
-import { renderVillage, stopMapLife, openBuildingSheet } from './ui/map.js?v=3.1.1';
-import { renderAdventure } from './ui/adventure.js?v=3.1.1';
-import { renderFellows } from './ui/fellows.js?v=3.1.1';
-import { renderSummon } from './ui/summon.js?v=3.1.1';
-import { isBattleOpen } from './ui/battle.js?v=3.1.1';
-import { isWarOpen } from './ui/war.js?v=3.1.1';
-import { openDomain, refreshDomainBody, checkSiegeAutoOpen } from './ui/domain.js?v=3.1.1';
-import { RANKS } from './data/domain.js?v=3.1.1';
-import { KINGDOM_BY_ID } from './data/kingdom.js?v=3.1.1';
-import { setMuted, setBgmVolume, setSfxVolume, playBgm, armAudio, isMuted, sfx, audioState } from './audio.js?v=3.1.1';
+} from './ui/common.js?v=3.2.0';
+import { renderVillage, stopMapLife, openBuildingSheet } from './ui/map.js?v=3.2.0';
+import { renderAdventure } from './ui/adventure.js?v=3.2.0';
+import { renderFellows } from './ui/fellows.js?v=3.2.0';
+import { renderSummon } from './ui/summon.js?v=3.2.0';
+import { isBattleOpen } from './ui/battle.js?v=3.2.0';
+import { isWarOpen } from './ui/war.js?v=3.2.0';
+import { openDomain, refreshDomainBody, checkSiegeAutoOpen } from './ui/domain.js?v=3.2.0';
+import { RANKS } from './data/domain.js?v=3.2.0';
+import { KINGDOM_BY_ID } from './data/kingdom.js?v=3.2.0';
+import { setMuted, setBgmVolume, setSfxVolume, playBgm, armAudio, isMuted, sfx, audioState } from './audio.js?v=3.2.0';
 
-window.__build = '3.1.1';
+window.__build = '3.2.0';
 window.__audioState = audioState;
+// 디버그·QA용: 수익/전투/병력 집게 결과를 그대로 확인할 수 있게 노출한다
+window.__mods = () => (G.s ? B.mods(G.s) : null);
 
 const TABS = [
   { id: 'village', icon: 'castle' },
@@ -184,7 +186,7 @@ function renderTopbar() {
       <span class="res ticket"><i>${icon('ticket')}</i><b data-res="ticket">${fmt(st.ticket)}</b></span>
       <span class="res token"><i>${icon('token')}</i><b data-res="token">${fmt(st.token)}</b></span>
       <span class="res soldier"><i>${icon('soldier')}</i><b data-res="soldier">${fmt(st.domain.soldiers)}</b></span>
-      <span class="res income"><i>${icon('clock')}</i><b data-res="income">${fmt(A.income())}</b><small>${t('common.perSec')}</small></span>
+      <span class="res income" data-act="openIncome" role="button" tabindex="0"><i>${icon('clock')}</i><b data-res="income">${fmt(A.income())}</b><small>${t('common.perSec')}</small></span>
     </div>`;
 }
 
