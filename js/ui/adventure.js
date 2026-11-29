@@ -286,7 +286,7 @@ act('partyRecommend', () => {
   const r = A.autoPartyFor(target ? target.el : null);
   if (!r.ok) { toast(t('adv.partyEmpty'), { kind: 'warn', icon: 'users' }); sfx('error'); return; }
   sfx('level');
-  toast(t('dmg.recommendDone', { n: Math.round(r.gained) }), { icon: 'users' });
+  toast(t('dmg.recommendDone', { n: fmtInt(r.gained) }), { icon: 'users' });
   refreshUI();
 });
 

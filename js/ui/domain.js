@@ -713,7 +713,10 @@ function openKingdomSheet(id) {
     action = `<button class="btn btn-primary wide ${k.ok && !busyOther ? '' : 'is-disabled'}" data-act="sendCampaign" data-id="${k.id}" ${k.ok && !busyOther ? '' : 'disabled'}>
       ${icon('flag')} ${esc(t('king.send'))}<small>${icon('soldier')} ${fmtInt(k.my || ar.power)} / ${fmtInt(k.req)}</small>
     </button>
-    ${busyOther ? `<div class="fac-note">${esc(t('king.busy'))}</div>` : ''}`;
+    ${busyOther ? `<div class="fac-note">${esc(t('king.busy'))}</div>` : ''}
+    ${!k.ok ? `<button class="btn btn-soft wide" data-act="recommendFor" data-el="${k.el}">
+      ${icon('users')} ${esc(t('dmg.recommend'))}
+    </button>` : ''}`;
   }
 
   const info = A.combatInfo('kingdom', id);
@@ -972,6 +975,15 @@ act('attackNode', (d) => {
       openDomain('territory');
     },
   });
+});
+
+act('recommendFor', (d) => {
+  const r = A.autoPartyFor(d.el || null);
+  if (!r.ok) { toast(t('adv.partyEmpty'), { kind: 'warn', icon: 'users' }); sfx('error'); return; }
+  sfx('level');
+  toast(t('dmg.recommendDone', { n: fmtInt(r.gained) }), { icon: 'users' });
+  refreshUI();
+  refreshDomainBody();
 });
 
 act('kingdomInfo', (d) => {
