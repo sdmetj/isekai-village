@@ -1,14 +1,15 @@
 // [동료] — 15인 도감 · 상세 · 육성 · 배치 · 편성
-import { FELLOWS, FELLOW_BY_ID, GRADE_META } from '../data/fellows.js?v=3.0.0';
-import { BUILDING_BY_ID, ELEMENT_META } from '../data/buildings.js?v=3.0.0';
-import * as B from '../core/balance.js?v=3.0.0';
-import * as A from '../core/actions.js?v=3.0.0';
-import { G } from '../core/state.js?v=3.0.0';
+import { FELLOWS, FELLOW_BY_ID, GRADE_META } from '../data/fellows.js?v=3.0.1';
+import { BUILDING_BY_ID, ELEMENT_META } from '../data/buildings.js?v=3.0.1';
+import * as B from '../core/balance.js?v=3.0.1';
+import * as A from '../core/actions.js?v=3.0.1';
+import { G } from '../core/state.js?v=3.0.1';
 import {
   t, L, fmt, fmtInt, icon, act, esc, UIState, openModal, closeModal, toast, bar, refreshUI, portrait, gradeTag, confirmBox, haptic,
-} from './common.js?v=3.0.0';
-import { chibiImg } from './sprites.js?v=3.0.0';
-import { sfx } from '../audio.js?v=3.0.0';
+} from './common.js?v=3.0.1';
+import { chibiImg } from './sprites.js?v=3.0.1';
+import { fillNames } from '../data/i18n.js?v=3.0.1';
+import { sfx } from '../audio.js?v=3.0.1';
 
 const s = () => G.s;
 
@@ -209,7 +210,7 @@ export function openFellow(id) {
 
       <div class="fd-lines">
         <div class="sec-label">${esc(t('fel.lines'))}</div>
-        ${lines.map((ln) => `<div class="bubble"><span class="bubble-ini">${esc(L(def.name).slice(0, 1))}</span>${esc(ln.replace(/\{lord\}/g, lordName))}</div>`).join('')}
+        ${lines.map((ln) => `<div class="bubble"><span class="bubble-ini">${esc(L(def.name).slice(0, 1))}</span>${esc(fillNames(ln, { lord: lordName, territory: st.territory || '' }))}</div>`).join('')}
       </div>
 
       <div class="fd-howto"><span class="sec-label">${esc(t('fel.howto'))}</span> ${esc(howto)}</div>

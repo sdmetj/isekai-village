@@ -1,12 +1,13 @@
 // [영지] — 애니메 일러스트 맵 · 건물 배치 · SD 동료 산책 · 말풍선
-import { BUILDINGS, BUILDING_BY_ID } from '../data/buildings.js?v=3.0.0';
-import { FELLOW_BY_ID } from '../data/fellows.js?v=3.0.0';
-import * as B from '../core/balance.js?v=3.0.0';
-import * as A from '../core/actions.js?v=3.0.0';
-import { G } from '../core/state.js?v=3.0.0';
-import { t, L, fmt, fmtInt, fmtTime, icon, act, ACT, esc, UIState, openModal, closeModal, toast, bar, refreshUI, openSheet, closeSheet, confirmBox } from './common.js?v=3.0.0';
-import { asset, buildingImg, chibiImg, rankEmblem } from './sprites.js?v=3.0.0';
-import { sfx } from '../audio.js?v=3.0.0';
+import { BUILDINGS, BUILDING_BY_ID } from '../data/buildings.js?v=3.0.1';
+import { FELLOW_BY_ID } from '../data/fellows.js?v=3.0.1';
+import * as B from '../core/balance.js?v=3.0.1';
+import * as A from '../core/actions.js?v=3.0.1';
+import { G } from '../core/state.js?v=3.0.1';
+import { t, L, fmt, fmtInt, fmtTime, icon, act, ACT, esc, UIState, openModal, closeModal, toast, bar, refreshUI, openSheet, closeSheet, confirmBox } from './common.js?v=3.0.1';
+import { fillNames } from '../data/i18n.js?v=3.0.1';
+import { asset, buildingImg, chibiImg, rankEmblem } from './sprites.js?v=3.0.1';
+import { sfx } from '../audio.js?v=3.0.1';
 
 const s = () => G.s;
 
@@ -95,7 +96,7 @@ export function renderVillage(root, preservedWalkers) {
         <span class="ms-chip">${icon('users')}<b>${fmt(residentCount(st))}</b><small>${L({ ko: '사람', ja: '人' })}</small></span>
         <span class="ms-chip">${icon('gold')}<b>${fmt(inc)}</b><small>${t('common.perSec')}</small></span>
         <span class="ms-chip">${icon('soldier')}<b>${fmt(st.domain.soldiers)}</b><small>${t('top.soldiers')}</small></span>
-        <span class="ms-chip potion">${icon('potion')}<b>${fmt(st.potion)}</b><small>${L({ ko: '물약', ja: '薬' })}</small></span>
+        <span class="ms-chip potion">${icon('potion')}<b data-res="potion">${fmt(st.potion)}</b><small>${L({ ko: '물약', ja: '薬' })}</small></span>
         <button class="ms-info" data-act="openDomain">${icon('flag')}<span>${esc(t('top.info'))}</span></button>
       </div>
 
@@ -248,7 +249,7 @@ function startWalkers(preserved) {
     if (!def || !f) return;
     const lines = def.lines[G.s.lang === 'ja' ? 'ja' : 'ko'] || def.lines.ko;
     let line = lines[Math.floor(Math.random() * lines.length)];
-    line = line.replace(/\{lord\}/g, G.s.lordName || L({ ko: '영주', ja: '領主' }));
+    line = fillNames(line, { lord: G.s.lordName || L({ ko: '영주', ja: '領主' }), territory: G.s.territory || '' });
     const bubble = node.querySelector('[data-bubble]');
     if (!bubble) return;
     nodes.forEach((n) => {

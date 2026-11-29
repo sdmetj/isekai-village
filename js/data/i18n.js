@@ -772,6 +772,39 @@ export function t(key, vars) {
   return s;
 }
 
+/** 한글 받침 판정 */
+function hasFinal(ch) {
+  const c = ch ? ch.charCodeAt(ch.length - 1) : 0;
+  if (c >= 0xAC00 && c <= 0xD7A3) return (c - 0xAC00) % 28 !== 0;
+  return null;
+}
+
+/** {lord}·{territory} 치환 + 한국어 조사(가/는/를/와/로) 자동 결합 */
+export function fillNames(text, vars = {}) {
+  if (text == null) return '';
+  let out = String(text);
+  const lord = vars.lord;
+  if (lord) {
+    out = out.replace(/\{lord\}(가|는|를|와|과|로|으로)?/g, (m, p) => {
+      if (!p) return lord;
+      const fin = hasFinal(lord);
+      if (fin == null) return lord + p;
+      const pair = {
+        '가': fin ? '이' : '가',
+        '는': fin ? '은' : '는',
+        '를': fin ? '을' : '를',
+        '와': fin ? '과' : '와',
+        '과': fin ? '과' : '와',
+        '로': fin ? '으로' : '로',
+        '으로': fin ? '으로' : '로',
+      };
+      return lord + pair[p];
+    });
+  }
+  if (vars.territory != null) out = out.replace(/\{territory\}/g, vars.territory);
+  return out;
+}
+
 /** { ko, ja } 콘텐츠 문자열 */
 export function L(obj) {
   if (obj == null) return '';

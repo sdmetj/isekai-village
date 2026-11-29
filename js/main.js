@@ -1,26 +1,26 @@
 // 부트 · HUD · 탭 · 설정 · 이름 · 스토리 · 루프
-import { G, newState } from './core/state.js?v=3.0.0';
-import { loadSaved, saveNow, refreshTimers, offlineReward, readJSONFile, exportJSON, clearSaved } from './core/save.js?v=3.0.0';
-import * as A from './core/actions.js?v=3.0.0';
-import * as B from './core/balance.js?v=3.0.0';
-import { setLang, lang, t, L } from './data/i18n.js?v=3.0.0';
-import { BUILDINGS } from './data/buildings.js?v=3.0.0';
+import { G, newState } from './core/state.js?v=3.0.1';
+import { loadSaved, saveNow, refreshTimers, offlineReward, readJSONFile, exportJSON, clearSaved } from './core/save.js?v=3.0.1';
+import * as A from './core/actions.js?v=3.0.1';
+import * as B from './core/balance.js?v=3.0.1';
+import { setLang, lang, t, L, fillNames } from './data/i18n.js?v=3.0.1';
+import { BUILDINGS } from './data/buildings.js?v=3.0.1';
 import {
   fmt, fmtInt, fmtTime, icon, esc, setRefresher, refreshUI, toast, openModal, closeModal,
   confirmBox, overlayOpen, UIState, act, $, rankEmblem, bindActions,
-} from './ui/common.js?v=3.0.0';
-import { renderVillage, stopMapLife, openBuildingSheet } from './ui/map.js?v=3.0.0';
-import { renderAdventure } from './ui/adventure.js?v=3.0.0';
-import { renderFellows } from './ui/fellows.js?v=3.0.0';
-import { renderSummon } from './ui/summon.js?v=3.0.0';
-import { isBattleOpen } from './ui/battle.js?v=3.0.0';
-import { isWarOpen } from './ui/war.js?v=3.0.0';
-import { openDomain } from './ui/domain.js?v=3.0.0';
-import { RANKS } from './data/domain.js?v=3.0.0';
-import { KINGDOM_BY_ID } from './data/kingdom.js?v=3.0.0';
-import { setMuted, setBgmVolume, setSfxVolume, playBgm, armAudio, isMuted, sfx, audioState } from './audio.js?v=3.0.0';
+} from './ui/common.js?v=3.0.1';
+import { renderVillage, stopMapLife, openBuildingSheet } from './ui/map.js?v=3.0.1';
+import { renderAdventure } from './ui/adventure.js?v=3.0.1';
+import { renderFellows } from './ui/fellows.js?v=3.0.1';
+import { renderSummon } from './ui/summon.js?v=3.0.1';
+import { isBattleOpen } from './ui/battle.js?v=3.0.1';
+import { isWarOpen } from './ui/war.js?v=3.0.1';
+import { openDomain } from './ui/domain.js?v=3.0.1';
+import { RANKS } from './data/domain.js?v=3.0.1';
+import { KINGDOM_BY_ID } from './data/kingdom.js?v=3.0.1';
+import { setMuted, setBgmVolume, setSfxVolume, playBgm, armAudio, isMuted, sfx, audioState } from './audio.js?v=3.0.1';
 
-window.__build = '3.0.0';
+window.__build = '3.0.1';
 window.__audioState = audioState;
 
 const TABS = [
@@ -192,6 +192,7 @@ function updateHUD() {
   set('ticket', fmt(st.ticket));
   set('token', fmt(st.token));
   set('crest', fmt(st.crest));
+  set('potion', fmt(st.potion));
   set('soldier', fmt(st.domain.soldiers));
   set('income', fmt(A.income()));
 }
@@ -283,7 +284,7 @@ function showPendingScene() {
     lord: G.s.lordName || L({ ko: '영주', ja: '領主' }),
     territory: G.s.territory || L({ ko: '새벽빛 영지', ja: '暁の領地' }),
   };
-  const bodyText = L(sc.body).replace(/\{lord\}/g, vars.lord).replace(/\{territory\}/g, vars.territory);
+  const bodyText = fillNames(L(sc.body), vars);
   openModal({
     title: '',
     cls: 'modal-story',
