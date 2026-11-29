@@ -55,6 +55,9 @@ function beginLeg(s, now, idx) {
   const cap = loadCap(s, researchAgg(s).market);
   const stock = Math.max(0, Number(m.goods[from]) || 0);
   const load = Math.floor(Math.min(cap, stock));
+  // 실을 것이 없으면 출발하지 않고 창고가 차기를 기다린다(빈 마차로 왕복하지 않게)
+  if (load <= 0) { m.leg = null; m.wait = true; return null; }
+  m.wait = false;
   m.goods[from] = Math.max(0, stock - load);
   m.leg = { route: route.id, i, from, to, startAt: now, endAt: now + mins * 60000, load };
   return m.leg;
@@ -155,6 +158,7 @@ export function marketInfo(s0) {
     price: priceAt(g.k, now),
     value: Math.floor(Number(m.goods[g.k]) || 0) * unit * priceAt(g.k, now) * 0.92,
   }));
+  const wait = !!m.wait && !m.leg && !!m.active;
   const leg = m.leg ? {
     ...m.leg,
     remain: Math.max(0, m.leg.endAt - now),
@@ -164,7 +168,7 @@ export function marketInfo(s0) {
   } : null;
   return {
     goods, routes: ROUTES, route, leg,
-    active: m.active, done: Number(m.done) || 0, profit: Number(m.profit) || 0,
+    active: m.active, done: Number(m.done) || 0, profit: Number(m.profit) || 0, wait,
     unit, cap: loadCap(s, researchAgg(s).market), rate: goodsRate(s) * (1 + policyAgg(s).prod),
     owned: ids, storage: STORAGE_CAP,
   };

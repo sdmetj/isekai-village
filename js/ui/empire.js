@@ -47,7 +47,7 @@ function sentimentCard(pol) {
   const note = v < 20 ? L({ ko: '수익 -20%. 반란 위험이 계속 남는다.', ja: '収入-20%。反乱の危険が続く。' })
     : v < 40 ? L({ ko: '수익 -10%. 상소가 늘어난다.', ja: '収入-10%。請願が増える。' })
       : v > 80 ? L({ ko: '세금 +5%. 지금이 가장 좋은 때다.', ja: '税+5%。今が一番良い時だ。' })
-        : L({ ko: '민심은 정책이 바꾼다. 40 아래로 내려가지 않게.', ja: '民心は政策が変える。40を下回らないように。' });
+        : L({ ko: '40 아래로 떨어지면 수익이 깎인다.', ja: '40を下回ると収入が減る。' });
   return `<div class="emp-card sent-card">
     <div class="ec-top"><span class="ec-lb">${icon('heart')} ${L({ ko: '민심', ja: '民心' })}</span><b class="ec-v">${Math.round(v)}</b><span class="ec-tag">${esc(label)}</span></div>
     ${bar(v / 100, 'sent')}
@@ -131,7 +131,7 @@ function pierHTML() {
       </div>
       ${bar(1 - Math.min(1, leg.remain / Math.max(60000, leg.endAt - leg.startAt)))}
       <div class="ll-foot"><span>${L({ ko: '적재', ja: '積載' })} ${leg.load}/${m.cap}</span><span class="${leg.spread > 0 ? 'pos' : 'neg'}">${L({ ko: '차익', ja: '差益' })} ${Math.round(leg.spread * 100)}%</span></div>
-    </div>` : `<div class="leg-idle">${L({ ko: '루트를 고르면 마차가 바로 떠난다.', ja: 'ルートを選ぶと馬車がすぐ出発する。' })}</div>`;
+    </div>` : `<div class="leg-idle">${m.wait ? L({ ko: '출발지 창고가 비어 마차가 기다리는 중이에요. 특산품이 쌓이면 바로 출발한다.', ja: '出発地の倉庫が空で馬車が待機中。特産品が貯まればすぐ出発する。' }) : L({ ko: '루트를 고르면 마차가 바로 떠난다.', ja: 'ルートを選ぶと馬車がすぐ出発する。' })}</div>`;
   return `<div class="emp-card pier">
       <div class="ec-top"><span class="ec-lb">${icon('flag')} ${L({ ko: '상단', ja: '隊商' })}</span><b class="ec-v">${m.done}${L({ ko: '구간', ja: '区間' })}</b></div>
       ${legHTML}
