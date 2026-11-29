@@ -254,6 +254,10 @@ body::before {
 .toast.warn { border-color: rgba(224,104,122,.6); }
 .toast-ic { font-size: 15px; display: flex; }
 .toast-ic .ic { width: 16px; height: 16px; }
+.toast-tx { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; min-width: 0; }
+.toast-tx .ic { width: 13px; height: 13px; }
+.toast-rw { display: inline-flex; align-items: center; gap: 3px; }
+.toast-rw + .toast-rw::before { content: '·'; opacity: .55; margin-right: 5px; }
 
 /* ---------------- 모달 ---------------- */
 .modal-back, .sheet-back { position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-end; justify-content: center;

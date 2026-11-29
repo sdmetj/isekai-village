@@ -1,21 +1,21 @@
 // [영지 정보] — 계급·성 / 기사단 / 학교(수강생·졸업생 관리) / 영토(병사·점령전) / 대륙(국왕)
-import { CASTLE, BUILDING_BY_ID, BUILDINGS, ELEMENT_META } from '../data/buildings.js?v=3.0.12';
+import { CASTLE, BUILDING_BY_ID, BUILDINGS, ELEMENT_META } from '../data/buildings.js?v=3.0.13';
 import {
   RANKS, FUTURE_RANKS, NODES, KNIGHT_MAX, knightCost, knightPowerBonus, knightArmyBonus,
   knightIncomeBonus, SCHOOL_MAX_STUDENTS, SCHOOL_TOTAL, enrollCost, soldierCap, GRAD_POINTS,
   gradIncomeBonus, GRAD_BONUS, CASTLE_MAX_LV, castleCost, castleIncomeBonus, KING_REQ,
-} from '../data/domain.js?v=3.0.12';
-import { KINGDOMS, kingdomBonus } from '../data/kingdom.js?v=3.0.12';
-import * as B from '../core/balance.js?v=3.0.12';
-import * as A from '../core/actions.js?v=3.0.12';
-import { G } from '../core/state.js?v=3.0.12';
+} from '../data/domain.js?v=3.0.13';
+import { KINGDOMS, kingdomBonus } from '../data/kingdom.js?v=3.0.13';
+import * as B from '../core/balance.js?v=3.0.13';
+import * as A from '../core/actions.js?v=3.0.13';
+import { G } from '../core/state.js?v=3.0.13';
 import {
   t, L, fmt, fmtInt, fmtTime, icon, act, esc, UIState, openModal, closeModal, openSheet, closeSheet,
   toast, bar, refreshUI, confirmBox,
-} from './common.js?v=3.0.12';
-import { buildingImg, rankEmblem, chibiImg } from './sprites.js?v=3.0.12';
-import { startWar } from './war.js?v=3.0.12';
-import { sfx } from '../audio.js?v=3.0.12';
+} from './common.js?v=3.0.13';
+import { buildingImg, rankEmblem, chibiImg } from './sprites.js?v=3.0.13';
+import { startWar } from './war.js?v=3.0.13';
+import { sfx } from '../audio.js?v=3.0.13';
 
 const s = () => G.s;
 
@@ -778,7 +778,12 @@ act('crestExchange', async () => {
   const r = A.crestExchange();
   if (!r.ok) { toast(t('toast.crest'), { kind: 'warn', icon: 'crown' }); sfx('error'); return; }
   sfx('coin');
-  toast(`+300 ${icon('crystal')} · +2 ${icon('ticket')}`, { icon: 'crown' });
+  // 보상은 r.got에서 만든다 — 아이콘은 내부 마크업이므로 html 토스트로 넘긴다
+  const gotTx = (r.got || [])
+    .filter((g) => g && g.n)
+    .map((g) => `<span class="toast-rw">${icon(g.t)}+${fmt(g.n)}</span>`)
+    .join('');
+  toast(gotTx || esc(t('king.crestEx')), { icon: 'crown', html: true });
   refreshUI();
   openDomain('kingdom');
 });

@@ -1,8 +1,8 @@
 // 공통 UI — DOM 헬퍼 · 모달/시트 · 토스트 · 액션 위임
-import { t, L, fmt, fmtInt, fmtTime, lang } from '../data/i18n.js?v=3.0.12';
-import { icon, asset, rankEmblem } from './sprites.js?v=3.0.12';
-import { GRADE_META } from '../data/fellows.js?v=3.0.12';
-import { sfx } from '../audio.js?v=3.0.12';
+import { t, L, fmt, fmtInt, fmtTime, lang } from '../data/i18n.js?v=3.0.13';
+import { icon, asset, rankEmblem } from './sprites.js?v=3.0.13';
+import { GRADE_META } from '../data/fellows.js?v=3.0.13';
+import { sfx } from '../audio.js?v=3.0.13';
 
 export { t, L, fmt, fmtInt, fmtTime, icon, lang, rankEmblem };
 
@@ -75,12 +75,13 @@ export function bindActions() {
 
 /* ---------- 토스트 ---------- */
 let toastSeq = 0;
+/** opts.html: 내부에서 만든 마크업(icon 등)만 넘긴다. 사용자 입력·번역문은 반드시 기본값(이스케이프)으로. */
 export function toast(msg, opts = {}) {
   const root = document.getElementById('toast-root');
   if (!root) return;
   const node = el(`<div class="toast ${opts.kind || ''}">
     ${opts.icon ? `<span class="toast-ic">${icon(opts.icon)}</span>` : ''}
-    <span class="toast-tx">${esc(msg)}</span>
+    <span class="toast-tx">${opts.html ? msg : esc(msg)}</span>
   </div>`);
   root.appendChild(node);
   requestAnimationFrame(() => node.classList.add('in'));

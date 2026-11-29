@@ -1,23 +1,23 @@
 // 게임 액션 — 상태 변경은 전부 여기를 지나간다.
-import { BUILDINGS, BUILDING_BY_ID, CASTLE } from '../data/buildings.js?v=3.0.12';
-import { FELLOWS, FELLOW_BY_ID } from '../data/fellows.js?v=3.0.12';
-import { STAGE_BY_N, SCENES } from '../data/stages.js?v=3.0.12';
-import { DAILY_QUESTS, DAILY_BONUS, ACHIEVEMENTS } from '../data/quests.js?v=3.0.12';
+import { BUILDINGS, BUILDING_BY_ID, CASTLE } from '../data/buildings.js?v=3.0.13';
+import { FELLOWS, FELLOW_BY_ID } from '../data/fellows.js?v=3.0.13';
+import { STAGE_BY_N, SCENES } from '../data/stages.js?v=3.0.13';
+import { DAILY_QUESTS, DAILY_BONUS, ACHIEVEMENTS } from '../data/quests.js?v=3.0.13';
 import {
   DUNGEONS, trialReq, bossHp, BOSS_TIERS, BOSS_NAMES, BOSS_ATTEMPTS, GOLEM_HOURS,
-} from '../data/dungeons.js?v=3.0.12';
+} from '../data/dungeons.js?v=3.0.13';
 import {
   NODES, NODE_BY_ID, KNIGHT_MAX, knightCost, SCHOOL_MAX_STUDENTS, SCHOOL_TOTAL, GRAD_POINTS,
   GROW_PER_MIN, enrollCost, CHILD_NAMES, soldierCap, recruitCost, trainCost,
   ARMY_MAX_TRAIN, knightPowerBonus, armyPower, STEWARD_REQ, KING_REQ,
   CASTLE_MAX_LV, castleCost, castleIncomeBonus, knightIncomeBonus,
-} from '../data/domain.js?v=3.0.12';
+} from '../data/domain.js?v=3.0.13';
 import {
   KINGDOMS, KINGDOM_BY_ID, campaignPhase, campaignRemain, marchMs, siegeMs, kingdomBonus,
-} from '../data/kingdom.js?v=3.0.12';
-import * as B from './balance.js?v=3.0.12';
-import { G, touch, dayKey } from './state.js?v=3.0.12';
-import { refreshTimers } from './save.js?v=3.0.12';
+} from '../data/kingdom.js?v=3.0.13';
+import * as B from './balance.js?v=3.0.13';
+import { G, touch, dayKey } from './state.js?v=3.0.13';
+import { refreshTimers } from './save.js?v=3.0.13';
 
 export const S = () => G.s;
 export const income = () => B.totalIncome(G.s);
