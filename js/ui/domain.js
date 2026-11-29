@@ -1,21 +1,21 @@
 // [영지 정보] — 계급·성 / 기사단 / 학교(수강생·졸업생 관리) / 영토(병사·점령전) / 대륙(국왕)
-import { CASTLE, BUILDING_BY_ID, BUILDINGS, ELEMENT_META } from '../data/buildings.js?v=3.0.6';
+import { CASTLE, BUILDING_BY_ID, BUILDINGS, ELEMENT_META } from '../data/buildings.js?v=3.0.7';
 import {
   RANKS, FUTURE_RANKS, NODES, KNIGHT_MAX, knightCost, knightPowerBonus, knightArmyBonus,
   knightIncomeBonus, SCHOOL_MAX_STUDENTS, SCHOOL_TOTAL, enrollCost, soldierCap, GRAD_POINTS,
   gradIncomeBonus, GRAD_BONUS, CASTLE_MAX_LV, castleCost, castleIncomeBonus, KING_REQ,
-} from '../data/domain.js?v=3.0.6';
-import { KINGDOMS, kingdomBonus } from '../data/kingdom.js?v=3.0.6';
-import * as B from '../core/balance.js?v=3.0.6';
-import * as A from '../core/actions.js?v=3.0.6';
-import { G } from '../core/state.js?v=3.0.6';
+} from '../data/domain.js?v=3.0.7';
+import { KINGDOMS, kingdomBonus } from '../data/kingdom.js?v=3.0.7';
+import * as B from '../core/balance.js?v=3.0.7';
+import * as A from '../core/actions.js?v=3.0.7';
+import { G } from '../core/state.js?v=3.0.7';
 import {
   t, L, fmt, fmtInt, fmtTime, icon, act, esc, UIState, openModal, closeModal, openSheet, closeSheet,
   toast, bar, refreshUI, confirmBox,
-} from './common.js?v=3.0.6';
-import { buildingImg, rankEmblem, chibiImg } from './sprites.js?v=3.0.6';
-import { startWar } from './war.js?v=3.0.6';
-import { sfx } from '../audio.js?v=3.0.6';
+} from './common.js?v=3.0.7';
+import { buildingImg, rankEmblem, chibiImg } from './sprites.js?v=3.0.7';
+import { startWar } from './war.js?v=3.0.7';
+import { sfx } from '../audio.js?v=3.0.7';
 
 const s = () => G.s;
 
