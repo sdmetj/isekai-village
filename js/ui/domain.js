@@ -505,9 +505,14 @@ function cheatHTML() {
   const active = A.activeCampaign();
   const k = active ? KINGDOM_BY_ID[active.kingdom] : null;
   const live = k ? A.kingdomList().find((x) => x.id === k.id) : null;
+  const waiting = !!live && (live.phase === 'won' || live.phase === 'lost');
+  const phaseLabel = !live ? ''
+    : live.phase === 'march' ? t('king.march')
+      : live.phase === 'siege' ? t('king.siege')
+        : live.phase === 'won' ? t('king.win') : t('king.lose');
   const campLine = k && live
-    ? `<div class="cheat-camp"><span>${icon('flag')}</span>${esc(t('cheat.campaignNow', {
-      name: L(k.name), phase: t(live.phase === 'march' ? 'king.march' : 'king.siege'),
+    ? `<div class="cheat-camp"><span>${icon('flag')}</span>${esc(t(waiting ? 'cheat.campaignWait' : 'cheat.campaignNow', {
+      name: L(k.name), phase: phaseLabel,
     }))}</div>`
     : `<div class="cheat-camp none"><span>${icon('clock')}</span>${esc(t('cheat.none'))}</div>`;
   const owned = A.ownedFellows().length;
