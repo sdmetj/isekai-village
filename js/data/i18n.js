@@ -523,7 +523,7 @@ export const UI = {
     'dom.crestNeed': '휘장 {n}',
     'dom.goldNeed': '{n} G',
     'dom.emperorTitle': '황제',
-    'dom.emperorNote': '황제 전용 시스템(정치·정책 · 시장·경제 · 연구)은 v4에서 구현 예정이에요. 지금은 칭호·로드맵 표시만 확인할 수 있어요.',
+    'dom.emperorNote': '정치(칙령·민심·상소·반란) · 시장(특산품·상단 자동 운행) · 연구(18노드·유물)를 손에 쥔다.',
 
     'king.title': '대륙 지도',
     'king.locked': '국왕이 되면 열려요',
@@ -1169,7 +1169,7 @@ export const UI = {
     'dom.crestNeed': '勲章 {n}',
     'dom.goldNeed': '{n} G',
     'dom.emperorTitle': '皇帝',
-    'dom.emperorNote': '皇帝専用システム（政治・政策／市場・経済／研究）はv4で実装予定です。今は称号・ロードマップ表示のみ確認できます。',
+    'dom.emperorNote': '政治（勅令・民心・請願・反乱）・市場（特産品・隊商の自動運行）・研究（18ノード・遺物）を握る。',
 
     'king.title': '大陸地図',
     'king.locked': '国王になると開きます',

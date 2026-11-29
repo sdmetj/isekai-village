@@ -77,7 +77,7 @@ export function priceRemain(at) {
 /** 생산량(시간당, 보유 국가 1곳당) — 직조공방 레벨이 물량을 늘린다 */
 export function goodsRate(state) {
   const w = (state && state.buildings && state.buildings.weaver && state.buildings.weaver.lv) || 0;
-  return 2 + w / 6;
+  return 6 + w / 2;
 }
 
 /** 상단 적재량 — 직조공방×5 + 20, 연구 `내정 4`가 +25% */

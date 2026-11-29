@@ -824,6 +824,16 @@ function cheatHTML() {
       </div>
       <div class="cheat-fellows">${icon('users')} ${esc(t('cheat.fellowsDesc', { a: owned, b: FELLOWS.length }))}</div>
 
+      <div class="sec-label mt">${esc(L({ ko: '황제 (v4)', ja: '皇帝 (v4)' }))}</div>
+      <div class="cheat-grid">
+        ${cheatMini('imperial', L({ ko: '제국 금화 200', ja: '帝国金貨200' }), 'coin')}
+        ${cheatMini('sentiment30', L({ ko: '민심 30', ja: '民心30' }), 'heart')}
+        ${cheatMini('rebel', L({ ko: '반란 발생', ja: '反乱発生' }), 'sword')}
+        ${cheatMini('abyss20', L({ ko: '심연 20층', ja: '深淵20階' }), 'star')}
+        ${cheatMini('relic5', L({ ko: '유물 5레벨', ja: '遺物5レベル' }), 'hammer')}
+        ${cheatMini('storeReset', L({ ko: '상점 상한 리셋', ja: '商店上限リセット' }), 'shop')}
+      </div>
+
       <button class="btn btn-ghost wide" data-close="sheet" style="margin-top:10px">${esc(t('common.close'))}</button>
     </div>`;
 }
