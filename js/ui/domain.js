@@ -441,7 +441,7 @@ function kingdomTab() {
   }).join('')}
     </div>
 
-    ${active && activeK ? `
+    ${active && activeK && (activeK.phase === 'march' || activeK.phase === 'siege') ? `
     <div class="king-live ${activeK.phase === 'march' ? 'march' : 'siege'}">
       <div class="kl-top">
         <b>${esc(L(activeK.name))}</b>
