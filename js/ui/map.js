@@ -1,13 +1,13 @@
 // [영지] — 애니메 일러스트 맵 · 건물 배치 · SD 동료 산책 · 말풍선
-import { BUILDINGS, BUILDING_BY_ID } from '../data/buildings.js?v=3.0.11';
-import { FELLOW_BY_ID } from '../data/fellows.js?v=3.0.11';
-import * as B from '../core/balance.js?v=3.0.11';
-import * as A from '../core/actions.js?v=3.0.11';
-import { G } from '../core/state.js?v=3.0.11';
-import { t, L, fmt, fmtInt, fmtTime, icon, act, ACT, esc, UIState, openModal, closeModal, toast, bar, refreshUI, openSheet, closeSheet, confirmBox } from './common.js?v=3.0.11';
-import { fillNames } from '../data/i18n.js?v=3.0.11';
-import { asset, buildingImg, chibiImg, rankEmblem } from './sprites.js?v=3.0.11';
-import { sfx } from '../audio.js?v=3.0.11';
+import { BUILDINGS, BUILDING_BY_ID } from '../data/buildings.js?v=3.0.12';
+import { FELLOW_BY_ID } from '../data/fellows.js?v=3.0.12';
+import * as B from '../core/balance.js?v=3.0.12';
+import * as A from '../core/actions.js?v=3.0.12';
+import { G } from '../core/state.js?v=3.0.12';
+import { t, L, fmt, fmtInt, fmtTime, icon, act, ACT, esc, UIState, openModal, closeModal, toast, bar, refreshUI, openSheet, closeSheet, confirmBox } from './common.js?v=3.0.12';
+import { fillNames } from '../data/i18n.js?v=3.0.12';
+import { asset, buildingImg, chibiImg, rankEmblem } from './sprites.js?v=3.0.12';
+import { sfx } from '../audio.js?v=3.0.12';
 
 const s = () => G.s;
 

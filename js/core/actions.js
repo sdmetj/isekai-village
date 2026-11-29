@@ -1,23 +1,23 @@
 // 게임 액션 — 상태 변경은 전부 여기를 지나간다.
-import { BUILDINGS, BUILDING_BY_ID, CASTLE } from '../data/buildings.js?v=3.0.11';
-import { FELLOWS, FELLOW_BY_ID } from '../data/fellows.js?v=3.0.11';
-import { STAGE_BY_N, SCENES } from '../data/stages.js?v=3.0.11';
-import { DAILY_QUESTS, DAILY_BONUS, ACHIEVEMENTS } from '../data/quests.js?v=3.0.11';
+import { BUILDINGS, BUILDING_BY_ID, CASTLE } from '../data/buildings.js?v=3.0.12';
+import { FELLOWS, FELLOW_BY_ID } from '../data/fellows.js?v=3.0.12';
+import { STAGE_BY_N, SCENES } from '../data/stages.js?v=3.0.12';
+import { DAILY_QUESTS, DAILY_BONUS, ACHIEVEMENTS } from '../data/quests.js?v=3.0.12';
 import {
   DUNGEONS, trialReq, bossHp, BOSS_TIERS, BOSS_NAMES, BOSS_ATTEMPTS, GOLEM_HOURS,
-} from '../data/dungeons.js?v=3.0.11';
+} from '../data/dungeons.js?v=3.0.12';
 import {
   NODES, NODE_BY_ID, KNIGHT_MAX, knightCost, SCHOOL_MAX_STUDENTS, SCHOOL_TOTAL, GRAD_POINTS,
   GROW_PER_MIN, enrollCost, CHILD_NAMES, soldierCap, recruitCost, trainCost,
   ARMY_MAX_TRAIN, knightPowerBonus, armyPower, STEWARD_REQ, KING_REQ,
   CASTLE_MAX_LV, castleCost, castleIncomeBonus, knightIncomeBonus,
-} from '../data/domain.js?v=3.0.11';
+} from '../data/domain.js?v=3.0.12';
 import {
   KINGDOMS, KINGDOM_BY_ID, campaignPhase, campaignRemain, marchMs, siegeMs, kingdomBonus,
-} from '../data/kingdom.js?v=3.0.11';
-import * as B from './balance.js?v=3.0.11';
-import { G, touch, dayKey } from './state.js?v=3.0.11';
-import { refreshTimers } from './save.js?v=3.0.11';
+} from '../data/kingdom.js?v=3.0.12';
+import * as B from './balance.js?v=3.0.12';
+import { G, touch, dayKey } from './state.js?v=3.0.12';
+import { refreshTimers } from './save.js?v=3.0.12';
 
 export const S = () => G.s;
 export const income = () => B.totalIncome(G.s);
@@ -322,11 +322,20 @@ function rollGrade() {
   return 'R';
 }
 
+/** 등급별 소환 풀 — 획득 경로(unlock: 국왕·점령전 등)는 소환 결과를 막지 않는다.
+    UR 아스트레아도 0.8%·80회 천장으로 나온다. */
+function summonPool(grade) {
+  return FELLOWS.filter((f) => f.grade === grade);
+}
+
 function pullOne() {
   const s = S();
-  const grade = rollGrade();
-  const pool = FELLOWS.filter((f) => f.grade === grade && f.unlock.type !== 'king');
+  let pool = summonPool(rollGrade());
+  // 안전 폴백 — 어떤 경우에도 빈 풀에서 뽑지 않는다 (SSR → 전체)
+  if (!pool.length) pool = summonPool('SSR');
+  if (!pool.length) pool = FELLOWS;
   const def = pool[Math.floor(Math.random() * pool.length)];
+  const grade = def.grade;
   if (grade === 'SSR' || grade === 'UR') s.pity = 0; else s.pity += 1;
   s.stats.summons += 1;
   const r = grantFellow(def.id);

@@ -1,8 +1,8 @@
 // 전략 병사 전투 연출 — 점령전·국지전 공용 미니 전장
 // 아군 보병/기사 도트 부대가 진격해 적 수비대와 격돌하고, 이기면 깃발을 꽂는다.
-import { t, esc, icon, haptic } from './common.js?v=3.0.11';
-import { asset } from './sprites.js?v=3.0.11';
-import { sfx } from '../audio.js?v=3.0.11';
+import { t, esc, icon, haptic } from './common.js?v=3.0.12';
+import { asset } from './sprites.js?v=3.0.12';
+import { sfx } from '../audio.js?v=3.0.12';
 
 let open = false;
 let timers = [];
