@@ -1,26 +1,26 @@
 // 부트 · HUD · 탭 · 설정 · 이름 · 스토리 · 루프
-import { G, newState } from './core/state.js?v=3.0.3';
-import { loadSaved, saveNow, refreshTimers, offlineReward, readJSONFile, exportJSON, clearSaved } from './core/save.js?v=3.0.3';
-import * as A from './core/actions.js?v=3.0.3';
-import * as B from './core/balance.js?v=3.0.3';
-import { setLang, lang, t, L, fillNames } from './data/i18n.js?v=3.0.3';
-import { BUILDINGS } from './data/buildings.js?v=3.0.3';
+import { G, newState } from './core/state.js?v=3.0.4';
+import { loadSaved, saveNow, refreshTimers, offlineReward, readJSONFile, exportJSON, clearSaved } from './core/save.js?v=3.0.4';
+import * as A from './core/actions.js?v=3.0.4';
+import * as B from './core/balance.js?v=3.0.4';
+import { setLang, lang, t, L, fillNames } from './data/i18n.js?v=3.0.4';
+import { BUILDINGS } from './data/buildings.js?v=3.0.4';
 import {
   fmt, fmtInt, fmtTime, icon, esc, setRefresher, refreshUI, toast, openModal, closeModal,
   confirmBox, overlayOpen, UIState, act, $, rankEmblem, bindActions,
-} from './ui/common.js?v=3.0.3';
-import { renderVillage, stopMapLife, openBuildingSheet } from './ui/map.js?v=3.0.3';
-import { renderAdventure } from './ui/adventure.js?v=3.0.3';
-import { renderFellows } from './ui/fellows.js?v=3.0.3';
-import { renderSummon } from './ui/summon.js?v=3.0.3';
-import { isBattleOpen } from './ui/battle.js?v=3.0.3';
-import { isWarOpen } from './ui/war.js?v=3.0.3';
-import { openDomain } from './ui/domain.js?v=3.0.3';
-import { RANKS } from './data/domain.js?v=3.0.3';
-import { KINGDOM_BY_ID } from './data/kingdom.js?v=3.0.3';
-import { setMuted, setBgmVolume, setSfxVolume, playBgm, armAudio, isMuted, sfx, audioState } from './audio.js?v=3.0.3';
+} from './ui/common.js?v=3.0.4';
+import { renderVillage, stopMapLife, openBuildingSheet } from './ui/map.js?v=3.0.4';
+import { renderAdventure } from './ui/adventure.js?v=3.0.4';
+import { renderFellows } from './ui/fellows.js?v=3.0.4';
+import { renderSummon } from './ui/summon.js?v=3.0.4';
+import { isBattleOpen } from './ui/battle.js?v=3.0.4';
+import { isWarOpen } from './ui/war.js?v=3.0.4';
+import { openDomain } from './ui/domain.js?v=3.0.4';
+import { RANKS } from './data/domain.js?v=3.0.4';
+import { KINGDOM_BY_ID } from './data/kingdom.js?v=3.0.4';
+import { setMuted, setBgmVolume, setSfxVolume, playBgm, armAudio, isMuted, sfx, audioState } from './audio.js?v=3.0.4';
 
-window.__build = '3.0.3';
+window.__build = '3.0.4';
 window.__audioState = audioState;
 
 const TABS = [
@@ -31,6 +31,11 @@ const TABS = [
 ];
 
 /* ---------------- 부트 ---------------- */
+function dropWalkers() {
+  const w = document.getElementById('map-walkers');
+  if (w) w.remove();
+}
+
 let booted = false;
 let lastLang = null;
 function boot() {
@@ -361,7 +366,7 @@ function openSettings() {
           <button class="btn btn-ghost sm" data-act="devKing">${esc(L({ ko: '국왕 단계', ja: '国王段階' }))}</button>
         </div>
       </div>
-      <p class="fine">${esc(t('set.about'))} · v3.0</p>
+      <p class="fine">${esc(t('set.about'))} · v${esc(window.__build)}</p>
     </div>`;
   const node = openModal({ title: t('set.title'), body, cls: 'modal-tall' });
 
@@ -390,6 +395,7 @@ function openSettings() {
     if (!file) return;
     try {
       const s = await readJSONFile(file);
+      dropWalkers();
       G.s = s;
       setLang(s.lang);
       refreshTimers(G.s);
@@ -486,6 +492,7 @@ act('resetGame', async () => {
   const ok = await confirmBox({ title: t('set.reset'), body: t('set.resetBody'), ok: t('common.ok'), cancel: t('common.cancel') });
   if (!ok) return;
   clearSaved();
+  dropWalkers();
   G.s = newState();
   setLang(G.s.lang);
   A.ensureUnlocks();

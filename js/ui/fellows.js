@@ -1,15 +1,15 @@
 // [동료] — 15인 도감 · 상세 · 육성 · 배치 · 편성
-import { FELLOWS, FELLOW_BY_ID, GRADE_META } from '../data/fellows.js?v=3.0.3';
-import { BUILDING_BY_ID, ELEMENT_META } from '../data/buildings.js?v=3.0.3';
-import * as B from '../core/balance.js?v=3.0.3';
-import * as A from '../core/actions.js?v=3.0.3';
-import { G } from '../core/state.js?v=3.0.3';
+import { FELLOWS, FELLOW_BY_ID, GRADE_META } from '../data/fellows.js?v=3.0.4';
+import { BUILDING_BY_ID, ELEMENT_META } from '../data/buildings.js?v=3.0.4';
+import * as B from '../core/balance.js?v=3.0.4';
+import * as A from '../core/actions.js?v=3.0.4';
+import { G } from '../core/state.js?v=3.0.4';
 import {
   t, L, fmt, fmtInt, icon, act, esc, UIState, openModal, closeModal, toast, bar, refreshUI, portrait, gradeTag, confirmBox, haptic,
-} from './common.js?v=3.0.3';
-import { chibiImg } from './sprites.js?v=3.0.3';
-import { fillNames } from '../data/i18n.js?v=3.0.3';
-import { sfx } from '../audio.js?v=3.0.3';
+} from './common.js?v=3.0.4';
+import { chibiImg } from './sprites.js?v=3.0.4';
+import { fillNames } from '../data/i18n.js?v=3.0.4';
+import { sfx } from '../audio.js?v=3.0.4';
 
 const s = () => G.s;
 

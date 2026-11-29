@@ -536,7 +536,7 @@ export const FELLOWS = [
   },
   {
     id: 'sela', grade: 'SR', el: 'brave', role: 'battle', home: 'guild',
-    name: { ko: '셀라', ja: 'セラ' },
+    name: { ko: '셀라', ja: 'セーラ' },
     title: { ko: '국경 순찰대', ja: '国境の巡察隊' },
     lines: {
       ko: [
