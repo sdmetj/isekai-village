@@ -297,6 +297,7 @@ body::before {
   transform: translateY(30px); transition: transform .24s cubic-bezier(.2,.9,.3,1);
 }
 .sheet-back.in .sheet { transform: translateY(0); }
+.sheet-back { z-index: 68; }
 .sheet-grip { width: 42px; height: 4px; border-radius: 3px; background: rgba(232,192,122,.4); margin: 6px auto 10px; }
 
 /* ---------------- 영지 맵 ---------------- */

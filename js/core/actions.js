@@ -1066,6 +1066,7 @@ export function devSteward() {
   s.domain.train = Math.max(12, s.domain.train);
   s.crystal += 8000;
   s.crest += 5;
+  s.potion += 60;
   touch();
   checkAchievements();
   return { ok: true };
@@ -1083,6 +1084,7 @@ export function devKing() {
   s.crystal += 60000;
   s.ticket += 500;
   s.crest += 20;
+  s.potion += 400;
   s.progress.stage = Math.max(s.progress.stage, 80);
   ensureUnlocks();
   checkFellowUnlocks();
