@@ -147,7 +147,7 @@ const CHAPTER_MOBS = {
   5: ['serpent', 'bat', 'ghost'],
   6: ['treant', 'mushroom', 'wisp'],
   7: ['golem', 'skeleton', 'wraith'],
-  8: ['dragon', 'imp', 'ghost'],
+  8: ['wraith', 'imp', 'ghost'],
 };
 
 export const MOB_NAMES = {

@@ -1344,6 +1344,12 @@ body::before {
 .wr-cmp .dot { margin: 0 5px; }
 
 /* 좁은 화면 보정 */
+@media (max-width: 440px) {
+  .ch-row { gap: 3px; }
+  .ch-pill { flex: 1 1 0; min-width: 0; padding: 4px 2px; }
+  .ch-pill span { display: none; }
+  .ch-pill b { font-size: 12px; }
+}
 @media (max-width: 360px) {
   .war-unit { width: 41px; height: 54px; }
   .kmap { height: 268px; }

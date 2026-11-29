@@ -1,15 +1,15 @@
 // [동료] — 15인 도감 · 상세 · 육성 · 배치 · 편성
-import { FELLOWS, FELLOW_BY_ID, GRADE_META } from '../data/fellows.js?v=3.0.7';
-import { BUILDING_BY_ID, ELEMENT_META } from '../data/buildings.js?v=3.0.7';
-import * as B from '../core/balance.js?v=3.0.7';
-import * as A from '../core/actions.js?v=3.0.7';
-import { G } from '../core/state.js?v=3.0.7';
+import { FELLOWS, FELLOW_BY_ID, GRADE_META } from '../data/fellows.js?v=3.0.8';
+import { BUILDING_BY_ID, ELEMENT_META } from '../data/buildings.js?v=3.0.8';
+import * as B from '../core/balance.js?v=3.0.8';
+import * as A from '../core/actions.js?v=3.0.8';
+import { G } from '../core/state.js?v=3.0.8';
 import {
   t, L, fmt, fmtInt, icon, act, esc, UIState, openModal, closeModal, toast, bar, refreshUI, portrait, gradeTag, confirmBox, haptic,
-} from './common.js?v=3.0.7';
-import { chibiImg } from './sprites.js?v=3.0.7';
-import { fillNames } from '../data/i18n.js?v=3.0.7';
-import { sfx } from '../audio.js?v=3.0.7';
+} from './common.js?v=3.0.8';
+import { chibiImg } from './sprites.js?v=3.0.8';
+import { fillNames } from '../data/i18n.js?v=3.0.8';
+import { sfx } from '../audio.js?v=3.0.8';
 
 const s = () => G.s;
 
@@ -143,7 +143,7 @@ export function openFellow(id) {
         </div>
         <div class="fp-rows">
           <span>${esc(t('fel.potionTrain', { n: f.pt || 0 }))}</span>
-          <span class="fp-up">+${Math.round(B.POTION_POWER * 100 * (f.pt || 0))}%</span>
+          <span class="fp-up">${esc(t('fel.potionPower', { n: Math.round(B.POTION_POWER * 100 * (f.pt || 0)) }))}</span>
           <span class="fp-up soft">${esc(t('fel.potionPlace', { n: Math.round(B.POTION_PLACE * 100 * (f.pt || 0)) }))}</span>
         </div>
         <div class="fp-btns">
