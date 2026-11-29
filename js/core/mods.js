@@ -55,6 +55,7 @@ export const SKILL_BATTLE_RATE = 0.10;
 export const UPKEEP_CAP = 0.08;            // 수익의 8%를 넘지 않는다
 export const UPKEEP_FOOD_PER_SOLDIER = 0.5; // 병사 1명이 먹는 식량(단위/초)
 export const UPKEEP_FOOD_PER_TRAIN = 0.05;  // 훈련 단계당 추가
+export const FOOD_BASE = 6;                 // 마을 공동 경작(기본 식량)
 export const FOOD_BAKERY = 2.2;             // 제과점 레벨당 식량
 export const FOOD_INN = 0.6;                // 여관 레벨당 식량
 export const FOOD_PRICE_RATE = 0.00004;     // 식량 가격은 영지 물가(수익)를 따라 오른다
@@ -197,7 +198,7 @@ export function baseIncome(state) {
 /** 식량 생산 (단위/초) — 제과점이 주력, 여관이 보조 */
 export function foodSupply(state) {
   const lv = (id) => (state.buildings[id] && state.buildings[id].lv) || 0;
-  return lv('bakery') * FOOD_BAKERY + lv('inn') * FOOD_INN;
+  return FOOD_BASE + lv('bakery') * FOOD_BAKERY + lv('inn') * FOOD_INN;
 }
 
 /**

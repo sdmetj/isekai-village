@@ -670,7 +670,7 @@ body::before {
 .node-flag { width: 26px; height: 26px; display: grid; place-items: center; color: #9fb6d8; font-size: 16px; flex: none; }
 .node.owned .node-flag { color: #9fe0b8; }
 .node-txt { flex: 1; min-width: 0; }
-.node-name { font-size: 12px; font-weight: 800; color: #fff0d4; display: flex; gap: 5px; align-items: baseline; }
+.node-name { font-size: 12px; font-weight: 800; color: #fff0d4; display: flex; gap: 5px; align-items: baseline; flex-wrap: wrap; }
 .node-name small { font-size: 9px; color: #9fe0b8; }
 .node-desc { font-size: 10px; color: #b3bbcf; line-height: 1.4; margin-top: 1px; }
 .node-meta { font-size: 9.5px; color: #ffd98a; margin-top: 3px; display: flex; align-items: center; gap: 3px; flex-wrap: wrap; }
@@ -732,7 +732,7 @@ body::before {
 .sr-key { position: absolute; bottom: 0; left: 0; right: 0; text-align: center; font-size: 8px; font-weight: 800;
   color: #fff2cf; background: rgba(8,12,22,.68); }
 .sr-body { flex: 1; min-width: 0; }
-.sr-name { font-size: 12.5px; font-weight: 800; color: #f4ead3; display: flex; align-items: center; gap: 4px; }
+.sr-name { font-size: 12.5px; font-weight: 800; color: #f4ead3; display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
 .boss-tag { font-size: 8.5px; color: #ffd3dd; background: rgba(232,121,143,.3); border: 1px solid rgba(232,121,143,.5);
   border-radius: 5px; padding: 0 4px; }
 .sr-meta { font-size: 10px; color: #a8b1c9; display: flex; align-items: center; gap: 3px; margin-top: 1px; }
@@ -1744,7 +1744,7 @@ body::before {
 .kn-tag.reward { background: rgba(255,214,120,.3); color: #fff3cf; border: 1px solid rgba(255,214,120,.5); }
 
 /* ---------- v3.2: 상성·편성 미리보기 · 기여도 분해 · 수익 분해 · 병력 유지비 ---------- */
-.elem-chip { display: inline-flex; align-items: center; gap: 3px; padding: 0 5px; border-radius: 999px;
+.elem-chip { display: inline-flex; flex: none; align-items: center; gap: 3px; padding: 0 5px; border-radius: 999px;
   font-size: 8.5px; font-weight: 800; color: #e8eefb; background: rgba(255,255,255,.06);
   border: 1px solid rgba(255,255,255,.16); white-space: nowrap; }
 .elem-chip i { width: 6px; height: 6px; border-radius: 50%; background: var(--ec, #8fa6c8);
