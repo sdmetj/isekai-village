@@ -443,7 +443,8 @@ function kingdomTab() {
       </svg>
       ${list.map((k) => {
     const busy = k.phase === 'march' || k.phase === 'siege';
-    const done = k.phase === 'won' || k.phase === 'lost';
+    const ended = k.phase === 'won' || k.phase === 'lost';
+    const done = ended && !k.owned;
     const cls = k.owned ? 'owned' : busy ? 'busy' : done ? 'done' : k.id === lockedActive ? 'busy' : '';
     return `<button class="knode ${cls}" style="left:${k.x}%;top:${k.y}%" data-act="kingdomInfo" data-id="${k.id}">
           <span class="kn-dot">${k.owned ? icon('crown') : busy ? icon('soldier') : done ? icon('flag') : icon('castle')}</span>
@@ -453,6 +454,7 @@ function kingdomTab() {
           ${k.phase === 'march' ? `<span class="kn-tag march">${esc(t('king.march'))}</span>` : ''}
           ${k.owned ? `<span class="kn-tag">${esc(t('king.own'))}</span>` : ''}
           ${done ? `<span class="kn-tag ${k.phase}">${esc(k.phase === 'won' ? t('king.win') : t('king.lose'))}</span>` : ''}
+          ${k.owned && ended ? `<span class="kn-tag reward">${esc(t('common.reward'))}</span>` : ''}
         </button>`;
   }).join('')}
     </div>
@@ -602,7 +604,16 @@ function openKingdomSheet(id) {
   const remain = k.remain;
 
   let action = '';
-  if (k.owned) {
+  const claimable = k.campaign && (phase === 'won' || phase === 'lost');
+  if (claimable) {
+    // 이미 점령한 영지라도 아직 보상을 받지 않은 캠페인이 있으면 보상부터 받게 한다
+    action = `<button class="btn ${phase === 'won' ? 'btn-primary' : 'btn-ghost'} wide" data-act="claimCampaign" data-id="${k.campaign.id}">
+      ${esc(t('king.claim'))} · ${esc(phase === 'won' ? t('king.win') : t('king.lose'))}
+    </button>
+    <button class="btn btn-soft wide" data-act="viewBattle" data-id="${k.campaign.id}">
+      ${icon('sword')} ${esc(t('war.viewBattle'))}
+    </button>`;
+  } else if (k.owned) {
     action = `<div class="ks-done">${icon('crown')} ${esc(t('king.own'))} · ${esc(t('king.taxMul', { n: Math.round(k.taxMul * 100) }))}</div>
       ${k.last ? `<button class="btn btn-soft wide" data-act="viewBattle" data-id="${k.last.id}">
         ${icon('sword')} ${esc(t('war.viewBattle'))}

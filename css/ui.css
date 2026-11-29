@@ -1741,3 +1741,4 @@ body::before {
 .cheat-mini:nth-child(6) { grid-column: 1 / -1; }
 .cheat-fellows { margin-top: 6px; font-size: 10px; color: #9aa3bd; display: flex; align-items: center; gap: 4px; }
 .cheat-fellows .ic { width: 12px; height: 12px; }
+.kn-tag.reward { background: rgba(255,214,120,.3); color: #fff3cf; border: 1px solid rgba(255,214,120,.5); }
