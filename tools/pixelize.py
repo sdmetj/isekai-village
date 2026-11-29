@@ -2,10 +2,18 @@
 """이세계 영지 — 정밀 도트 변환 파이프라인.
 
 AI로 만든 픽셀풍 그림을 실제 픽셀 격자에 스냅한다.
-  1) 흰 배경 제거(가장자리 flood fill)      → 건물·치비 누끼
-  2) BOX 축소 + 팔레트 양자화(디더 없음)     → 색 통일·계조 평탄화
-  3) 바닥 그림자(도트 타원) 합성            → 접지감
-  4) 정수배 NEAREST 확대                    → image-rendering: pixelated
+  1) 흰 배경 제거(가장자리 flood fill + 닫힌 흰 구멍 제거) → 건물·치비·몬스터 누끼
+  2) 투명부 색 번짐(bleed)                  → 축소 때 흰 테두리·구멍 메움 방지
+  3) BOX 축소 + 공용 팔레트 양자화(디더 없음, CIELAB 최근접) → 색 통일·계조 평탄화
+  4) 바닥 그림자(도트 타원) 합성            → 접지감
+  5) 정수배 NEAREST 확대(무손실 WebP)       → image-rendering: pixelated
+
+사용: python3 tools/pixelize.py <manifest.json>
+  job = {kind:'sprite'|'map', src, out, mode, size, max_w, factor, palette:'shared',
+         colors, shadow:{w_frac,h_px,alpha,tint}, key, enclosed, qmode, chroma, hole_tol}
+  · qmode 'lab'(기본) = 팔레트 64색에 CIELAB 최근접 배정 / 'pil' = 기존 PIL 양자화
+  · key:false = 이미 알파가 있는 그림(누끼 건너뜀)
+  · enclosed:false = 몸통이 흰색인 스프라이트(위습 등)에서 닫힌 흰 영역을 지우지 않음
 """
 from __future__ import annotations
 
