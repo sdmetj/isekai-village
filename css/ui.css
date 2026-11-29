@@ -1587,8 +1587,8 @@ body::before {
 .war-powerline .vp { color: #ffd98a; }
 .war-powerline .fs { width: 100%; color: #b9a7d8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-.war-result { position: absolute; inset: 0; display: grid; place-items: center; padding: 16px; opacity: 0; pointer-events: none; transition: opacity .25s; }
-.war-result.in { opacity: 1; pointer-events: auto; background: rgba(4,7,14,.6); backdrop-filter: blur(2px); }
+.war-result { position: absolute; inset: 0; z-index: 30; display: grid; place-items: center; padding: 16px; opacity: 0; pointer-events: none; transition: opacity .25s; }
+.war-result.in { opacity: 1; pointer-events: auto; background: rgba(4,7,14,.8); backdrop-filter: blur(3px); }
 .wr-card { width: 100%; max-width: 320px; padding: 18px 16px; border-radius: 18px; text-align: center;
   background: linear-gradient(180deg, #2a3454, #131a2c); border: 1.5px solid var(--line-2); box-shadow: var(--sh); }
 .wr-card.win { border-color: rgba(232,192,122,.7); box-shadow: 0 0 26px rgba(232,192,122,.25), var(--sh); }
