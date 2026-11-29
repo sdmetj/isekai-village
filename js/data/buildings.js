@@ -11,10 +11,10 @@ export const ELEMENT_META = {
   free:     { key: 'free',     color: '#3FA3AD', soft: '#E0F3F5', name: { ko: '바람', ja: '風' } },
 };
 
-// pos: 영지 맵 위 위치(%) — x 중심, y 바닥선, s 크기 배율
+// 지도 위 좌표(foot·발판)는 js/data/map_plots.js 한 곳에서만 정의한다 (V4 Phase 4A).
 export const BUILDINGS = [
   {
-    id: 'inn', el: 'happy', b0: 10, unlockStage: 0, art: 'inn', pos: { x: 20, y: 41.5, s: 1 },
+    id: 'inn', el: 'happy', b0: 10, unlockStage: 0, art: 'inn',
     name: { ko: '여관', ja: '宿屋' },
     desc: {
       ko: '마을에 처음 불을 밝힌 집. 오늘도 누군가의 하루가 여기서 끝나고, 또 시작된다.',
@@ -22,7 +22,7 @@ export const BUILDINGS = [
     },
   },
   {
-    id: 'forge', el: 'diligent', b0: 16, unlockStage: 3, art: 'forge', pos: { x: 80, y: 41.5, s: 1 },
+    id: 'forge', el: 'diligent', b0: 16, unlockStage: 3, art: 'forge',
     name: { ko: '대장간', ja: '鍛冶屋' },
     desc: {
       ko: '쇠가 울리면 마을이 단단해진다. 낫도, 못도, 기사의 검도 여기서 나온다.',
@@ -30,7 +30,7 @@ export const BUILDINGS = [
     },
   },
   {
-    id: 'herbal', el: 'wisdom', b0: 26, unlockStage: 6, art: 'herbal', pos: { x: 51, y: 35, s: 0.86 }, posWalled: { x: 34, y: 56, s: 0.8 },
+    id: 'herbal', el: 'wisdom', b0: 26, unlockStage: 6, art: 'herbal',
     name: { ko: '약초점', ja: '薬草店' },
     desc: {
       ko: '말린 잎 냄새가 골목 끝까지 퍼진다. 아픈 사람이 제일 먼저 찾는 문.',
@@ -38,7 +38,7 @@ export const BUILDINGS = [
     },
   },
   {
-    id: 'magic', el: 'wisdom', b0: 42, unlockStage: 9, art: 'magic', pos: { x: 16, y: 91, s: 0.94 },
+    id: 'magic', el: 'wisdom', b0: 42, unlockStage: 9, art: 'magic',
     name: { ko: '마법 상점', ja: '魔法商店' },
     desc: {
       ko: '값이 붙은 마법서와, 값을 매길 수 없는 것들이 같이 진열돼 있다.',
@@ -46,7 +46,7 @@ export const BUILDINGS = [
     },
   },
   {
-    id: 'guild', el: 'brave', b0: 65, unlockStage: 12, art: 'guild', pos: { x: 80, y: 70, s: 0.98 },
+    id: 'guild', el: 'brave', b0: 65, unlockStage: 12, art: 'guild',
     name: { ko: '모험가 접수소', ja: '冒険者受付所' },
     desc: {
       ko: '오늘의 의뢰가 붙는 나무판. 마을에서 하루가 제일 빨리 지나가는 곳.',
@@ -54,7 +54,7 @@ export const BUILDINGS = [
     },
   },
   {
-    id: 'onsen', el: 'free', b0: 100, unlockStage: 15, art: 'onsen', pos: { x: 18, y: 73, s: 0.98 },
+    id: 'onsen', el: 'free', b0: 100, unlockStage: 15, art: 'onsen',
     name: { ko: '온천', ja: '温泉' },
     desc: {
       ko: '국경 너머 상인도 일부러 들르는 곳. 김만 쐬어도 내일이 조금 가벼워진다.',
@@ -62,7 +62,7 @@ export const BUILDINGS = [
     },
   },
   {
-    id: 'bakery', el: 'happy', b0: 150, unlockStage: 18, art: 'bakery', pos: { x: 70, y: 91, s: 0.96 },
+    id: 'bakery', el: 'happy', b0: 150, unlockStage: 18, art: 'bakery',
     name: { ko: '제과점', ja: '菓子パン屋' },
     desc: {
       ko: '아침마다 버터 냄새로 마을을 깨우는 집. 줄이 길어도 아무도 안 화낸다.',
@@ -71,7 +71,7 @@ export const BUILDINGS = [
   },
   {
     // v2.2.1: 잠금 배지가 대장간 지붕에 겹치지 않게 y 26 → 22.5
-    id: 'weaver', el: 'diligent', b0: 230, unlockStage: 21, art: 'weaver', pos: { x: 71, y: 22.5, s: 0.74 }, posWalled: { x: 72, y: 57, s: 0.74 },
+    id: 'weaver', el: 'diligent', b0: 230, unlockStage: 21, art: 'weaver',
     name: { ko: '직조 공방', ja: '織物工房' },
     desc: {
       ko: '국경의 겨울을 버티게 해주는 두꺼운 천을 짠다. 이불 한 장이 목숨 한 개다.',

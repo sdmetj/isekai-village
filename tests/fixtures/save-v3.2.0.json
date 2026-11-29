@@ -1,0 +1,591 @@
+{
+  "v": 3,
+  "createdAt": 1795921582084,
+  "lastSeen": 1795980120560,
+  "lang": "ko",
+  "lordName": "성윤",
+  "territory": "새벽빛 영지",
+  "gold": 1416851540.4253721,
+  "crystal": 152110,
+  "ticket": 1190,
+  "token": 18,
+  "crest": 47,
+  "potion": 717,
+  "potionAcc": 0.8026600000000458,
+  "buildings": {
+    "inn": {
+      "lv": 30,
+      "staff": 0,
+      "fellow": null
+    },
+    "forge": {
+      "lv": 30,
+      "staff": 0,
+      "fellow": null
+    },
+    "herbal": {
+      "lv": 30,
+      "staff": 0,
+      "fellow": null
+    },
+    "magic": {
+      "lv": 30,
+      "staff": 0,
+      "fellow": null
+    },
+    "guild": {
+      "lv": 30,
+      "staff": 0,
+      "fellow": null
+    },
+    "onsen": {
+      "lv": 30,
+      "staff": 0,
+      "fellow": null
+    },
+    "bakery": {
+      "lv": 30,
+      "staff": 0,
+      "fellow": null
+    },
+    "weaver": {
+      "lv": 30,
+      "staff": 0,
+      "fellow": null
+    }
+  },
+  "fellows": {
+    "ria": {
+      "lv": 1,
+      "lb": 0,
+      "shards": 0,
+      "pt": 0
+    },
+    "tomi": {
+      "lv": 1,
+      "lb": 0,
+      "shards": 10,
+      "pt": 0
+    },
+    "sera": {
+      "lv": 1,
+      "lb": 0,
+      "shards": 10,
+      "pt": 0
+    },
+    "doti": {
+      "lv": 1,
+      "lb": 0,
+      "shards": 0,
+      "pt": 0
+    },
+    "mio": {
+      "lv": 1,
+      "lb": 0,
+      "shards": 20,
+      "pt": 0
+    },
+    "kaya": {
+      "lv": 1,
+      "lb": 0,
+      "shards": 0,
+      "pt": 10
+    },
+    "luna": {
+      "lv": 1,
+      "lb": 0,
+      "shards": 0,
+      "pt": 0
+    },
+    "bell": {
+      "lv": 1,
+      "lb": 0,
+      "shards": 40,
+      "pt": 0
+    },
+    "ruta": {
+      "lv": 1,
+      "lb": 0,
+      "shards": 10,
+      "pt": 0
+    },
+    "hina": {
+      "lv": 1,
+      "lb": 0,
+      "shards": 0,
+      "pt": 0
+    },
+    "yena": {
+      "lv": 1,
+      "lb": 0,
+      "shards": 0,
+      "pt": 0
+    },
+    "greta": {
+      "lv": 1,
+      "lb": 0,
+      "shards": 0,
+      "pt": 0
+    },
+    "arin": {
+      "lv": 1,
+      "lb": 0,
+      "shards": 0,
+      "pt": 0
+    },
+    "noa": {
+      "lv": 1,
+      "lb": 0,
+      "shards": 0,
+      "pt": 0
+    },
+    "seraphine": {
+      "lv": 1,
+      "lb": 0,
+      "shards": 0,
+      "pt": 0
+    },
+    "rowen": {
+      "lv": 1,
+      "lb": 0,
+      "shards": 0,
+      "pt": 0
+    },
+    "iseul": {
+      "lv": 1,
+      "lb": 0,
+      "shards": 0,
+      "pt": 0
+    },
+    "adel": {
+      "lv": 1,
+      "lb": 0,
+      "shards": 0,
+      "pt": 0
+    },
+    "solsol": {
+      "lv": 1,
+      "lb": 0,
+      "shards": 0,
+      "pt": 0
+    },
+    "moka": {
+      "lv": 1,
+      "lb": 0,
+      "shards": 0,
+      "pt": 0
+    },
+    "eunha": {
+      "lv": 1,
+      "lb": 0,
+      "shards": 0,
+      "pt": 0
+    },
+    "chloe": {
+      "lv": 1,
+      "lb": 0,
+      "shards": 0,
+      "pt": 0
+    },
+    "yuri": {
+      "lv": 1,
+      "lb": 0,
+      "shards": 0,
+      "pt": 0
+    },
+    "nadia": {
+      "lv": 1,
+      "lb": 0,
+      "shards": 0,
+      "pt": 0
+    },
+    "sela": {
+      "lv": 1,
+      "lb": 0,
+      "shards": 0,
+      "pt": 0
+    },
+    "rosetta": {
+      "lv": 1,
+      "lb": 0,
+      "shards": 0,
+      "pt": 0
+    },
+    "aria": {
+      "lv": 1,
+      "lb": 0,
+      "shards": 0,
+      "pt": 0
+    },
+    "lize": {
+      "lv": 1,
+      "lb": 0,
+      "shards": 0,
+      "pt": 0
+    },
+    "kanna": {
+      "lv": 1,
+      "lb": 0,
+      "shards": 0,
+      "pt": 0
+    },
+    "astrea": {
+      "lv": 1,
+      "lb": 0,
+      "shards": 0,
+      "pt": 0
+    }
+  },
+  "party": [
+    "ria",
+    "tomi",
+    "sera",
+    "doti",
+    "mio"
+  ],
+  "progress": {
+    "stage": 80
+  },
+  "dungeon": {
+    "mine": {
+      "day": "2026-11-30",
+      "used": 0
+    },
+    "golem": {
+      "day": "2026-11-30",
+      "used": 0,
+      "run": null
+    },
+    "trial": {
+      "week": "2026-11-30",
+      "floor": 0,
+      "best": 0
+    }
+  },
+  "boss": {
+    "week": "2026-11-30",
+    "used": 0,
+    "total": 0,
+    "claimed": []
+  },
+  "quests": {
+    "day": "2026-11-30",
+    "prog": {
+      "clear": 0,
+      "dungeon": 0,
+      "summon": 0,
+      "upgrade": 0,
+      "level": 0,
+      "conquest": 0,
+      "potion": 0
+    },
+    "claimedIds": [],
+    "bonusClaimed": false
+  },
+  "achieve": {
+    "a01": true,
+    "a02": true,
+    "a03": true,
+    "a04": true,
+    "a05": true,
+    "a06": true,
+    "a07": true,
+    "a08": true,
+    "a09": true,
+    "a19": true,
+    "a20": true,
+    "a25": true,
+    "a26": true,
+    "a38": true,
+    "a10": true,
+    "a43": true,
+    "a11": true,
+    "a23": true,
+    "a12": true,
+    "a13": true,
+    "a14": true,
+    "a21": true,
+    "a22": true,
+    "a27": true,
+    "a29": true,
+    "a30": true,
+    "a31": true,
+    "a32": true,
+    "a33": true,
+    "a34": true,
+    "a35": true,
+    "a36": true,
+    "a37": true,
+    "a39": true,
+    "a40": true,
+    "a28": true,
+    "a41": true,
+    "a44": true,
+    "a42": true
+  },
+  "pity": 10,
+  "pendingOffline": {
+    "sec": 4058,
+    "gold": 529416863.09336495,
+    "ticket": 0,
+    "crystal": 10,
+    "potions": 81,
+    "capped": false
+  },
+  "stats": {
+    "summons": 10,
+    "upgrades": 0,
+    "lb": 0,
+    "stageClears": 1,
+    "dungeons": 0,
+    "bossAttacks": 0,
+    "offlineClaims": 1,
+    "conquests": 6,
+    "wars": 5,
+    "kings": 0,
+    "potions": 81
+  },
+  "flags": {
+    "seenIntro": true,
+    "ending": false,
+    "freeDay": "",
+    "scenes": {
+      "intro": true,
+      "ch2": true,
+      "ch3": true,
+      "wall": true,
+      "castle": true,
+      "conquest": true,
+      "ch4": true,
+      "ch4b": true,
+      "ch5a": true,
+      "ch5": true,
+      "ch6": true,
+      "ch7a": true,
+      "ch7": true,
+      "ch8a": true,
+      "ending": true,
+      "king": true
+    },
+    "named": true
+  },
+  "sound": {
+    "muted": false,
+    "bgm": 0.42,
+    "sfx": 0.7
+  },
+  "domain": {
+    "wall": true,
+    "castle": true,
+    "castleLv": 20,
+    "king": true,
+    "knightLv": 8,
+    "soldiers": 50232,
+    "train": 18,
+    "students": [
+      {
+        "id": "cmx19rwiu86",
+        "name": {
+          "ko": "에밀",
+          "ja": "エミル"
+        },
+        "pts": 100,
+        "grad": true,
+        "assigned": null,
+        "lastGrow": 1795925695945
+      },
+      {
+        "id": "gmx1ggppl0",
+        "name": {
+          "ko": "리코",
+          "ja": "リコ"
+        },
+        "pts": 100,
+        "grad": true,
+        "assigned": null,
+        "lastGrow": 1795933547049
+      },
+      {
+        "id": "gmx1ggppl1",
+        "name": {
+          "ko": "산",
+          "ja": "サン"
+        },
+        "pts": 100,
+        "grad": true,
+        "assigned": null,
+        "lastGrow": 1795933547049
+      },
+      {
+        "id": "gmx1ggppl2",
+        "name": {
+          "ko": "유이",
+          "ja": "ユイ"
+        },
+        "pts": 100,
+        "grad": true,
+        "assigned": null,
+        "lastGrow": 1795933547049
+      },
+      {
+        "id": "gmx1ggppl3",
+        "name": {
+          "ko": "토르",
+          "ja": "トール"
+        },
+        "pts": 100,
+        "grad": true,
+        "assigned": null,
+        "lastGrow": 1795933547049
+      },
+      {
+        "id": "gmx1ggppl4",
+        "name": {
+          "ko": "나나",
+          "ja": "ナナ"
+        },
+        "pts": 100,
+        "grad": true,
+        "assigned": null,
+        "lastGrow": 1795933547049
+      },
+      {
+        "id": "gmx1ggppl5",
+        "name": {
+          "ko": "에밀",
+          "ja": "エミル"
+        },
+        "pts": 100,
+        "grad": true,
+        "assigned": null,
+        "lastGrow": 1795933547049
+      },
+      {
+        "id": "gmx1ggppl6",
+        "name": {
+          "ko": "하루",
+          "ja": "ハル"
+        },
+        "pts": 100,
+        "grad": true,
+        "assigned": null,
+        "lastGrow": 1795933547049
+      },
+      {
+        "id": "gmx1ggppl7",
+        "name": {
+          "ko": "미나",
+          "ja": "ミナ"
+        },
+        "pts": 100,
+        "grad": true,
+        "assigned": null,
+        "lastGrow": 1795933547049
+      },
+      {
+        "id": "gmx1ggppl8",
+        "name": {
+          "ko": "젠",
+          "ja": "ゼン"
+        },
+        "pts": 100,
+        "grad": true,
+        "assigned": null,
+        "lastGrow": 1795933547049
+      }
+    ],
+    "nodes": {
+      "n1": {
+        "owned": true,
+        "tries": 1
+      },
+      "n2": {
+        "owned": true,
+        "tries": 0
+      },
+      "n3": {
+        "owned": true,
+        "tries": 0
+      },
+      "n4": {
+        "owned": true,
+        "tries": 0
+      },
+      "n5": {
+        "owned": true,
+        "tries": 0
+      },
+      "n6": {
+        "owned": true,
+        "tries": 0
+      }
+    },
+    "tax": 0,
+    "kingdoms": {
+      "k1": 1795922747428,
+      "k2": 1795923882554,
+      "k3": 1795928601298,
+      "k4": 1795930064100,
+      "k5": 1795933975063,
+      "k6": 1795933547049,
+      "k7": 1795933547049,
+      "k8": 1795933547049
+    },
+    "campaigns": [
+      {
+        "id": "c1",
+        "kingdom": "k1",
+        "startAt": 1795922032283,
+        "arriveAt": 1795922212283,
+        "endAt": 1795922632283,
+        "power": 37171,
+        "win": true,
+        "claimed": true
+      },
+      {
+        "id": "c2",
+        "kingdom": "k2",
+        "startAt": 1795922869341,
+        "arriveAt": 1795923169341,
+        "endAt": 1795923769341,
+        "power": 37171,
+        "win": true,
+        "claimed": true
+      },
+      {
+        "id": "c3",
+        "kingdom": "k3",
+        "startAt": 1795926949240,
+        "arriveAt": 1795927369240,
+        "endAt": 1795928089240,
+        "power": 37615,
+        "win": true,
+        "claimed": true
+      },
+      {
+        "id": "c4",
+        "kingdom": "k4",
+        "startAt": 1795928639398,
+        "arriveAt": 1795929179398,
+        "endAt": 1795930019398,
+        "power": 38303,
+        "win": true,
+        "claimed": true
+      },
+      {
+        "id": "c5",
+        "kingdom": "k5",
+        "startAt": 1795933496827,
+        "arriveAt": 1795933523501,
+        "endAt": 1795933670818,
+        "power": 8049407,
+        "win": true,
+        "claimed": true
+      }
+    ],
+    "campSeq": 6,
+    "rank": "emperor",
+    "haltUntil": 0,
+    "newGrad": 0
+  }
+}
