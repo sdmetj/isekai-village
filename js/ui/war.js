@@ -84,6 +84,7 @@ export function startWar(opts) {
   for (let i = 0; i < enemyN; i++) enemies.push(i === 0 ? 'guard' : 'enemy');
 
   const siegeWall = siege ? `
+        <div class="siege-far"></div>
         <div class="siege-wall">
           <div class="sw-battlement"></div>
           <div class="sw-body"></div>
