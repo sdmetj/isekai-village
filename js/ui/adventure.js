@@ -1,16 +1,17 @@
 // [모험] — 출정 편성(5인) · 스테이지 40 · 던전 · 주간 보스
-import { CHAPTERS, STAGES, STAGE_BY_N, MOB_NAMES } from '../data/stages.js?v=4.0.0-rc1';
-import { DUNGEONS, BOSS_TIERS } from '../data/dungeons.js?v=4.0.0-rc1';
-import { FELLOW_BY_ID, GRADE_META } from '../data/fellows.js?v=4.0.0-rc1';
-import * as B from '../core/balance.js?v=4.0.0-rc1';
-import * as A from '../core/actions.js?v=4.0.0-rc1';
-import { G } from '../core/state.js?v=4.0.0-rc1';
+import { CHAPTERS, STAGES, STAGE_BY_N, MOB_NAMES } from '../data/stages.js?v=4.0.0';
+import { DUNGEONS, BOSS_TIERS } from '../data/dungeons.js?v=4.0.0';
+import { FELLOW_BY_ID, GRADE_META } from '../data/fellows.js?v=4.0.0';
+import * as B from '../core/balance.js?v=4.0.0';
+import * as A from '../core/actions.js?v=4.0.0';
+import { G } from '../core/state.js?v=4.0.0';
 import {
   t, L, fmt, fmtInt, fmtTime, icon, act, esc, UIState, toast, bar, refreshUI, portrait, gradeTag, elemChip,
-} from './common.js?v=4.0.0-rc1';
-import { monsterImg, chibiImg, asset } from './sprites.js?v=4.0.0-rc1';
-import { startBattle } from './battle.js?v=4.0.0-rc1';
-import { sfx } from '../audio.js?v=4.0.0-rc1';
+} from './common.js?v=4.0.0';
+import { monsterImg, chibiImg, asset } from './sprites.js?v=4.0.0';
+import { startBattle } from './battle.js?v=4.0.0';
+import { sfx } from '../audio.js?v=4.0.0';
+import { abyssCardHTML } from './empire.js?v=4.0.0';
 
 const s = () => G.s;
 
@@ -242,9 +243,13 @@ export function renderAdventure(root) {
       <button class="seg ${seg === 'stage' ? 'on' : ''}" data-act="seg" data-seg="stage">${esc(t('adv.stage'))}</button>
       <button class="seg ${seg === 'dungeon' ? 'on' : ''}" data-act="seg" data-seg="dungeon">${esc(t('adv.dungeon'))}</button>
       <button class="seg ${seg === 'boss' ? 'on' : ''}" data-act="seg" data-seg="boss">${esc(t('adv.boss'))}</button>
+      <button class="seg ${seg === 'abyss' ? 'on' : ''}" data-act="seg" data-seg="abyss">${esc(L({ ko: '심연', ja: '深淵' }))}</button>
     </div>
     <div class="adv-body">
-      ${seg === 'stage' ? renderStages() : seg === 'dungeon' ? renderDungeons() : renderBoss()}
+      ${seg === 'stage' ? renderStages()
+        : seg === 'dungeon' ? renderDungeons()
+          : seg === 'boss' ? renderBoss()
+            : `<div class="abyss-body">${abyssCardHTML()}<p class="ec-note" style="margin-top:8px">${esc(L({ ko: '무한히 이어지는 층. 5층마다 보스, 주간 리셋은 최고층 −10에서 시작한다.', ja: '無限に続く階。5階ごとにボス、週次リセットは最高階−10から始まる。' }))}</p></div>`}
     </div>
   </section>`;
 }

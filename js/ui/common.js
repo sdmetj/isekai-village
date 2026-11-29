@@ -1,9 +1,9 @@
 // 공통 UI — DOM 헬퍼 · 모달/시트 · 토스트 · 액션 위임
-import { t, L, fmt, fmtInt, fmtTime, lang } from '../data/i18n.js?v=4.0.0-rc1';
-import { icon, asset, rankEmblem } from './sprites.js?v=4.0.0-rc1';
-import { GRADE_META } from '../data/fellows.js?v=4.0.0-rc1';
-import { ELEMENT_META } from '../data/buildings.js?v=4.0.0-rc1';
-import { sfx } from '../audio.js?v=4.0.0-rc1';
+import { t, L, fmt, fmtInt, fmtTime, lang } from '../data/i18n.js?v=4.0.0';
+import { icon, asset, rankEmblem } from './sprites.js?v=4.0.0';
+import { GRADE_META } from '../data/fellows.js?v=4.0.0';
+import { ELEMENT_META } from '../data/buildings.js?v=4.0.0';
+import { sfx } from '../audio.js?v=4.0.0';
 
 export { t, L, fmt, fmtInt, fmtTime, icon, lang, rankEmblem };
 

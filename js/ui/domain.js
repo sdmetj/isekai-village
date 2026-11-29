@@ -1,31 +1,36 @@
 // [영지 정보] — 계급·성 / 기사단 / 학교(수강생·졸업생 관리) / 영토(병사·점령전) / 대륙(국왕)
-import { CASTLE, BUILDING_BY_ID, BUILDINGS, ELEMENT_META } from '../data/buildings.js?v=4.0.0-rc1';
+import { CASTLE, BUILDING_BY_ID, BUILDINGS, ELEMENT_META } from '../data/buildings.js?v=4.0.0';
 import {
   RANKS, FUTURE_RANKS, NODES, KNIGHT_MAX, knightCost, knightPowerBonus, knightArmyBonus,
   knightIncomeBonus, SCHOOL_MAX_STUDENTS, SCHOOL_TOTAL, enrollCost, soldierCap, GRAD_POINTS,
   gradIncomeBonus, GRAD_BONUS, CASTLE_MAX_LV, castleCost, castleIncomeBonus, KING_REQ,
-} from '../data/domain.js?v=4.0.0-rc1';
-import { KINGDOMS, kingdomBonus } from '../data/kingdom.js?v=4.0.0-rc1';
-import * as B from '../core/balance.js?v=4.0.0-rc1';
-import * as A from '../core/actions.js?v=4.0.0-rc1';
-import { G } from '../core/state.js?v=4.0.0-rc1';
+} from '../data/domain.js?v=4.0.0';
+import { KINGDOMS, kingdomBonus } from '../data/kingdom.js?v=4.0.0';
+import * as B from '../core/balance.js?v=4.0.0';
+import * as A from '../core/actions.js?v=4.0.0';
+import { G } from '../core/state.js?v=4.0.0';
 import {
   t, L, fmt, fmtInt, fmtTime, icon, act, esc, UIState, openModal, closeModal, openSheet, closeSheet,
   toast, bar, refreshUI, confirmBox, contribBar, contribRows, elemChip,
-} from './common.js?v=4.0.0-rc1';
-import { buildingImg, rankEmblem, chibiImg } from './sprites.js?v=4.0.0-rc1';
-import { startWar, isWarOpen } from './war.js?v=4.0.0-rc1';
-import { KINGDOM_BY_ID } from '../data/kingdom.js?v=4.0.0-rc1';
-import { FELLOWS, FELLOW_BY_ID } from '../data/fellows.js?v=4.0.0-rc1';
-import { TAG_LABEL, TEAM_SIZE } from '../data/dispatch.js?v=4.0.0-rc1';
-import { saveNow } from '../core/save.js?v=4.0.0-rc1';
-import { sfx } from '../audio.js?v=4.0.0-rc1';
+} from './common.js?v=4.0.0';
+import { buildingImg, rankEmblem, chibiImg } from './sprites.js?v=4.0.0';
+import { startWar, isWarOpen } from './war.js?v=4.0.0';
+import { KINGDOM_BY_ID } from '../data/kingdom.js?v=4.0.0';
+import { FELLOWS, FELLOW_BY_ID } from '../data/fellows.js?v=4.0.0';
+import { TAG_LABEL, TEAM_SIZE } from '../data/dispatch.js?v=4.0.0';
+import { saveNow } from '../core/save.js?v=4.0.0';
+import { sfx } from '../audio.js?v=4.0.0';
+import { empireHTML } from './empire.js?v=4.0.0';
 
 const s = () => G.s;
 /** 마이너스 금액 — 0에 가까우면 그냥 0 */
 const neg = (v) => (Math.abs(v) < 0.05 ? '0' : '-' + fmt(Math.abs(v)));
 
-const TABS = ['rank', 'knight', 'school', 'territory', 'dispatch', 'kingdom'];
+const TABS = ['rank', 'knight', 'school', 'territory', 'dispatch', 'kingdom', 'empire'];
+/** 황제 탭은 국왕이 된 뒤에 보인다(즉위 전에는 계급 탭의 즉위 카드가 안내) */
+function visibleTabs(st) {
+  return TABS.filter((id) => id !== 'empire' || (st && st.domain && st.domain.king));
+}
 
 const TAB_LABEL = {
   rank: { ko: '계급', ja: '階級' },
@@ -34,13 +39,15 @@ const TAB_LABEL = {
   territory: { ko: '영토', ja: '領土' },
   dispatch: { ko: '파견', ja: '派遣' },
   kingdom: { ko: '대륙', ja: '大陸' },
+  empire: { ko: '황제', ja: '皇帝' },
 };
 
-const TAB_ICON = { rank: 'crown', knight: 'sword', school: 'book', territory: 'flag', dispatch: 'users', kingdom: 'globe' };
+const TAB_ICON = { rank: 'crown', knight: 'sword', school: 'book', territory: 'flag', dispatch: 'users', kingdom: 'globe', empire: 'star' };
 
 export function openDomain(tab) {
   UIState.kingdomSheet = null;
-  const next = TABS.includes(tab) ? tab : (TABS.includes(UIState.domainTab) ? UIState.domainTab : 'rank');
+  const tabs = visibleTabs(s());
+  const next = tabs.includes(tab) ? tab : (tabs.includes(UIState.domainTab) ? UIState.domainTab : 'rank');
   UIState.domainTab = next;
   if (next === 'kingdom') setTimeout(() => checkSiegeAutoOpen(), 60);
   const node = openModal({
@@ -118,7 +125,8 @@ export function openIncomeSheet() {
 
 function domainHTML() {
   const st = s();
-  const tab = TABS.includes(UIState.domainTab) ? UIState.domainTab : 'rank';
+  const tabs = visibleTabs(st);
+  const tab = tabs.includes(UIState.domainTab) ? UIState.domainTab : 'rank';
   const rank = B.rankOf(st);
   const tier = B.rankTier(st);
   return `
@@ -133,7 +141,7 @@ function domainHTML() {
       <button class="icon-btn dom-x" data-close="modal" aria-label="${t('common.close')}">${icon('x')}</button>
     </div>
     <div class="dom-tabs">
-      ${TABS.map((id) => `<button class="dom-tab ${tab === id ? 'on' : ''}" data-act="domTab" data-tab="${id}">
+      ${tabs.map((id) => `<button class="dom-tab ${tab === id ? 'on' : ''}" data-act="domTab" data-tab="${id}">
         ${icon(TAB_ICON[id])}
         <span>${esc(L(TAB_LABEL[id]))}</span>
       </button>`).join('')}
@@ -143,7 +151,8 @@ function domainHTML() {
         : tab === 'knight' ? knightTab()
           : tab === 'school' ? schoolTab()
             : tab === 'territory' ? territoryTab()
-              : tab === 'dispatch' ? dispatchTab() : kingdomTab()}
+              : tab === 'dispatch' ? dispatchTab()
+                : tab === 'empire' ? empireHTML(UIState.empireSub) : kingdomTab()}
     </div>`;
 }
 
@@ -205,7 +214,7 @@ function rankTab() {
   const castleLvCard = st.domain.castle
     ? `<div class="castle-lv-card">
         <div class="clc-head">
-          <div class="clc-title">${icon('castle')}${esc(t('dom.castleLv', { n: ci.lv }))}</div>
+          <div class="clc-title">${icon('castle')}${esc(t('dom.castleLv', { n: ci.lv }))}${ci.palace ? ` <small class="clc-palace">${esc(L({ ko: '황궁', ja: '皇宮' }))}</small>` : ''}</div>
           <div class="clc-mul">${esc(L({ ko: '영지 수익', ja: '領地収入' }))} <b>+${Math.round(ci.income * 100)}%</b></div>
         </div>
         ${bar(ci.lv / CASTLE_MAX_LV, 'castle')}
@@ -240,16 +249,26 @@ function rankTab() {
         <button class="btn btn-primary wide" data-act="domTab" data-tab="kingdom" style="margin-top:6px">${icon('globe')} ${esc(t('king.title'))}</button>`
       : '';
 
-  // 황제 칭호 — 전용 시스템(정치·시장·연구)은 v4 예정
+  // 황제 — 즉위 전에는 조건 안내, 즉위 후에는 정치·시장·연구 탭으로
   const emperorCard = tier >= 3
     ? `<div class="emperor-card">
         <div class="ec-badge">${icon('crown')}</div>
         <div class="ec-body">
-          <div class="ec-title">${esc(t('dom.emperorTitle'))} <small>${esc(L({ ko: 'v4 예정', ja: 'v4予定' }))}</small></div>
+          <div class="ec-title">${esc(t('dom.emperorTitle'))}</div>
           <p class="ec-note">${esc(t('dom.emperorNote'))}</p>
         </div>
+        <button class="btn btn-primary sm" data-act="domTab" data-tab="empire">${icon('star')} ${esc(L({ ko: '황제 탭', ja: '皇帝タブ' }))}</button>
       </div>`
-    : '';
+    : tier === 2
+      ? `<div class="emperor-card locked">
+          <div class="ec-badge">${icon('crown')}</div>
+          <div class="ec-body">
+            <div class="ec-title">${esc(t('dom.emperorTitle'))} <small>${esc(L({ ko: '다음 계급', ja: '次の階級' }))}</small></div>
+            <p class="ec-note">${esc(L({ ko: '대륙 8개국 · 영주성 Lv20 · 졸업생 10명 · 민심 55 · 휘장 15를 채우면 즉위한다.', ja: '大陸8か国・領主城Lv20・卒業生10人・民心55・勲章15を満たすと即位する。' }))}</p>
+          </div>
+          <button class="btn btn-soft sm" data-act="domTab" data-tab="empire">${icon('crown')} ${esc(L({ ko: '즉위 조건', ja: '即位条件' }))}</button>
+        </div>`
+      : '';
 
   return `
     <div class="rank-banner">

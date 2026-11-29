@@ -1,35 +1,43 @@
 // 게임 액션 — 상태 변경은 전부 여기를 지나간다.
-import { BUILDINGS, BUILDING_BY_ID, CASTLE } from '../data/buildings.js?v=4.0.0-rc1';
-import { FELLOWS, FELLOW_BY_ID } from '../data/fellows.js?v=4.0.0-rc1';
+import { BUILDINGS, BUILDING_BY_ID, CASTLE } from '../data/buildings.js?v=4.0.0';
+import { FELLOWS, FELLOW_BY_ID } from '../data/fellows.js?v=4.0.0';
 import {
   BONDS, BOND_BY_ID, bondStage, BOND_INCOME, BOND_POWER, BOND_REWARD,
-} from '../data/bonds.js?v=4.0.0-rc1';
-import { STAGE_BY_N, SCENES } from '../data/stages.js?v=4.0.0-rc1';
-import { DAILY_QUESTS, DAILY_BONUS, ACHIEVEMENTS } from '../data/quests.js?v=4.0.0-rc1';
+} from '../data/bonds.js?v=4.0.0';
+import { STAGE_BY_N, SCENES } from '../data/stages.js?v=4.0.0';
+import { DAILY_QUESTS, DAILY_BONUS, ACHIEVEMENTS } from '../data/quests.js?v=4.0.0';
 import {
   DUNGEONS, trialReq, bossHp, BOSS_TIERS, BOSS_NAMES, BOSS_ATTEMPTS, GOLEM_HOURS,
-} from '../data/dungeons.js?v=4.0.0-rc1';
+} from '../data/dungeons.js?v=4.0.0';
 import {
   NODES, NODE_BY_ID, KNIGHT_MAX, knightCost, SCHOOL_MAX_STUDENTS, SCHOOL_TOTAL, GRAD_POINTS,
   GROW_PER_MIN, enrollCost, CHILD_NAMES, soldierCap, recruitCost, trainCost,
   ARMY_MAX_TRAIN, STEWARD_REQ, KING_REQ,
-  CASTLE_MAX_LV, castleCost, castleIncomeBonus,
-} from '../data/domain.js?v=4.0.0-rc1';
+  CASTLE_MAX_LV, PALACE_MAX_LV, castleCost, castleIncomeBonus,
+} from '../data/domain.js?v=4.0.0';
 import {
   KINGDOMS, KINGDOM_BY_ID, campaignPhase, campaignRemain, marchMs, siegeMs, kingdomBonus,
-} from '../data/kingdom.js?v=4.0.0-rc1';
+} from '../data/kingdom.js?v=4.0.0';
 import {
   DISPATCH_SLOTS, TEAM_SIZE, GREAT_RATE, GREAT_MUL, DISPATCH_AFFECTION,
   MISSION_BY_ID, missionFor, tagMatch, teamCap, tagsOf,
-} from '../data/dispatch.js?v=4.0.0-rc1';
-import { EPISODES, EPISODE_BY_ID } from '../data/episodes.js?v=4.0.0-rc1';
-import * as B from './balance.js?v=4.0.0-rc1';
-import * as M from './mods.js?v=4.0.0-rc1';
-import { G, touch, dayKey } from './state.js?v=4.0.0-rc1';
-import { refreshTimers } from './save.js?v=4.0.0-rc1';
+} from '../data/dispatch.js?v=4.0.0';
+import { EPISODES, EPISODE_BY_ID } from '../data/episodes.js?v=4.0.0';
+import * as B from './balance.js?v=4.0.0';
+import * as M from './mods.js?v=4.0.0';
+import * as P from './politics.js?v=4.0.0';
+import * as IMP from './imperial.js?v=4.0.0';
+import { useGift, giftCredits } from './store.js?v=4.0.0';
+import { G, touch, dayKey } from './state.js?v=4.0.0';
+import { refreshTimers } from './save.js?v=4.0.0';
 
 export const S = () => G.s;
 export const income = () => B.totalIncome(G.s);
+
+/** 후반 보상 공식 — 골드 = max(고정값, 현재 순수익 × N초). "왜 이 숫자인지"가 화면에 보인다. */
+export function rewardGold(sec, fixed) {
+  return Math.max(Math.round(fixed || 0), Math.round(income() * (sec || 0)));
+}
 export const power = () => B.teamPower(G.s);
 export const topFellows = (s, n) => B.topFellows(s || G.s, n || 5);
 export const partySkills = (s) => B.partySkills(s || G.s);
@@ -110,9 +118,10 @@ export function checkFellowUnlocks() {
     } else if (u.type === 'dispatch') {
       // 파견(4C-2): 누적 완료 횟수가 조건 — n53(1회)·n56(3회)이 접수소에서 합류한다.
       ok = (s.v4.dispatch.done || 0) >= (u.n || 1);
+    } else if (u.type === 'imperial') {
+      // 황제(4D): 즉위하면 황실의 문이 열리며 n48·n59가 합류한다.
+      ok = !!s.domain && s.domain.rank === 'emperor';
     }
-    // 'imperial'(4D 황제) 자리는 그 시스템이 열릴 때 조건을 채운다.
-    // 그때까지 해당 인원은 소환 풀과 증표 교환 로테이션에서 만날 수 있다(아래 exchangePool).
     if (ok) {
       grantFellow(def.id);
       got.push(def);
@@ -756,7 +765,7 @@ export function clearStage(n) {
     s.progress.stage = n;
     const r = st.reward;
     got.push(...grant({
-      gold: r.gold, crystal: r.crystal, ticket: r.ticket, token: r.token, crest: r.crest,
+      gold: rewardGold(st.boss ? 1200 : 600, r.gold), crystal: r.crystal, ticket: r.ticket, token: r.token, crest: r.crest,
       imperial: st.boss ? 2 : 0,
       potion: st.boss ? 3 : 1,
       fellow: r.fellow, soldiers: r.soldiers,
@@ -764,7 +773,7 @@ export function clearStage(n) {
     ensureUnlocks();
     if (r.ending) s.flags.ending = true;
   } else {
-    const gold = st.replayGold;
+    const gold = rewardGold(60, st.replayGold);
     s.gold += gold;
     got.push({ t: 'gold', n: gold });
   }
@@ -856,7 +865,7 @@ export function claimGolem() {
   if (Date.now() < run.end) return { ok: false, reason: 'wait', remain: run.end - Date.now() };
   const ownedIds = Object.keys(s.fellows);
   const target = ownedIds.length ? ownedIds[Math.floor(Math.random() * ownedIds.length)] : null;
-  const gold = Math.floor(income() * 120);
+  const gold = rewardGold(900, 0);
   s.dungeon.golem.run = null;
   s.stats.dungeons += 1;
   const got = grant({ gold, crystal: 40, potion: 3 });
@@ -928,6 +937,11 @@ export function attackBoss() {
     if (!s.boss.claimed.includes(i) && s.boss.total >= info.hp * tier.pct) {
       s.boss.claimed.push(i);
       got.push(...grant(tier.reward));
+      if (tier.pct >= 1) {
+        const gold = rewardGold(3600, 0);
+        s.gold += gold;
+        got.push({ t: 'gold', n: gold });
+      }
     }
   });
   touch();
@@ -1049,11 +1063,13 @@ export function buildCastle() {
 export function castleUpgradeInfo() {
   const s = S();
   const lv = s.domain.castleLv || 0;
-  const maxed = lv >= CASTLE_MAX_LV;
+  const maxed = lv >= PALACE_MAX_LV;
+  const net = income();
   return {
     lv,
     maxed,
-    cost: maxed ? 0 : castleCost(lv),
+    palace: lv >= CASTLE_MAX_LV,
+    cost: maxed ? 0 : castleCost(lv, net),
     income: castleIncomeBonus(lv),
     nextIncome: maxed ? castleIncomeBonus(lv) : castleIncomeBonus(lv + 1),
   };
@@ -1063,8 +1079,8 @@ export function upgradeCastle() {
   const s = S();
   if (!s.domain.castle) return { ok: false, reason: 'locked' };
   const lv = s.domain.castleLv || 1;
-  if (lv >= CASTLE_MAX_LV) return { ok: false, reason: 'max' };
-  const cost = castleCost(lv);
+  if (lv >= PALACE_MAX_LV) return { ok: false, reason: 'max' };
+  const cost = castleCost(lv, income());
   if (s.gold < cost) return { ok: false, reason: 'gold', cost };
   s.gold -= cost;
   s.domain.castleLv = lv + 1;
@@ -1667,9 +1683,9 @@ export function giftFellow(id) {
   const r = affRec(s, id);
   if (r.day !== dk) { r.day = dk; r.n = 0; }
   if ((r.n || 0) >= GIFT_DAILY) return { ok: false, reason: 'limit' };
-  const cost = giftCost();
-  if (s.gold < cost) return { ok: false, reason: 'gold', cost };
-  s.gold -= cost;
+  const cost = giftCredits(s) > 0 ? 0 : giftCost();
+  if (cost && s.gold < cost) return { ok: false, reason: 'gold', cost };
+  if (cost) s.gold -= cost; else useGift(s);
   r.n = (r.n || 0) + 1;
   f.aff = aff + 1;
   touch();
@@ -1885,6 +1901,7 @@ export function cheat(key) {
       return r.ok ? { ok: true } : { ok: false, reason: r.reason };
     }
     // 대륙 8영토 + 영주성 Lv20 + 졸업생 10명 + 황제 칭호 (전용 시스템은 v4)
+    // 대륙 8영토 + 영주성 Lv20 + 졸업생 10명 + 민심 55 + 휘장 15 → 황제 즉위(4D)
     case 'emperor': {
       if (!s.domain.king) {
         const kr = cheat('king');
@@ -1910,12 +1927,59 @@ export function cheat(key) {
           lastGrow: now,
         });
       }
-      s.domain.rank = 'emperor';
+      s.crest = Math.max(s.crest || 0, 20);
+      s.v4.policy.sentiment = Math.max(Number(s.v4.policy.sentiment) || 0, 62);
+      s.v4.policy.tickAt = now;
+      const r = P.promoteEmperor();
       ensureUnlocks();
       checkFellowUnlocks();
       touch();
       checkAchievements();
-      emit('rankUp', { rank: 'emperor' });
+      if (r.ok) emit('rankUp', { rank: 'emperor' });
+      return r.ok ? { ok: true } : { ok: false, reason: r.reason };
+    }
+    // 민심 30 — 반란 임계 직전 상태
+    case 'sentiment30': {
+      if (!s.v4.policy) s.v4.policy = {};
+      s.v4.policy.sentiment = 30;
+      s.v4.policy.tickAt = now;
+      touch();
+      return { ok: true, sentiment: 30 };
+    }
+    // 반란 발생 — 주기·민심과 무관하게 지금 띄운다(방어 화면 확인용)
+    case 'rebel': {
+      if (!s.domain.king) return { ok: false, reason: 'locked' };
+      s.v4.rebel = Object.assign({ nextAt: 0, lastAt: 0, wins: 0, losses: 0, pending: null }, s.v4.rebel || {});
+      s.v4.rebel.lastAt = now - 2 * 3600 * 1000;
+      s.v4.rebel.nextAt = now - 1000;
+      s.v4.rebel.pending = null;
+      const ev = P.rebelTick(s, now);
+      touch();
+      return { ok: !!s.v4.rebel.pending, pending: s.v4.rebel.pending, ev };
+    }
+    // 심연 20층 열기 (대륙 통일 필요)
+    case 'abyss20': {
+      for (const k of KINGDOMS) if (!s.domain.kingdoms[k.id]) s.domain.kingdoms[k.id] = now;
+      s.domain.king = true;
+      s.v4.abyss = Object.assign({ floor: 0, best: 0, week: '' }, s.v4.abyss || {});
+      s.v4.abyss.floor = 19;
+      s.v4.abyss.best = Math.max(20, Number(s.v4.abyss.best) || 0);
+      touch();
+      return { ok: true, floor: 19 };
+    }
+    // 유물 전부 5레벨 (유물 화면 확인용)
+    case 'relic5': {
+      s.v4.relics.mats = (s.v4.relics.mats || 0) + 40;
+      for (const rid of Object.keys(s.v4.relics.owned)) s.v4.relics.owned[rid] = 5;
+      touch();
+      return { ok: true, owned: Object.keys(s.v4.relics.owned).length };
+    }
+    // 상점 상한 리셋
+    case 'storeReset': {
+      s.v4.store.day = '';
+      s.v4.store.week = '';
+      s.v4.store.bought = {};
+      touch();
       return { ok: true };
     }
     // 행군 중인 캠페인을 지금 도착시켜 '공성 중'으로
@@ -1994,8 +2058,19 @@ export function setName(lordName, territory) {
 export function applyOffline(rew) {
   const s = S();
   if (!rew) return [];
+  // 밀린 상단 도착·연구 완료·민심·반란을 같은 순서로 정산한다(첫 실행 제외)
+  IMP.imperialTick(s, Date.now());
   s.stats.offlineClaims += 1;
   const got = grant({ gold: Math.floor(rew.gold), ticket: rew.ticket, crystal: rew.crystal, potion: rew.potions || 0 });
   checkAchievements();
   return got;
+}
+
+/* ================= 4D · 황제 단계 공개 API =================
+   UI는 상태를 바꿀 때 이 파일을 지나간다(치트·오프라인 정산과 같은 검사를 쓰기 위해). */
+export const emperorStatus = () => P.emperorStatus();
+export const promoteEmperor = () => P.promoteEmperor();
+export const imperialTick = () => IMP.imperialTick(S(), Date.now());
+export function emperorSummary() {
+  return IMP.imperialSummary(S());
 }

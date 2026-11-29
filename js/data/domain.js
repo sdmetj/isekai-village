@@ -51,19 +51,29 @@ export const FUTURE_RANKS = [
   },
 ];
 
-/* ---------- 영주성 레벨 ---------- */
+/* ---------- 영주성 · 황궁 레벨 ----------
+   20레벨까지가 '영주성'(황제 즉위 조건). 그 위는 '황궁'으로 계속 올린다.
+   황궁 비용은 순수익×20000초(약 5.5시간 생산분)로 후반 골드 싱크를 만든다 —
+   돈이 목적 없이 쌓이지 않고, 오를수록 조금씩 비싸진다(레벨당 +2%). */
 export const CASTLE_MAX_LV = 20;
-export function castleCost(lv) {
-  return Math.round(3000000 * Math.pow(1.35, lv - 1));
+export const PALACE_MAX_LV = 100;
+export function castleCost(lv, net) {
+  if (lv <= CASTLE_MAX_LV) return Math.round(3000000 * Math.pow(1.35, lv - 1));
+  const floorCost = 3000000 * Math.pow(1.35, CASTLE_MAX_LV - 1);
+  const byIncome = Math.max(0, Number(net) || 0) * 20000 * (1 + 0.02 * (lv - CASTLE_MAX_LV));
+  return Math.round(Math.max(floorCost, byIncome));
 }
 export function castleIncomeBonus(lv) {
-  return 0.10 * Math.max(0, (lv || 1) - 1);
+  const n = Math.max(0, (lv || 1) - 1);
+  return 0.10 * Math.min(n, CASTLE_MAX_LV - 1) + 0.01 * Math.max(0, n - (CASTLE_MAX_LV - 1));
 }
 export function castlePowerBonus(lv) {
-  return 0.02 * Math.max(0, (lv || 1) - 1);
+  const n = Math.max(0, (lv || 1) - 1);
+  return 0.02 * Math.min(n, CASTLE_MAX_LV - 1) + 0.005 * Math.max(0, n - (CASTLE_MAX_LV - 1));
 }
 export function castleArmyBonus(lv) {
-  return 0.08 * Math.max(0, (lv || 1) - 1);
+  const n = Math.max(0, (lv || 1) - 1);
+  return 0.08 * Math.min(n, CASTLE_MAX_LV - 1) + 0.01 * Math.max(0, n - (CASTLE_MAX_LV - 1));
 }
 
 /* ---------- 기사단 ---------- */

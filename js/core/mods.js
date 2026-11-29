@@ -2,15 +2,18 @@
 // 수익·전투력·병력의 모든 배율을 여기 한 곳에서 더하고, 항목별 기여도(breakdown)를 함께 낸다.
 // UI(수익 분해·기여도 분해)와 전투 판정이 같은 데이터를 쓰므로 화면과 판정이 어긋나지 않는다.
 // 새 시스템(정책·연구·인연·시장)은 이 파일의 리듀서에 항목을 한 줄 더하면 끝난다.
-import { BUILDINGS, BUILDING_BY_ID, ELEMENT_META } from '../data/buildings.js?v=4.0.0-rc1';
-import { FELLOW_BY_ID } from '../data/fellows.js?v=4.0.0-rc1';
-import { NODES, GRAD_BONUS, gradIncomeBonus } from '../data/domain.js?v=4.0.0-rc1';
+import { BUILDINGS, BUILDING_BY_ID, ELEMENT_META } from '../data/buildings.js?v=4.0.0';
+import { FELLOW_BY_ID } from '../data/fellows.js?v=4.0.0';
+import { NODES, GRAD_BONUS, gradIncomeBonus } from '../data/domain.js?v=4.0.0';
 import {
   knightIncomeBonus, knightPowerBonus, knightArmyBonus,
   castleIncomeBonus, castlePowerBonus, castleArmyBonus, armyPower,
-} from '../data/domain.js?v=4.0.0-rc1';
-import { kingdomBonus } from '../data/kingdom.js?v=4.0.0-rc1';
-import { BONDS, BOND_INCOME, BOND_POWER, bondStage } from '../data/bonds.js?v=4.0.0-rc1';
+} from '../data/domain.js?v=4.0.0';
+import { kingdomBonus } from '../data/kingdom.js?v=4.0.0';
+import { BONDS, BOND_INCOME, BOND_POWER, bondStage } from '../data/bonds.js?v=4.0.0';
+import { policyAgg, sentimentMods } from '../data/policy.js?v=4.0.0';
+import { researchAgg } from '../data/research.js?v=4.0.0';
+import { relicAgg } from '../data/relics.js?v=4.0.0';
 
 /* ---------- 기본 수치 ---------- */
 export const GRADE_POWER = { R: 150, SR: 450, SSR: 1150, UR: 3200 };
@@ -84,10 +87,66 @@ export const UPKEEP_FOOD_PER_TRAIN = 0.05;  // 훈련 단계당 추가
 export const FOOD_BASE = 6;                 // 마을 공동 경작(기본 식량)
 export const FOOD_BAKERY = 2.2;             // 제과점 레벨당 식량
 export const FOOD_INN = 0.6;                // 여관 레벨당 식량
-export const FOOD_PRICE_RATE = 0.00004;     // 식량 가격은 영지 물가(수익)를 따라 오른다
+export const FOOD_PRICE_RATE = 0.00012;     // 식량 가격은 영지 물가(수익)를 따라 오른다 (B8: 유지비 5~8%대)
 export const FOOD_PRICE_MIN = 2;
 
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+/* ---------- 황제 단계 (4D) — 정치·연구·유물·민심을 한 리듀서로 ----------
+   새 시스템이 붙어도 이 함수의 항목만 늘리면 수익·전투·병력·유지비가 같이 움직인다. */
+export function imperialMods(state) {
+  const pol = policyAgg(state);
+  const res = researchAgg(state);
+  const rel = relicAgg(state);
+  const v = (state && state.v4) || {};
+  const sent = (v.policy && v.policy.sentiment != null) ? Number(v.policy.sentiment) : 60;
+  const sm = sentimentMods(sent);
+  const taxed = (v.policy && Number(v.policy.taxPenaltyUntil) > Date.now()) ? -0.5 : 0;
+  const foodBuff = (v.store && Number(v.store.foodUntil) > Date.now()) ? 0.5 : 1;
+  return {
+    sentiment: sent,
+    sentLevel: sm.level,
+    sentIncome: sm.income,
+    taxPenalty: taxed,
+    income: pol.income + pol.prod + res.income + rel.income + sm.income + taxed,
+    army: pol.army + res.army,
+    power: res.power + rel.power,
+    upkeep: Math.min(0.6, res.upkeep + rel.upkeep),
+    foodMul: foodBuff,
+    foodUse: pol.foodUse,
+    market: pol.market + res.market + rel.market,
+    dispatchReward: rel.dispatch,
+    research: pol.research,
+    rebel: pol.rebel + res.rebel,
+    siege: pol.siege,
+    sentimentGain: pol.sentiment + res.sentiment,
+    staffCap: res.staffCap,
+    dispatchSlots: res.dispatch,
+    policySlots: res.policy,
+    storeCap: res.storeCap,
+    relicSlot: res.relicSlot,
+    skill: res.skill,
+    adv: res.adv,
+    potion: res.potion,
+    bond: res.bond,
+    awaken: res.awaken,
+    abyssFloor: res.abyssFloor,
+    abyssReward: res.abyssReward,
+    policy: pol,
+    research: res,
+    relic: rel,
+  };
+}
+
+/** 일꾼 상한 — 기본 15, 연구 `내정 3`이 +2 */
+export function staffCapOf(state) {
+  return STAFF_MAX + researchAgg(state).staffCap;
+}
+
+/** 각성 상한 — 기본 5, 연구 `마도 5`가 +1 */
+export function awMaxOf(state) {
+  return Math.min(AW_MAX_RESEARCH, AW_MAX + researchAgg(state).awaken);
+}
 
 /* ---------- 동료 ---------- */
 /** 영지 생산 — 약초점·마법상점이 분당 만들어 내는 전투력 물약 */
@@ -97,7 +156,7 @@ export function potionRate(state) {
   const m = state.buildings.magic;
   if (h && h.lv) lv += h.lv;
   if (m && m.lv) lv += m.lv;
-  return lv * POTION_RATE;
+  return lv * POTION_RATE * (1 + researchAgg(state).potion);
 }
 
 /** 동료 전투력 (고유 스킬 화력 · 각성 · 물약 · 호감도 포함) */
@@ -218,7 +277,8 @@ export function powerIncomeBonus(state) {
 export function bondMods(state) {
   let pairs = 0;
   for (const b of BONDS) if (bondStage(state, b) >= 1) pairs += 1;
-  return { pairs, income: BOND_INCOME * pairs, power: BOND_POWER * pairs };
+  const mul = 1 + researchAgg(state).bond;
+  return { pairs, income: BOND_INCOME * pairs * mul, power: BOND_POWER * pairs * mul };
 }
 
 /** 성주 이후의 % 배율 묶음 */
@@ -237,7 +297,9 @@ export function stewardMuls(state) {
 
 export function incomeMul(state) {
   const m = stewardMuls(state);
-  return 1 + m.knight + m.castle + m.nodes + m.kingdom + m.prestige + bondMods(state).income;
+  const imp = imperialMods(state);
+  return 1 + m.knight + m.castle + m.nodes + m.kingdom + m.prestige + bondMods(state).income
+    + imp.policy.income + imp.policy.prod + imp.research.income + imp.relic.income + imp.sentIncome + imp.taxPenalty;
 }
 
 export function baseIncome(state) {
@@ -260,13 +322,14 @@ export function foodSupply(state) {
  */
 export function upkeepInfo(state, gross) {
   const d = state.domain || {};
+  const imp = imperialMods(state);
   const soldiers = Math.max(0, Math.floor(d.soldiers || 0));
   const train = Math.max(1, Math.floor(d.train || 1));
-  const need = soldiers * (UPKEEP_FOOD_PER_SOLDIER + UPKEEP_FOOD_PER_TRAIN * train);
+  const need = soldiers * (UPKEEP_FOOD_PER_SOLDIER + UPKEEP_FOOD_PER_TRAIN * train) * (1 + Math.max(-0.5, imp.foodUse));
   const supply = foodSupply(state);
   const short = Math.max(0, need - supply);
   const price = Math.max(FOOD_PRICE_MIN, Math.max(0, gross) * FOOD_PRICE_RATE);
-  const raw = short * price;
+  const raw = short * price * (1 - imp.upkeep) * imp.foodMul;
   const cap = Math.max(0, gross) * UPKEEP_CAP;
   const cost = Math.min(raw, cap);
   const feed = need > 0 ? Math.min(1, supply / need) : 1;
@@ -300,6 +363,8 @@ export function incomeMods(state) {
   const m = stewardMuls(state);
   const bond = bondMods(state);
   const tax = domainTax(state);
+  const imp = imperialMods(state);
+  const polPct = imp.policy.income + imp.policy.prod;
   const rows = [
     { k: 'facility', amt: core, value: core },
     { k: 'placement', amt: place, value: place },
@@ -312,14 +377,19 @@ export function incomeMods(state) {
     { k: 'kingdom', pct: m.kingdom, amt: sub * m.kingdom, value: sub * m.kingdom },
     { k: 'bond', pct: bond.income, amt: sub * bond.income, value: sub * bond.income },
     { k: 'prestige', pct: m.prestige, amt: sub * m.prestige, value: sub * m.prestige },
+    { k: 'policy', pct: polPct, amt: sub * polPct, value: sub * polPct },
+    { k: 'research', pct: imp.research.income, amt: sub * imp.research.income, value: sub * imp.research.income },
+    { k: 'relic', pct: imp.relic.income, amt: sub * imp.relic.income, value: sub * imp.relic.income },
+    { k: 'sentiment', pct: imp.sentIncome, amt: sub * imp.sentIncome, value: sub * imp.sentIncome },
+    { k: 'penalty', pct: imp.taxPenalty, amt: sub * imp.taxPenalty, value: sub * imp.taxPenalty },
     { k: 'tax', amt: tax, value: tax },
   ];
-  const gross = rows.reduce((sum, r) => sum + r.amt, 0);
+  const gross = Math.max(0, rows.reduce((sum, r) => sum + r.amt, 0));
   const upkeep = upkeepInfo(state, gross);
   const net = gross - upkeep.cost;
   return {
     rows, gross, net, total: net, tax, sub, facilities: core, placement: place, assist, grad, achieve,
-    muls: m, bond, upkeep, upkeepRow: { k: 'upkeep', amt: -upkeep.cost, value: -upkeep.cost },
+    muls: m, bond, imperial: imp, upkeep, upkeepRow: { k: 'upkeep', amt: -upkeep.cost, value: -upkeep.cost },
   };
 }
 
@@ -339,7 +409,7 @@ export function teamCorePower(state) {
   return sum;
 }
 
-/** 기본 전투력 = 편성 합계 × 기사단 × 영주성 × 대륙 × 인연 */
+/** 기본 전투력 = 편성 합계 × 기사단 × 영주성 × 대륙 × 인연 × (연구·유물) */
 export function powerMods(state) {
   const d = state.domain || {};
   const core = teamCorePower(state);
@@ -347,20 +417,23 @@ export function powerMods(state) {
   const ca = d.castle ? castlePowerBonus(d.castleLv || 1) : 0;
   const kg = kingdomBonus(state).powerMul;
   const bd = bondMods(state).power;
-  const base = Math.round(core * (1 + kn) * (1 + ca) * (1 + kg) * (1 + bd));
+  const imp = imperialMods(state);
+  const impMul = 1 + imp.power;
   const r1 = Math.round(core);
   const r2 = Math.round(core * kn);
   const r3 = Math.round(core * (1 + kn) * ca);
   const r4 = Math.round(core * (1 + kn) * (1 + ca) * kg);
-  const r5 = base - r1 - r2 - r3 - r4;
+  const r5 = Math.round(core * (1 + kn) * (1 + ca) * (1 + kg) * bd);
+  const base = Math.round(core * (1 + kn) * (1 + ca) * (1 + kg) * (1 + bd) * impMul);
   return {
-    core, base, knight: kn, castle: ca, kingdom: kg, bond: bd,
+    core, base, knight: kn, castle: ca, kingdom: kg, bond: bd, imperial: imp.power,
     rows: [
       { k: 'base', amt: r1, value: core },
       { k: 'knight', pct: kn, amt: r2, value: core * kn },
       { k: 'castle', pct: ca, amt: r3, value: core * (1 + kn) * ca },
       { k: 'kingdom', pct: kg, amt: r4, value: core * (1 + kn) * (1 + ca) * kg },
       { k: 'bond', pct: bd, amt: r5, value: core * (1 + kn) * (1 + ca) * (1 + kg) * bd },
+      { k: 'imperial', pct: imp.power, amt: base - r1 - r2 - r3 - r4 - r5, value: core * (1 + kn) * (1 + ca) * (1 + kg) * (1 + bd) * imp.power },
     ],
   };
 }
@@ -405,8 +478,9 @@ export function elementOf(unit) {
 export function comboMods(state, enemyEl) {
   const party = (state.party || []).map((id) => FELLOW_BY_ID[id]).filter(Boolean);
   const el = enemyEl || null;
+  const res = researchAgg(state);
   const adv = el ? party.filter((d) => beats(d.el, el)).length : 0;
-  const elementPct = adv ? Math.min(ADV_CAP, adv * ADV_PER_MEMBER) : 0;
+  const elementPct = adv ? Math.min(ADV_CAP, adv * (ADV_PER_MEMBER + res.adv)) : 0;
 
   const counts = {};
   for (const d of party) counts[d.el] = (counts[d.el] || 0) + 1;
@@ -424,7 +498,7 @@ export function comboMods(state, enemyEl) {
   const rolePct = (front ? ROLE_FRONT : 0) + (back ? ROLE_BACK : 0);
 
   const skills = partySkills(state);
-  const skillDmg = skills.reduce((sum, c) => sum + (c.dmg || 0), 0);
+  const skillDmg = skills.reduce((sum, c) => sum + (c.dmg || 0), 0) * (1 + res.skill);
   const pct = elementPct + formPct + rolePct;
   return {
     enemyEl: el, partySize: party.length, adv, elementPct, formPct, formKind, maxSame,
@@ -458,7 +532,8 @@ export function battlePower(state, enemyEl) {
 /* ---------- 병력 ---------- */
 export function armyMods(state) {
   const d = state.domain || {};
-  const soldier = armyPower(state);
+  const imp = imperialMods(state);
+  const soldier = Math.round(armyPower(state) * (1 + imp.army));
   const vanguard = Math.round(powerMods(state).base * VANGUARD_RATE);
   return {
     soldier, vanguard, total: soldier + vanguard,

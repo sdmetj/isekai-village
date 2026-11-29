@@ -32,6 +32,8 @@ def dump():
     buildings = []
     for m in re.finditer(r"id: '(\w+)', el: '(\w+)', b0: (\d+), unlockStage: (\d+), art: '(\w+)'", seg):
         buildings.append(dict(id=m.group(1), el=m.group(2), b0=int(m.group(3)), unlockStage=int(m.group(4))))
+    m_wall = re.search(r"wall: \{[^}]*cost: \{ gold: (\d+), crystal: (\d+) \}", buildings_src)
+    m_castle = re.search(r"castle: \{[^}]*cost: \{ gold: (\d+), crystal: (\d+) \}", buildings_src)
     mods = read('js/core/mods.js')
     stages = read('js/data/stages.js')
     domain = read('js/data/domain.js')
@@ -59,10 +61,10 @@ def dump():
         REQ_GROWTH_LATE=num(stages, 'REQ_GROWTH_LATE'),
         STAGE_CLEAR_N=600,
         STEWARD_REQ=dict(buildings=8, minLv=30),
-        WALL_GOLD=3000000.0,
-        WALL_CRYSTAL=400.0,
-        CASTLE_GOLD=25000000.0,
-        CASTLE_CRYSTAL=3000.0,
+        WALL_GOLD=float(m_wall.group(1)) if m_wall else 3000000.0,
+        WALL_CRYSTAL=float(m_wall.group(2)) if m_wall else 400.0,
+        CASTLE_GOLD=float(m_castle.group(1)) if m_castle else 25000000.0,
+        CASTLE_CRYSTAL=float(m_castle.group(2)) if m_castle else 2000.0,
     )
     return out
 

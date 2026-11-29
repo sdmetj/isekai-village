@@ -1,5 +1,5 @@
 // 아이콘 · 문양 · 게임 이미지 경로
-export const ASSET_VER = 'v4.0.0-rc1';
+export const ASSET_VER = 'v4.0.0';
 
 export function asset(path) {
   return `${path}${path.includes('?') ? '&' : '?'}v=${ASSET_VER}`;
@@ -39,6 +39,8 @@ const I = {
   timer: `<path d="M12 7.6a5.6 5.6 0 1 1 0 11.2 5.6 5.6 0 0 1 0-11.2z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 3.4v2.4M9.6 2.8h4.8M12 12v3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>`,
   potion: `<path d="M10 3.2h4v3.2h-4z" fill="#D8E6F5" stroke="#4A5876" stroke-width="1.1"/><path d="M9.2 6.4h5.6l3 6.2a5.6 5.6 0 0 1-5 8.2h-1.6a5.6 5.6 0 0 1-5-8.2z" fill="url(#gRose)" stroke="#8E3D52" stroke-width="1.2" stroke-linejoin="round"/><path d="M8.6 13.4h6.8" stroke="#FFF6E0" stroke-width="1.1" opacity=".7"/><circle cx="12" cy="16.6" r="1.5" fill="#FFF6E0" opacity=".85"/>`,
   gift: `<rect x="3.4" y="9.2" width="17.2" height="11.2" rx="1.8" fill="currentColor" opacity="0.18"/><rect x="3.4" y="9.2" width="17.2" height="11.2" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M12 9.2v11.2M3.4 13h17.2" stroke="currentColor" stroke-width="1.5"/><path d="M12 9c-3-4.4-6.6-3-6.6-.4 0 1.4 2 2 6.6 2s6.6-.6 6.6-2c0-2.6-3.6-4-6.6.4z" fill="none" stroke="currentColor" stroke-width="1.4"/>`,
+  shop: `<path d="M5.6 8.4h12.8l-1.3 11.2H6.9z" fill="currentColor" opacity="0.2"/><path d="M5.6 8.4h12.8l-1.3 11.2H6.9z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 8.4V6.6a3 3 0 0 1 6 0v1.8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M9.6 12.2h4.8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>`,
+  coin: `<circle cx="12" cy="12" r="8.4" fill="url(#gGold)" stroke="#8B5E16" stroke-width="1.3"/><circle cx="12" cy="12" r="6.2" fill="none" stroke="#8B5E16" stroke-width="0.9" opacity="0.5"/><path d="M12 7.6l1.4 2.8 3.1.4-2.2 2.1.5 3-2.8-1.5-2.8 1.5.5-3-2.2-2.1 3.1-.4z" fill="#7A5410"/>`,
 };
 
 export function icon(name, cls = '') {

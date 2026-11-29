@@ -1,26 +1,28 @@
 // 부트 · HUD · 탭 · 설정 · 이름 · 스토리 · 루프
-import { G, newState } from './core/state.js?v=4.0.0-rc1';
-import { loadSaved, saveNow, refreshTimers, offlineReward, readJSONFile, exportJSON, clearSaved, pushBackup, maybeAutoBackup, importSummary, backupInfo } from './core/save.js?v=4.0.0-rc1';
-import * as A from './core/actions.js?v=4.0.0-rc1';
-import * as B from './core/balance.js?v=4.0.0-rc1';
-import { setLang, lang, t, L, fillNames } from './data/i18n.js?v=4.0.0-rc1';
-import { BUILDINGS } from './data/buildings.js?v=4.0.0-rc1';
+import { G, newState } from './core/state.js?v=4.0.0';
+import { loadSaved, saveNow, refreshTimers, offlineReward, readJSONFile, exportJSON, clearSaved, pushBackup, maybeAutoBackup, importSummary, backupInfo } from './core/save.js?v=4.0.0';
+import * as A from './core/actions.js?v=4.0.0';
+import * as B from './core/balance.js?v=4.0.0';
+import { setLang, lang, t, L, fillNames } from './data/i18n.js?v=4.0.0';
+import { BUILDINGS } from './data/buildings.js?v=4.0.0';
 import {
   fmt, fmtInt, fmtTime, icon, esc, setRefresher, refreshUI, toast, openModal, closeModal,
   confirmBox, overlayOpen, UIState, act, $, rankEmblem, bindActions,
-} from './ui/common.js?v=4.0.0-rc1';
-import { renderVillage, stopMapLife, openBuildingSheet, timePhase, takeWalkersRebuilt } from './ui/map.js?v=4.0.0-rc1';
-import { renderAdventure } from './ui/adventure.js?v=4.0.0-rc1';
-import { renderFellows } from './ui/fellows.js?v=4.0.0-rc1';
-import { renderSummon } from './ui/summon.js?v=4.0.0-rc1';
-import { isBattleOpen } from './ui/battle.js?v=4.0.0-rc1';
-import { isWarOpen } from './ui/war.js?v=4.0.0-rc1';
-import { openDomain, refreshDomainBody, checkSiegeAutoOpen } from './ui/domain.js?v=4.0.0-rc1';
-import { RANKS } from './data/domain.js?v=4.0.0-rc1';
-import { KINGDOM_BY_ID } from './data/kingdom.js?v=4.0.0-rc1';
-import { setMuted, setBgmVolume, setSfxVolume, playBgm, armAudio, isMuted, sfx, audioState } from './audio.js?v=4.0.0-rc1';
+} from './ui/common.js?v=4.0.0';
+import { renderVillage, stopMapLife, openBuildingSheet, timePhase, takeWalkersRebuilt } from './ui/map.js?v=4.0.0';
+import { renderAdventure } from './ui/adventure.js?v=4.0.0';
+import { renderFellows } from './ui/fellows.js?v=4.0.0';
+import { renderSummon } from './ui/summon.js?v=4.0.0';
+import { isBattleOpen } from './ui/battle.js?v=4.0.0';
+import { isWarOpen } from './ui/war.js?v=4.0.0';
+import { openDomain, refreshDomainBody, checkSiegeAutoOpen } from './ui/domain.js?v=4.0.0';
+import { imperialTick } from './core/imperial.js?v=4.0.0';
+import { RANKS } from './data/domain.js?v=4.0.0';
+import { RESEARCH_BY_ID } from './data/research.js?v=4.0.0';
+import { KINGDOM_BY_ID } from './data/kingdom.js?v=4.0.0';
+import { setMuted, setBgmVolume, setSfxVolume, playBgm, armAudio, isMuted, sfx, audioState } from './audio.js?v=4.0.0';
 
-window.__build = '4.0.0-rc1';
+window.__build = '4.0.0';
 window.__audioState = audioState;
 // 디버그·QA용: 수익/전투/병력 집게 결과를 그대로 확인할 수 있게 노출한다
 window.__mods = () => (G.s ? B.mods(G.s) : null);
@@ -65,6 +67,7 @@ function boot() {
   A.checkFellowUnlocks();
   A.checkBondRewards();
   A.checkAchievements();
+  imperialTick(G.s, Date.now());
   G.s.lastSeen = Date.now();
 
   setMuted(!!G.s.sound.muted);
@@ -209,6 +212,7 @@ function renderTopbar() {
       <span class="res token"><i>${icon('token')}</i><b data-res="token">${fmt(st.token)}</b></span>
       <span class="res soldier"><i>${icon('soldier')}</i><b data-res="soldier">${fmt(st.domain.soldiers)}</b></span>
       <span class="res income" data-act="openIncome" role="button" tabindex="0"><i>${icon('clock')}</i><b data-res="income">${fmt(A.income())}</b><small>${t('common.perSec')}</small></span>
+      <button class="res shop" data-act="storeOpen" aria-label="${esc(L({ ko: '상점', ja: '商店' }))}">${icon('shop')}</button>
     </div>`;
 }
 
@@ -582,6 +586,7 @@ function notifySaveFail() {
 /* ---------------- 루프 ---------------- */
 let lastTick = Date.now();
 let lastBgmCheck = 0;
+let lastImperial = 0;
 
 function startLoop() {
   setInterval(tick, 250);
@@ -631,6 +636,20 @@ function tick() {
 
   if (refreshTimers(G.s)) { /* 날짜가 바뀌었거나 아이가 자랐다 */ }
   watchCampaigns();
+  if (now - lastImperial > 5000) {
+    lastImperial = now;
+    const ev = imperialTick(G.s, now);
+    if (ev && ev.rebel && ev.rebel.pending) {
+      toast(t('toast.rebel'), { kind: 'warn', icon: 'shield', ms: 4200 });
+      sfx('error');
+    }
+    if (ev && ev.research) {
+      const node = RESEARCH_BY_ID[ev.research];
+      toast(t('toast.researchDone', { name: node ? L(node.name) : '' }), { icon: 'book' });
+      saveNow();
+      refreshUI();
+    }
+  }
   G.s.gold += A.income() * dt;
   A.syncUpkeep();
 

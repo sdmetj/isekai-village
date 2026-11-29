@@ -94,7 +94,7 @@ export const CASTLE = {
     req: { buildings: 8, minLv: 30 },
   },
   castle: {
-    id: 'castle', art: 'castle', cost: { gold: 25000000, crystal: 3000 },
+    id: 'castle', art: 'castle', cost: { gold: 25000000, crystal: 2000 },
     name: { ko: '영주성', ja: '領主城' },
     desc: {
       ko: '성벽 안쪽에 영주성의 첨탑이 올라간다. 영주에서 성주로. 부르는 이름이 달라진다.',

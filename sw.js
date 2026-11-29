@@ -1,7 +1,7 @@
 /* 《이세계 영지》 v4 — 서비스 워커
    온라인일 때는 네트워크 우선 → 배포 직후 최신 코드가 바로 반영됩니다.
    오프라인이면 설치 시점에 받아둔 캐시로 실행됩니다. */
-const CACHE = 'isekai-territory-v4.0.0-rc1';
+const CACHE = 'isekai-territory-v4.0.0';
 const ASSETS = [
   './',
   './index.html',
@@ -13,8 +13,21 @@ const ASSETS = [
   './js/core/mods.js',
   './js/core/save.js',
   './js/core/state.js',
+  './js/core/market.js',
+  './js/core/research.js',
+  './js/core/politics.js',
+  './js/core/store.js',
+  './js/core/relics.js',
+  './js/core/abyss.js',
+  './js/core/imperial.js',
   './js/data/bonds.js',
   './js/data/dispatch.js',
+  './js/data/policy.js',
+  './js/data/market.js',
+  './js/data/research.js',
+  './js/data/relics.js',
+  './js/data/store.js',
+  './js/data/abyss.js',
   './js/data/episodes.js',
   './js/data/buildings.js',
   './js/data/domain.js',
@@ -32,6 +45,7 @@ const ASSETS = [
   './js/ui/battle.js',
   './js/ui/common.js',
   './js/ui/domain.js',
+  './js/ui/empire.js',
   './js/ui/fellows.js',
   './js/ui/map.js',
   './js/ui/sprites.js',

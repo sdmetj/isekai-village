@@ -1,5 +1,5 @@
 // 게임 상태 — 생성 · 시간 키 · 마이그레이션 (v1·v2 저장도 이어서 쓸 수 있다)
-import { FELLOWS } from '../data/fellows.js?v=4.0.0-rc1';
+import { FELLOWS } from '../data/fellows.js?v=4.0.0';
 
 export const SAVE_KEY = 'isekai_territory_save_v2';
 export const LEGACY_KEY = 'isekai_village_save_v1';
@@ -24,20 +24,24 @@ export function defaultTerritory(lang) {
   return lang === 'ja' ? '暁の領地' : '새벽빛 영지';
 }
 
-/** V4 스키마 골격 — 4C(파견·인연·호감도) · 4D(정치·시장·연구·유물·상점·심연)가 채울 자리 */
+/** V4 스키마 골격 — 4C(파견·인연·호감도) · 4D(정치·시장·연구·유물·상점·심연·반란)가 채운 자리 */
 export function defaultV4() {
   return {
     schema: 4,
     memo: '',                       // 마이그레이션 메모(첫 v4 전환 시각 등)
-    policy: { slots: [],sentiment: 60, petitionsDay: '', petitionsDone: [], lastSwap: 0 },
-    market: { goods: {}, routes: [], lastTick: 0 },
+    policy: {
+      slots: [], sentiment: 60, petitionsDay: '', petitionsDone: [], list: [],
+      lastSwap: '', tickAt: 0, day: '', taxPenaltyUntil: 0, bonus: { market: 0, army: 0 },
+    },
+    market: { goods: {}, active: '', leg: null, lastTick: 0, done: 0, profit: 0 },
     research: { nodes: {}, running: null },
-    relics: { slots: { crown: null, seal: null, chalice: null }, owned: {}, mats: 0 },
+    relics: { slots: { crown: null, seal: null, chalice: null, ring: null }, owned: {}, mats: 0 },
+    rebel: { nextAt: 0, lastAt: 0, wins: 0, losses: 0, pending: null },
     // 4C: 파견 3팀 — 팀 슬롯은 항상 3칸(잠금은 teamCap으로 판단). done = 누적 완료(해금 조건)
     dispatch: { teams: [null, null, null], day: '', done: 0, seq: 0 },
     bonds: { pairs: {}, marks: {}, affMarks: {} },
     affection: {},
-    store: { day: '', week: '', bought: {} },
+    store: { day: '', week: '', bought: {}, gifts: 0, foodUntil: 0 },
     abyss: { floor: 0, best: 0, week: '' },
     briefing: { lastSeenAt: 0, lastEvents: [] },
   };
@@ -65,11 +69,13 @@ export function normalizeV4(raw) {
   out.schema = 4;
   out.memo = typeof src.memo === 'string' ? src.memo : '';
   out.policy = Object.assign({}, base.policy, src.policy || {});
+  out.policy.bonus = Object.assign({}, base.policy.bonus, (src.policy || {}).bonus || {});
   out.market = Object.assign({}, base.market, src.market || {});
   out.research = Object.assign({}, base.research, src.research || {});
   out.relics = Object.assign({}, base.relics, src.relics || {});
   out.relics.slots = Object.assign({}, base.relics.slots, (src.relics || {}).slots || {});
   out.relics.owned = Object.assign({}, (src.relics || {}).owned || {});
+  out.rebel = Object.assign({}, base.rebel, src.rebel || {});
   out.dispatch = Object.assign({}, base.dispatch, src.dispatch || {});
   const teamsRaw = Array.isArray(out.dispatch.teams) ? out.dispatch.teams : [];
   out.dispatch.teams = [0, 1, 2].map((i) => cleanTeam(teamsRaw[i]));
@@ -82,6 +88,14 @@ export function normalizeV4(raw) {
   out.briefing = Object.assign({}, base.briefing, src.briefing || {});
   if (!Array.isArray(out.policy.slots)) out.policy.slots = [];
   if (!Array.isArray(out.policy.petitionsDone)) out.policy.petitionsDone = [];
+  if (!Array.isArray(out.policy.list)) out.policy.list = [];
+  if (!Number.isFinite(Number(out.policy.sentiment))) out.policy.sentiment = 60;
+  if (!out.market.goods || typeof out.market.goods !== 'object') out.market.goods = {};
+  if (!out.store || typeof out.store !== 'object') out.store = base.store;
+  if (!out.store.bought || typeof out.store.bought !== 'object') out.store.bought = {};
+  if (!Number.isFinite(Number(out.store.gifts))) out.store.gifts = 0;
+  if (!Number.isFinite(Number(out.store.foodUntil))) out.store.foodUntil = 0;
+  if (!out.rebel.pending || typeof out.rebel.pending !== 'object') out.rebel.pending = null;
   if (!Array.isArray(out.market.routes)) out.market.routes = [];
   if (!Array.isArray(out.dispatch.teams)) out.dispatch.teams = [];
   if (!Array.isArray(out.briefing.lastEvents)) out.briefing.lastEvents = [];

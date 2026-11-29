@@ -1,11 +1,11 @@
 // 전략 전투 연출 — 점령전 · 국왕 대륙전(행군/공성) 공용 미니 전장
 // 아군 병사 도트 부대 + 출정 동료(최대 5인)가 함께 싸우고,
 // 플레이어가 동료의 고유 지휘 스킬을 직접 눌러 발동한다.
-import { t, L, esc, icon, haptic, contribBar, contribRows } from './common.js?v=4.0.0-rc1';
-import { asset } from './sprites.js?v=4.0.0-rc1';
-import { sfx } from '../audio.js?v=4.0.0-rc1';
-import { G } from '../core/state.js?v=4.0.0-rc1';
-import * as B from '../core/balance.js?v=4.0.0-rc1';
+import { t, L, esc, icon, haptic, contribBar, contribRows } from './common.js?v=4.0.0';
+import { asset } from './sprites.js?v=4.0.0';
+import { sfx } from '../audio.js?v=4.0.0';
+import { G } from '../core/state.js?v=4.0.0';
+import * as B from '../core/balance.js?v=4.0.0';
 
 let open = false;
 let timers = [];
