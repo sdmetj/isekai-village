@@ -313,6 +313,9 @@ body::before {
   box-shadow: 0 0 26px 10px rgba(10,18,30,.35);
   transition: opacity .3s ease;
 }
+/* 정밀 도트 — 픽셀 격자를 그대로 살린다 */
+.map-canvas, .mb-img, .cimg, .mimg { image-rendering: pixelated; }
+.bimg { image-rendering: pixelated; }
 .map-tint { position: absolute; inset: 0;
   background: linear-gradient(180deg, rgba(12,20,38,.28) 0%, rgba(12,20,38,0) 22%, rgba(12,20,38,0) 78%, rgba(8,12,22,.35) 100%);
   pointer-events: none; }
@@ -322,7 +325,7 @@ body::before {
   position: absolute; transform: translate(-50%, -100%) scale(var(--s, 1));
   transform-origin: 50% 100%;
   width: 29%; display: flex; flex-direction: column; align-items: center;
-  filter: drop-shadow(0 8px 10px rgba(20,30,50,.35));
+  filter: drop-shadow(0 4px 5px rgba(20,30,50,.3));
   animation: bldIn .5s cubic-bezier(.2,.9,.3,1) both;
   transition: filter .15s ease;
 }
@@ -383,19 +386,13 @@ body::before {
 .map-walkers { position: absolute; inset: 0; pointer-events: none; }
 .walker {
   position: absolute; transform: translate(-50%, -100%);
-  width: 9%; display: flex; flex-direction: column; align-items: center;
+  width: 7.6%; display: flex; flex-direction: column; align-items: center;
   transition: left 4s linear, top 4s linear, opacity .5s ease;
   pointer-events: auto; opacity: 0;
   will-change: left, top;
 }
-.walker::after {
-  content: ''; position: absolute; left: 50%; bottom: 8px; width: 46%; height: 5px;
-  transform: translateX(-50%); border-radius: 50%;
-  background: radial-gradient(ellipse, rgba(30,40,40,.38), rgba(0,0,0,0) 70%);
-  z-index: -1;
-}
 .w-body { width: 100%; display: block; }
-.cimg { width: 100%; height: auto; display: block; filter: drop-shadow(0 3px 4px rgba(0,0,0,.28)); }
+.cimg { width: 100%; height: auto; display: block; filter: drop-shadow(0 2px 3px rgba(0,0,0,.22)); }
 .walker.flip .w-body { transform: scaleX(-1); }
 .walker.walking .w-body { animation: bob .55s ease-in-out infinite; }
 @keyframes bob { 0%,100% { transform: translateY(0) rotate(-1deg); } 50% { transform: translateY(-3px) rotate(1.5deg); } }
