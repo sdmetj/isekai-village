@@ -1,5 +1,5 @@
 // 게임 상태 — 생성 · 시간 키 · 마이그레이션 (v1·v2 저장도 이어서 쓸 수 있다)
-import { FELLOWS } from '../data/fellows.js?v=3.1.0';
+import { FELLOWS } from '../data/fellows.js?v=3.1.1';
 
 export const SAVE_KEY = 'isekai_territory_save_v2';
 export const LEGACY_KEY = 'isekai_village_save_v1';
@@ -72,6 +72,7 @@ export function newState() {
       kingdoms: {},
       campaigns: [],
       campSeq: 1,
+      rank: '',
     },
   };
   s.buildings.inn = { lv: 1, staff: 0, fellow: null };
@@ -135,7 +136,7 @@ export function normalize(raw) {
   const rd = raw.domain || {};
   const d = Object.assign({
     wall: false, castle: false, castleLv: 0, king: false, knightLv: 1, soldiers: 20, train: 1,
-    students: [], nodes: {}, tax: 0, kingdoms: {}, campaigns: [], campSeq: 1,
+    students: [], nodes: {}, tax: 0, kingdoms: {}, campaigns: [], campSeq: 1, rank: '',
   }, rd);
   d.students = Array.isArray(d.students) ? d.students.filter((c) => c && c.id).map((c) => ({
     id: String(c.id),
@@ -159,6 +160,8 @@ export function normalize(raw) {
   d.castleLv = d.castle ? Math.max(1, Math.min(20, Math.floor(d.castleLv || 1))) : 0;
   // 국왕은 성이 있을 때만 유지
   d.king = !!(d.king && d.castle);
+  // 황제 칭호(치트 미리보기)는 국왕일 때만 유지
+  d.rank = (d.king && rd.rank === 'emperor') ? 'emperor' : '';
   d.kingdoms = Object.assign({}, d.kingdoms || {});
   d.campaigns = Array.isArray(d.campaigns)
     ? d.campaigns.filter((c) => c && c.id && c.kingdom).map((c) => ({

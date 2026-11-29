@@ -1,23 +1,23 @@
 // 게임 액션 — 상태 변경은 전부 여기를 지나간다.
-import { BUILDINGS, BUILDING_BY_ID, CASTLE } from '../data/buildings.js?v=3.1.0';
-import { FELLOWS, FELLOW_BY_ID } from '../data/fellows.js?v=3.1.0';
-import { STAGE_BY_N, SCENES } from '../data/stages.js?v=3.1.0';
-import { DAILY_QUESTS, DAILY_BONUS, ACHIEVEMENTS } from '../data/quests.js?v=3.1.0';
+import { BUILDINGS, BUILDING_BY_ID, CASTLE } from '../data/buildings.js?v=3.1.1';
+import { FELLOWS, FELLOW_BY_ID } from '../data/fellows.js?v=3.1.1';
+import { STAGE_BY_N, SCENES } from '../data/stages.js?v=3.1.1';
+import { DAILY_QUESTS, DAILY_BONUS, ACHIEVEMENTS } from '../data/quests.js?v=3.1.1';
 import {
   DUNGEONS, trialReq, bossHp, BOSS_TIERS, BOSS_NAMES, BOSS_ATTEMPTS, GOLEM_HOURS,
-} from '../data/dungeons.js?v=3.1.0';
+} from '../data/dungeons.js?v=3.1.1';
 import {
   NODES, NODE_BY_ID, KNIGHT_MAX, knightCost, SCHOOL_MAX_STUDENTS, SCHOOL_TOTAL, GRAD_POINTS,
   GROW_PER_MIN, enrollCost, CHILD_NAMES, soldierCap, recruitCost, trainCost,
   ARMY_MAX_TRAIN, knightPowerBonus, armyPower, STEWARD_REQ, KING_REQ,
   CASTLE_MAX_LV, castleCost, castleIncomeBonus, knightIncomeBonus,
-} from '../data/domain.js?v=3.1.0';
+} from '../data/domain.js?v=3.1.1';
 import {
   KINGDOMS, KINGDOM_BY_ID, campaignPhase, campaignRemain, marchMs, siegeMs, kingdomBonus,
-} from '../data/kingdom.js?v=3.1.0';
-import * as B from './balance.js?v=3.1.0';
-import { G, touch, dayKey } from './state.js?v=3.1.0';
-import { refreshTimers } from './save.js?v=3.1.0';
+} from '../data/kingdom.js?v=3.1.1';
+import * as B from './balance.js?v=3.1.1';
+import { G, touch, dayKey } from './state.js?v=3.1.1';
+import { refreshTimers } from './save.js?v=3.1.1';
 
 export const S = () => G.s;
 export const income = () => B.totalIncome(G.s);
@@ -1114,6 +1114,104 @@ export function devKing() {
   touch();
   checkAchievements();
   return { ok: true };
+}
+
+/* ---------- 테스트 치트 시트 ----------
+   계급·대륙전·자원을 바로 점프시켜 확인한다. 실제 세이브에 즉시 반영되고 되돌릴 수 없다. */
+export function cheat(key) {
+  const s = S();
+  const now = Date.now();
+  switch (key) {
+    // 마을 8종 Lv30 + 성벽·영주성 → 성주 단계
+    case 'steward': {
+      devMaxBuildings();
+      s.domain.wall = true;
+      s.domain.castle = true;
+      s.domain.castleLv = Math.max(1, s.domain.castleLv || 1);
+      ensureUnlocks();
+      touch();
+      checkAchievements();
+      emit('rankUp', { rank: 'steward' });
+      return { ok: true };
+    }
+    // 성주 조건 + 주변 영지 6곳 + 성 Lv10 + 기사단 Lv5 → 국왕 즉위
+    case 'king': {
+      if (!s.domain.castle || !s.domain.wall) cheat('steward');
+      for (const n of NODES) {
+        if (!s.domain.nodes[n.id]) s.domain.nodes[n.id] = { owned: false, tries: 0 };
+        s.domain.nodes[n.id].owned = true;
+      }
+      s.domain.castleLv = Math.max(KING_REQ.castleLv, s.domain.castleLv || 1);
+      s.domain.knightLv = Math.max(KING_REQ.knightLv, s.domain.knightLv || 1);
+      s.gold = Math.max(s.gold, 60000000);
+      s.crest = Math.max(s.crest, 3);
+      touch();
+      if (s.domain.king) return { ok: true, already: true };
+      const r = promoteKing();
+      return r.ok ? { ok: true } : { ok: false, reason: r.reason };
+    }
+    // 대륙 8영토 + 영주성 Lv20 + 졸업생 10명 + 황제 칭호 (전용 시스템은 v4)
+    case 'emperor': {
+      if (!s.domain.king) {
+        const kr = cheat('king');
+        if (!kr.ok) return kr;
+      }
+      for (const k of KINGDOMS) if (!s.domain.kingdoms[k.id]) s.domain.kingdoms[k.id] = now;
+      s.domain.castleLv = Math.max(CASTLE_MAX_LV, s.domain.castleLv || 1);
+      s.domain.students = s.domain.students || [];
+      let grads = s.domain.students.filter((c) => c.grad).length;
+      for (let i = 0; grads < 10 && s.domain.students.length < SCHOOL_TOTAL; i += 1, grads += 1) {
+        s.domain.students.push({
+          id: 'g' + now.toString(36) + i,
+          name: CHILD_NAMES[i % CHILD_NAMES.length],
+          pts: GRAD_POINTS,
+          grad: true,
+          assigned: null,
+          lastGrow: now,
+        });
+      }
+      s.domain.rank = 'emperor';
+      ensureUnlocks();
+      checkFellowUnlocks();
+      touch();
+      checkAchievements();
+      emit('rankUp', { rank: 'emperor' });
+      return { ok: true };
+    }
+    // 행군 중인 캠페인을 지금 도착시켜 '공성 중'으로
+    case 'arrive': {
+      const c = (s.domain.campaigns || []).find((x) => !x.claimed);
+      if (!c) return { ok: false, reason: 'none' };
+      c.arriveAt = now - 1000;
+      if (c.endAt <= now + 2000) c.endAt = now + 60000;
+      touch();
+      return { ok: true, kingdom: c.kingdom };
+    }
+    // 공성 중인 캠페인을 지금 끝내 결전·결과로
+    case 'siegeDone': {
+      const c = (s.domain.campaigns || []).find((x) => !x.claimed);
+      if (!c) return { ok: false, reason: 'none' };
+      c.endAt = now - 1000;
+      if (c.arriveAt >= c.endAt) c.arriveAt = c.endAt - 60000;
+      touch();
+      return { ok: true, kingdom: c.kingdom, win: !!c.win };
+    }
+    case 'gold': s.gold += 1000000000; touch(); return { ok: true, amount: 1000000000 };
+    case 'crystal': s.crystal += 10000; touch(); return { ok: true, amount: 10000 };
+    case 'ticket': s.ticket += 100; touch(); return { ok: true, amount: 100 };
+    case 'soldiers': s.domain.soldiers += 50000; touch(); return { ok: true, amount: 50000 };
+    case 'potion': s.potion += 500; touch(); return { ok: true, amount: 500 };
+    case 'fellows': {
+      const before = Object.keys(s.fellows).length;
+      for (const f of FELLOWS) grantFellow(f.id);
+      touch();
+      checkAchievements();
+      const after = Object.keys(s.fellows).length;
+      return { ok: true, total: after, added: after - before };
+    }
+    default:
+      return { ok: false, reason: 'bad' };
+  }
 }
 
 /* ---------- 이름 ---------- */

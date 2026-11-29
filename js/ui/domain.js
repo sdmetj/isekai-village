@@ -1,22 +1,24 @@
 // [영지 정보] — 계급·성 / 기사단 / 학교(수강생·졸업생 관리) / 영토(병사·점령전) / 대륙(국왕)
-import { CASTLE, BUILDING_BY_ID, BUILDINGS, ELEMENT_META } from '../data/buildings.js?v=3.1.0';
+import { CASTLE, BUILDING_BY_ID, BUILDINGS, ELEMENT_META } from '../data/buildings.js?v=3.1.1';
 import {
   RANKS, FUTURE_RANKS, NODES, KNIGHT_MAX, knightCost, knightPowerBonus, knightArmyBonus,
   knightIncomeBonus, SCHOOL_MAX_STUDENTS, SCHOOL_TOTAL, enrollCost, soldierCap, GRAD_POINTS,
   gradIncomeBonus, GRAD_BONUS, CASTLE_MAX_LV, castleCost, castleIncomeBonus, KING_REQ,
-} from '../data/domain.js?v=3.1.0';
-import { KINGDOMS, kingdomBonus } from '../data/kingdom.js?v=3.1.0';
-import * as B from '../core/balance.js?v=3.1.0';
-import * as A from '../core/actions.js?v=3.1.0';
-import { G } from '../core/state.js?v=3.1.0';
+} from '../data/domain.js?v=3.1.1';
+import { KINGDOMS, kingdomBonus } from '../data/kingdom.js?v=3.1.1';
+import * as B from '../core/balance.js?v=3.1.1';
+import * as A from '../core/actions.js?v=3.1.1';
+import { G } from '../core/state.js?v=3.1.1';
 import {
   t, L, fmt, fmtInt, fmtTime, icon, act, esc, UIState, openModal, closeModal, openSheet, closeSheet,
   toast, bar, refreshUI, confirmBox,
-} from './common.js?v=3.1.0';
-import { buildingImg, rankEmblem, chibiImg } from './sprites.js?v=3.1.0';
-import { startWar, isWarOpen } from './war.js?v=3.1.0';
-import { KINGDOM_BY_ID } from '../data/kingdom.js?v=3.1.0';
-import { sfx } from '../audio.js?v=3.1.0';
+} from './common.js?v=3.1.1';
+import { buildingImg, rankEmblem, chibiImg } from './sprites.js?v=3.1.1';
+import { startWar, isWarOpen } from './war.js?v=3.1.1';
+import { KINGDOM_BY_ID } from '../data/kingdom.js?v=3.1.1';
+import { FELLOWS } from '../data/fellows.js?v=3.1.1';
+import { saveNow } from '../core/save.js?v=3.1.1';
+import { sfx } from '../audio.js?v=3.1.1';
 
 const s = () => G.s;
 
@@ -68,6 +70,7 @@ function domainHTML() {
         <div class="dom-name">${esc(st.territory || L({ ko: '새벽빛 영지', ja: '暁の領地' }))}</div>
         <div class="dom-lord">${esc(st.lordName || L({ ko: '영주', ja: '領主' }))}</div>
       </div>
+      <button class="dom-cheat" data-act="openCheat" aria-label="${esc(t('cheat.title'))}">🧪 <span>${esc(t('cheat.open'))}</span></button>
       <button class="icon-btn dom-x" data-close="modal" aria-label="${t('common.close')}">${icon('x')}</button>
     </div>
     <div class="dom-tabs">
@@ -177,6 +180,17 @@ function rankTab() {
         <button class="btn btn-primary wide" data-act="domTab" data-tab="kingdom" style="margin-top:6px">${icon('globe')} ${esc(t('king.title'))}</button>`
       : '';
 
+  // 황제 칭호 — 전용 시스템(정치·시장·연구)은 v4 예정
+  const emperorCard = tier >= 3
+    ? `<div class="emperor-card">
+        <div class="ec-badge">${icon('crown')}</div>
+        <div class="ec-body">
+          <div class="ec-title">${esc(t('dom.emperorTitle'))} <small>${esc(L({ ko: 'v4 예정', ja: 'v4予定' }))}</small></div>
+          <p class="ec-note">${esc(t('dom.emperorNote'))}</p>
+        </div>
+      </div>`
+    : '';
+
   return `
     <div class="rank-banner">
       <div class="rb-emblem">${rankEmblem(tier)}</div>
@@ -208,19 +222,20 @@ function rankTab() {
     ${castleCard}
     ${castleLvCard}
     ${kingCard}
+    ${emperorCard}
 
     <div class="sec-title">${esc(t('dom.roadmap'))}</div>
     <div class="roadmap">
       ${RANKS.map((r, i) => {
         const state = i < tier ? 'done' : i === tier ? 'now' : 'next';
-        const future = i === 3;
+        const future = i === 3 && tier < 3;
         return `<div class="rm-row ${state}">
           <span class="rm-dot">${i <= tier ? icon(i === tier ? 'crown' : 'check') : icon('lock')}</span>
           <div class="rm-txt">
             <div class="rm-name">${esc(L(r.name))} ${i === tier ? `<small>${esc(t('dom.current'))}</small>` : ''}${future ? `<small class="soon">${esc(t('dom.notReady'))}</small>` : ''}</div>
             <div class="rm-desc">${esc(L(r.desc))}</div>
-            ${future ? `<div class="rm-req">${(FUTURE_RANKS[0] ? L(FUTURE_RANKS[0].req) : []).map((x) => `<span>${esc(x)}</span>`).join('')}</div>
-            <div class="rm-note">${esc(future && FUTURE_RANKS[0] ? L(FUTURE_RANKS[0].note) : '')}</div>` : ''}
+            ${i === 3 && FUTURE_RANKS[0] ? `<div class="rm-req">${L(FUTURE_RANKS[0].req).map((x) => `<span>${esc(x)}</span>`).join('')}</div>
+            <div class="rm-note">${esc(tier >= 3 ? t('dom.emperorNote') : L(FUTURE_RANKS[0].note))}</div>` : ''}
           </div>
         </div>`;
       }).join('')}
@@ -434,7 +449,8 @@ function kingdomTab() {
           <span class="kn-dot">${k.owned ? icon('crown') : busy ? icon('soldier') : done ? icon('flag') : icon('castle')}</span>
           <span class="kn-name">${esc(L(k.name))}</span>
           ${busy ? `<span class="kn-timer" data-remain="${Date.now() + k.remain}">${fmtTime(k.remain / 1000)}</span>` : ''}
-          ${busy ? `<span class="kn-watch">${esc(t('war.watchSiege'))}</span>` : ''}
+          ${k.phase === 'siege' ? `<span class="kn-watch">${esc(t('war.watchSiege'))}</span>` : ''}
+          ${k.phase === 'march' ? `<span class="kn-tag march">${esc(t('king.march'))}</span>` : ''}
           ${k.owned ? `<span class="kn-tag">${esc(t('king.own'))}</span>` : ''}
           ${done ? `<span class="kn-tag ${k.phase}">${esc(k.phase === 'won' ? t('king.win') : t('king.lose'))}</span>` : ''}
         </button>`;
@@ -449,9 +465,9 @@ function kingdomTab() {
         <span class="kl-timer" data-remain="${Date.now() + activeK.remain}">${fmtTime(activeK.remain / 1000)}</span>
       </div>
       <div class="kl-bar">${bar(1 - Math.min(1, activeK.remain / Math.max(60000, (activeK.marchMin + activeK.siegeMin) * 60000)))}</div>
-      <button class="btn btn-primary wide sm" data-act="watchSiege">
+      ${activeK.phase === 'siege' ? `<button class="btn btn-primary wide sm" data-act="watchSiege">
         ${icon('flag')} ${esc(t('war.watchSiege'))}
-      </button>
+      </button>` : ''}
     </div>` : ''}
 
     <div class="king-foot">
@@ -467,6 +483,76 @@ function lockedPanel(kind) {
     <div class="lock-big">${icon('lock')}</div>
     <p class="fac-lock">${esc(t('dom.castleOnly'))}</p>
   </div>`;
+}
+
+/* ---------------- 테스트 치트 시트 ---------------- */
+function cheatRow(key, label, desc, iconName) {
+  return `<button class="cheat-row" data-act="cheat" data-key="${key}">
+    <span class="cr-ic">${icon(iconName)}</span>
+    <span class="cr-tx"><b>${esc(label)}</b>${desc ? `<small>${esc(desc)}</small>` : ''}</span>
+    <span class="cr-go">${icon('chevron')}</span>
+  </button>`;
+}
+
+function cheatMini(key, label, iconName) {
+  return `<button class="cheat-mini" data-act="cheat" data-key="${key}">
+    <span class="cm-ic">${icon(iconName)}</span>
+    <span>${esc(label)}</span>
+  </button>`;
+}
+
+function cheatHTML() {
+  const active = A.activeCampaign();
+  const k = active ? KINGDOM_BY_ID[active.kingdom] : null;
+  const live = k ? A.kingdomList().find((x) => x.id === k.id) : null;
+  const campLine = k && live
+    ? `<div class="cheat-camp"><span>${icon('flag')}</span>${esc(t('cheat.campaignNow', {
+      name: L(k.name), phase: t(live.phase === 'march' ? 'king.march' : 'king.siege'),
+    }))}</div>`
+    : `<div class="cheat-camp none"><span>${icon('clock')}</span>${esc(t('cheat.none'))}</div>`;
+  const owned = A.ownedFellows().length;
+  return `
+    <div class="cheat">
+      <div class="cheat-head">
+        <span class="cheat-emo">🧪</span>
+        <div>
+          <div class="cheat-title">${esc(t('cheat.title'))}</div>
+          <div class="cheat-sub">${esc(t('cheat.sub'))}</div>
+        </div>
+      </div>
+      <p class="cheat-note">${esc(t('cheat.note'))}</p>
+
+      <div class="sec-label">${esc(t('cheat.rankGroup'))}</div>
+      <div class="cheat-list">
+        ${cheatRow('steward', t('cheat.steward'), t('cheat.stewardDesc'), 'castle')}
+        ${cheatRow('king', t('cheat.king'), t('cheat.kingDesc'), 'crown')}
+        ${cheatRow('emperor', t('cheat.emperor'), t('cheat.emperorDesc'), 'star')}
+      </div>
+
+      <div class="sec-label mt">${esc(t('cheat.warGroup'))}</div>
+      ${campLine}
+      <div class="cheat-list">
+        ${cheatRow('arrive', t('cheat.arrive'), t('cheat.arriveDesc'), 'arrow')}
+        ${cheatRow('siegeDone', t('cheat.siegeDone'), t('cheat.siegeDoneDesc'), 'sword')}
+      </div>
+
+      <div class="sec-label mt">${esc(t('cheat.resGroup'))}</div>
+      <div class="cheat-grid">
+        ${cheatMini('gold', t('cheat.gold'), 'gold')}
+        ${cheatMini('crystal', t('cheat.crystal'), 'crystal')}
+        ${cheatMini('ticket', t('cheat.ticket'), 'ticket')}
+        ${cheatMini('soldiers', t('cheat.soldiers'), 'soldier')}
+        ${cheatMini('potion', t('cheat.potion'), 'potion')}
+        ${cheatMini('fellows', t('cheat.fellows', { a: owned, b: FELLOWS.length }), 'heart')}
+      </div>
+      <div class="cheat-fellows">${icon('users')} ${esc(t('cheat.fellowsDesc', { a: owned, b: FELLOWS.length }))}</div>
+
+      <button class="btn btn-ghost wide" data-close="sheet" style="margin-top:10px">${esc(t('common.close'))}</button>
+    </div>`;
+}
+
+function openCheatSheet() {
+  openSheet(cheatHTML(), 'sheet-cheat');
 }
 
 /* ---------------- 대륙 상세 시트 ---------------- */
@@ -516,9 +602,14 @@ function openKingdomSheet(id) {
       ${k.last ? `<button class="btn btn-soft wide" data-act="viewBattle" data-id="${k.last.id}">
         ${icon('sword')} ${esc(t('war.viewBattle'))}
       </button>` : ''}`;
-  } else if (phase === 'march' || phase === 'siege') {
+  } else if (phase === 'march') {
+    // 행군 중에는 공성 지휘를 열지 않는다 — 성벽에 닿아야 지휘가 열린다
     action = `<div class="ks-timer" data-remain="${Date.now() + remain}">${fmtTime(remain / 1000)}</div>
-      <div class="ks-phase">${esc(phase === 'march' ? t('king.march') : t('king.siege'))}</div>
+      <div class="ks-phase">${esc(t('king.march'))}</div>
+      <div class="ks-hint">${icon('clock')} ${esc(t('king.marchHint'))}</div>`;
+  } else if (phase === 'siege') {
+    action = `<div class="ks-timer" data-remain="${Date.now() + remain}">${fmtTime(remain / 1000)}</div>
+      <div class="ks-phase">${esc(t('king.siege'))}</div>
       <button class="btn btn-primary wide" data-act="watchSiege" data-id="${k.id}">
         ${icon('flag')} ${esc(t('war.watchSiege'))}
       </button>`;
@@ -898,4 +989,45 @@ act('crestExchange', async () => {
   toast(gotTx || esc(t('king.crestEx')), { icon: 'crown', html: true });
   refreshUI();
   openDomain('kingdom');
+});
+
+/* ---------------- 치트 액션 ---------------- */
+act('openCheat', () => {
+  sfx('click');
+  openCheatSheet();
+});
+
+act('cheat', (d) => {
+  const key = d.key;
+  const r = A.cheat(key);
+  if (!r.ok) {
+    toast(r.reason === 'none' ? t('cheat.needCampaign') : t('toast.locked'), { kind: 'warn', icon: 'lock' });
+    sfx('error');
+    return;
+  }
+  saveNow();
+  const echo = {
+    steward: ['cheat.steward', 'castle'],
+    king: ['cheat.king', 'crown'],
+    gold: ['cheat.gold', 'gold'],
+    crystal: ['cheat.crystal', 'crystal'],
+    ticket: ['cheat.ticket', 'ticket'],
+    soldiers: ['cheat.soldiers', 'soldier'],
+    potion: ['cheat.potion', 'potion'],
+    fellows: ['cheat.fellows', 'heart'],
+    arrive: ['king.siege', 'flag'],
+    siegeDone: ['war.siegeDone', 'sword'],
+  };
+  if (key === 'emperor') {
+    sfx('win');
+    toast(t('cheat.emperorV4'), { icon: 'crown', ms: 4200 });
+  } else if (echo[key]) {
+    sfx(key === 'king' || key === 'siegeDone' ? 'win' : 'click');
+    toast(t(echo[key][0]), { icon: echo[key][1] });
+  }
+  refreshUI();
+  refreshDomainBody();
+  // 공성 즉시 완료는 결전 화면이 위로 올라오므로 시트를 닫고, 나머지는 이어서 누를 수 있게 다시 그린다
+  if (key === 'siegeDone') closeSheet();
+  else openCheatSheet();
 });

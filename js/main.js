@@ -1,26 +1,26 @@
 // 부트 · HUD · 탭 · 설정 · 이름 · 스토리 · 루프
-import { G, newState } from './core/state.js?v=3.1.0';
-import { loadSaved, saveNow, refreshTimers, offlineReward, readJSONFile, exportJSON, clearSaved } from './core/save.js?v=3.1.0';
-import * as A from './core/actions.js?v=3.1.0';
-import * as B from './core/balance.js?v=3.1.0';
-import { setLang, lang, t, L, fillNames } from './data/i18n.js?v=3.1.0';
-import { BUILDINGS } from './data/buildings.js?v=3.1.0';
+import { G, newState } from './core/state.js?v=3.1.1';
+import { loadSaved, saveNow, refreshTimers, offlineReward, readJSONFile, exportJSON, clearSaved } from './core/save.js?v=3.1.1';
+import * as A from './core/actions.js?v=3.1.1';
+import * as B from './core/balance.js?v=3.1.1';
+import { setLang, lang, t, L, fillNames } from './data/i18n.js?v=3.1.1';
+import { BUILDINGS } from './data/buildings.js?v=3.1.1';
 import {
   fmt, fmtInt, fmtTime, icon, esc, setRefresher, refreshUI, toast, openModal, closeModal,
   confirmBox, overlayOpen, UIState, act, $, rankEmblem, bindActions,
-} from './ui/common.js?v=3.1.0';
-import { renderVillage, stopMapLife, openBuildingSheet } from './ui/map.js?v=3.1.0';
-import { renderAdventure } from './ui/adventure.js?v=3.1.0';
-import { renderFellows } from './ui/fellows.js?v=3.1.0';
-import { renderSummon } from './ui/summon.js?v=3.1.0';
-import { isBattleOpen } from './ui/battle.js?v=3.1.0';
-import { isWarOpen } from './ui/war.js?v=3.1.0';
-import { openDomain, refreshDomainBody, checkSiegeAutoOpen } from './ui/domain.js?v=3.1.0';
-import { RANKS } from './data/domain.js?v=3.1.0';
-import { KINGDOM_BY_ID } from './data/kingdom.js?v=3.1.0';
-import { setMuted, setBgmVolume, setSfxVolume, playBgm, armAudio, isMuted, sfx, audioState } from './audio.js?v=3.1.0';
+} from './ui/common.js?v=3.1.1';
+import { renderVillage, stopMapLife, openBuildingSheet } from './ui/map.js?v=3.1.1';
+import { renderAdventure } from './ui/adventure.js?v=3.1.1';
+import { renderFellows } from './ui/fellows.js?v=3.1.1';
+import { renderSummon } from './ui/summon.js?v=3.1.1';
+import { isBattleOpen } from './ui/battle.js?v=3.1.1';
+import { isWarOpen } from './ui/war.js?v=3.1.1';
+import { openDomain, refreshDomainBody, checkSiegeAutoOpen } from './ui/domain.js?v=3.1.1';
+import { RANKS } from './data/domain.js?v=3.1.1';
+import { KINGDOM_BY_ID } from './data/kingdom.js?v=3.1.1';
+import { setMuted, setBgmVolume, setSfxVolume, playBgm, armAudio, isMuted, sfx, audioState } from './audio.js?v=3.1.1';
 
-window.__build = '3.1.0';
+window.__build = '3.1.1';
 window.__audioState = audioState;
 
 const TABS = [
@@ -165,6 +165,7 @@ function renderTopbar() {
     <div class="hud-main">
       <button class="hud-emblem" data-act="openDomain" aria-label="${esc(t('dom.title'))}">
         ${rankEmblem(tier)}
+        ${tier >= 3 ? `<span class="he-emp">${icon('crown')}</span>` : ''}
         <span class="he-lv">Lv ${territoryLevel()}</span>
       </button>
       <button class="hud-title" data-act="editName">
@@ -223,7 +224,7 @@ function drainEvents() {
     else if (e.type === 'unlockBuilding') toast(t('toast.newBuilding', { name: L(e.data.name) }), { icon: 'home' });
     else if (e.type === 'newFellow') toast(t('toast.newFellow', { name: L(e.data.name) }), { icon: 'heart' });
     else if (e.type === 'rankUp') {
-      const idx = e.data && e.data.rank === 'king' ? 2 : 1;
+      const idx = e.data && e.data.rank === 'emperor' ? 3 : e.data && e.data.rank === 'king' ? 2 : 1;
       toast(t('toast.rankUp', { rank: L(RANKS[idx].name) }), { icon: 'crown' });
     }
     else if (e.type === 'graduated') toast(t('toast.graduated'), { icon: 'book' });

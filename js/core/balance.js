@@ -1,12 +1,12 @@
 // 수치 모델 — 마을 수익 · 동료 전투력 · 성/왕국 배율
-import { BUILDINGS, BUILDING_BY_ID, CASTLE, ELEMENT_META } from '../data/buildings.js?v=3.1.0';
-import { FELLOW_BY_ID } from '../data/fellows.js?v=3.1.0';
-import { STAGE_BY_N } from '../data/stages.js?v=3.1.0';
+import { BUILDINGS, BUILDING_BY_ID, CASTLE, ELEMENT_META } from '../data/buildings.js?v=3.1.1';
+import { FELLOW_BY_ID } from '../data/fellows.js?v=3.1.1';
+import { STAGE_BY_N } from '../data/stages.js?v=3.1.1';
 import {
   NODES, STEWARD_REQ, KING_REQ, RANKS, GRAD_BONUS, gradIncomeBonus, knightPowerBonus,
   knightIncomeBonus, castleIncomeBonus, castlePowerBonus, castleArmyBonus, armyPower,
-} from '../data/domain.js?v=3.1.0';
-import { kingdomBonus } from '../data/kingdom.js?v=3.1.0';
+} from '../data/domain.js?v=3.1.1';
+import { kingdomBonus } from '../data/kingdom.js?v=3.1.1';
 
 export const GRADE_POWER = { R: 150, SR: 450, SSR: 1150, UR: 3200 };
 /** 고유 스킬이 전투력에 얹는 비율 — 스킵해도 결과에 반영된다 */
@@ -259,7 +259,7 @@ export function wallReady(state) {
 }
 
 export function rankTier(state) {
-  if (state.domain.king) return 2;
+  if (state.domain.king) return state.domain.rank === 'emperor' ? 3 : 2;
   if (state.domain.castle) return 1;
   return 0;
 }
