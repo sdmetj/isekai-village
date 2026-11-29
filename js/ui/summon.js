@@ -1,13 +1,13 @@
 // [소환] — 천장 카운터 · 1회/10연 · 무료 · 증표 교환 · 도감
-import { FELLOWS, FELLOW_BY_ID, GRADE_META, GRADE_ORDER } from '../data/fellows.js?v=3.0.8';
-import { ELEMENT_META } from '../data/buildings.js?v=3.0.8';
-import * as A from '../core/actions.js?v=3.0.8';
-import { G } from '../core/state.js?v=3.0.8';
+import { FELLOWS, FELLOW_BY_ID, GRADE_META, GRADE_ORDER } from '../data/fellows.js?v=3.0.9';
+import { ELEMENT_META } from '../data/buildings.js?v=3.0.9';
+import * as A from '../core/actions.js?v=3.0.9';
+import { G } from '../core/state.js?v=3.0.9';
 import {
   t, L, fmt, fmtInt, icon, act, esc, openModal, closeModal, toast, bar, refreshUI, gradeTag,
-} from './common.js?v=3.0.8';
-import { summonPortal } from './sprites.js?v=3.0.8';
-import { sfx } from '../audio.js?v=3.0.8';
+} from './common.js?v=3.0.9';
+import { summonPortal } from './sprites.js?v=3.0.9';
+import { sfx } from '../audio.js?v=3.0.9';
 
 const s = () => G.s;
 const SHARDS = { R: 10, SR: 20, SSR: 40, UR: 80 };

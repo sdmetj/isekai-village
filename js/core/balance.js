@@ -1,12 +1,12 @@
 // 수치 모델 — 마을 수익 · 동료 전투력 · 성/왕국 배율
-import { BUILDINGS, BUILDING_BY_ID, CASTLE, ELEMENT_META } from '../data/buildings.js?v=3.0.8';
-import { FELLOW_BY_ID } from '../data/fellows.js?v=3.0.8';
-import { STAGE_BY_N } from '../data/stages.js?v=3.0.8';
+import { BUILDINGS, BUILDING_BY_ID, CASTLE, ELEMENT_META } from '../data/buildings.js?v=3.0.9';
+import { FELLOW_BY_ID } from '../data/fellows.js?v=3.0.9';
+import { STAGE_BY_N } from '../data/stages.js?v=3.0.9';
 import {
   NODES, STEWARD_REQ, KING_REQ, RANKS, GRAD_BONUS, gradIncomeBonus, knightPowerBonus,
   knightIncomeBonus, castleIncomeBonus, castlePowerBonus, castleArmyBonus, armyPower,
-} from '../data/domain.js?v=3.0.8';
-import { kingdomBonus } from '../data/kingdom.js?v=3.0.8';
+} from '../data/domain.js?v=3.0.9';
+import { kingdomBonus } from '../data/kingdom.js?v=3.0.9';
 
 export const GRADE_POWER = { R: 150, SR: 450, SSR: 1150, UR: 3200 };
 export const ROLE_POWER = { manage: 0.8, battle: 1.25, balance: 1.0 };
@@ -18,8 +18,8 @@ export const LB_POWER = 0.30;
 export const STAFF_MAX = 15;
 export const BUILDING_MAX_LV = 30;
 export const INCOME_GROWTH = 1.135;
-export const UPGRADE_BASE = 60;
-export const UPGRADE_GROWTH = 1.335;
+export const UPGRADE_BASE = 65;
+export const UPGRADE_GROWTH = 1.35;
 export const STAFF_INCOME = 0.035;
 export const POTION_POWER = 0.02;   // 물약 1개 = 동료 기본 전투력 +2%
 export const POTION_PLACE = 0.01;   // 물약 1개 = 배치 수익 보너스 +1%
