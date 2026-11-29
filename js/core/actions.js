@@ -1,19 +1,19 @@
 // 게임 액션 — 상태 변경은 전부 여기를 지나간다.
-import { BUILDINGS, BUILDING_BY_ID, CASTLE } from '../data/buildings.js?v=2.1.9';
-import { FELLOWS, FELLOW_BY_ID } from '../data/fellows.js?v=2.1.9';
-import { STAGE_BY_N, SCENES } from '../data/stages.js?v=2.1.9';
-import { DAILY_QUESTS, DAILY_BONUS, ACHIEVEMENTS } from '../data/quests.js?v=2.1.9';
+import { BUILDINGS, BUILDING_BY_ID, CASTLE } from '../data/buildings.js?v=2.1.10';
+import { FELLOWS, FELLOW_BY_ID } from '../data/fellows.js?v=2.1.10';
+import { STAGE_BY_N, SCENES } from '../data/stages.js?v=2.1.10';
+import { DAILY_QUESTS, DAILY_BONUS, ACHIEVEMENTS } from '../data/quests.js?v=2.1.10';
 import {
   DUNGEONS, trialReq, bossHp, BOSS_TIERS, BOSS_NAMES, BOSS_ATTEMPTS, GOLEM_HOURS,
-} from '../data/dungeons.js?v=2.1.9';
+} from '../data/dungeons.js?v=2.1.10';
 import {
   NODES, NODE_BY_ID, KNIGHT_MAX, knightCost, SCHOOL_MAX_STUDENTS, GRAD_POINTS,
   GROW_PER_MIN, enrollCost, CHILD_NAMES, soldierCap, recruitCost, trainCost,
   ARMY_MAX_TRAIN, knightPowerBonus, armyPower, STEWARD_REQ,
-} from '../data/domain.js?v=2.1.9';
-import * as B from './balance.js?v=2.1.9';
-import { G, touch, dayKey } from './state.js?v=2.1.9';
-import { refreshTimers } from './save.js?v=2.1.9';
+} from '../data/domain.js?v=2.1.10';
+import * as B from './balance.js?v=2.1.10';
+import { G, touch, dayKey } from './state.js?v=2.1.10';
+import { refreshTimers } from './save.js?v=2.1.10';
 
 export const S = () => G.s;
 export const income = () => B.totalIncome(G.s);

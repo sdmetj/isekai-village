@@ -1,6 +1,6 @@
 // 저장 · 불러오기 · 일일/주간 리셋 · 방치 보상
-import { SAVE_KEY, LEGACY_KEY, G, normalize, dayKey, weekKey } from './state.js?v=2.1.9';
-import { GRAD_POINTS, GROW_PER_MIN } from '../data/domain.js?v=2.1.9';
+import { SAVE_KEY, LEGACY_KEY, G, normalize, dayKey, weekKey } from './state.js?v=2.1.10';
+import { GRAD_POINTS, GROW_PER_MIN } from '../data/domain.js?v=2.1.10';
 
 export function saveNow() {
   if (!G.s) return false;

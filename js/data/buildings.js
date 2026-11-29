@@ -70,7 +70,8 @@ export const BUILDINGS = [
     },
   },
   {
-    id: 'weaver', el: 'diligent', b0: 230, unlockStage: 21, art: 'weaver', pos: { x: 71, y: 26, s: 0.74 }, posWalled: { x: 66, y: 57, s: 0.74 },
+    // v2.1.10: 잠금 배지가 대장간 지붕에 겹치지 않게 y 26 → 22.5
+    id: 'weaver', el: 'diligent', b0: 230, unlockStage: 21, art: 'weaver', pos: { x: 71, y: 22.5, s: 0.74 }, posWalled: { x: 66, y: 57, s: 0.74 },
     name: { ko: '직조 공방', ja: '織物工房' },
     desc: {
       ko: '국경의 겨울을 버티게 해주는 두꺼운 천을 짠다. 이불 한 장이 목숨 한 개다.',
