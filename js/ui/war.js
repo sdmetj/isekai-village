@@ -22,11 +22,11 @@ function clearTimers() {
 function later(fn, ms) { const id = setTimeout(fn, ms); timers.push(id); return id; }
 
 const SLOT = {
-  fellow: [[31, 73], [22, 66], [39, 66], [26, 83], [35, 83]],
-  soldier: [[10, 62], [17, 70], [8, 78], [16, 86], [22, 78]],
+  fellow: [[24, 84], [33, 84], [42, 84], [28, 73], [38, 73]],
+  soldier: [[7, 68], [13, 78], [6, 86], [18, 62], [20, 88]],
   enemy: [[63, 64], [71, 73], [80, 62], [84, 79], [74, 88]],
-  wall: [[62, 46], [70, 42], [78, 45], [86, 41]],
-  gate: [[67, 62], [73, 69]],
+  wall: [[60, 45], [67, 42], [74, 45], [81, 42], [88, 45]],
+  gate: [[66, 70], [72, 76]],
 };
 
 function unitHTML(kind, side, i, pos, cls = '') {
@@ -94,6 +94,7 @@ export function startWar(opts) {
           <div class="sw-banner b2"></div>
           <div class="sw-banner b3"></div>
           <div class="sw-ladder"></div>
+          <div class="sw-torch t1"></div><div class="sw-torch t2"></div>
           <div class="sw-smoke s1"></div><div class="sw-smoke s2"></div>
         </div>` : '';
 
