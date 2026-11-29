@@ -1,15 +1,15 @@
 // [동료] — 15인 도감 · 상세 · 육성 · 배치 · 편성
-import { FELLOWS, FELLOW_BY_ID, GRADE_META } from '../data/fellows.js?v=3.0.13';
-import { BUILDING_BY_ID, ELEMENT_META } from '../data/buildings.js?v=3.0.13';
-import * as B from '../core/balance.js?v=3.0.13';
-import * as A from '../core/actions.js?v=3.0.13';
-import { G } from '../core/state.js?v=3.0.13';
+import { FELLOWS, FELLOW_BY_ID, GRADE_META } from '../data/fellows.js?v=3.1.0';
+import { BUILDING_BY_ID, ELEMENT_META } from '../data/buildings.js?v=3.1.0';
+import * as B from '../core/balance.js?v=3.1.0';
+import * as A from '../core/actions.js?v=3.1.0';
+import { G } from '../core/state.js?v=3.1.0';
 import {
   t, L, fmt, fmtInt, icon, act, esc, UIState, openModal, closeModal, toast, bar, refreshUI, portrait, gradeTag, confirmBox, haptic,
-} from './common.js?v=3.0.13';
-import { chibiImg } from './sprites.js?v=3.0.13';
-import { fillNames } from '../data/i18n.js?v=3.0.13';
-import { sfx } from '../audio.js?v=3.0.13';
+} from './common.js?v=3.1.0';
+import { chibiImg } from './sprites.js?v=3.1.0';
+import { fillNames } from '../data/i18n.js?v=3.1.0';
+import { sfx } from '../audio.js?v=3.1.0';
 
 const s = () => G.s;
 
@@ -129,11 +129,27 @@ export function openFellow(id) {
         </div>
       </div>
 
+      ${def.skill ? `
+      <div class="fd-skill grade-${def.grade}">
+        <div class="fsk-top">
+          <span class="fsk-label">${icon('sparkle')} ${esc(t('skill.label'))}</span>
+          <span class="fsk-grade">${def.grade}</span>
+          <span class="fsk-type">${esc(t('skill.type.' + def.skill.type))}</span>
+        </div>
+        <div class="fsk-name">${esc(L(def.skill.name))}</div>
+        <div class="fsk-desc">${esc(L(def.skill.desc))}</div>
+        <div class="fsk-meta">
+          <span>${esc(t('skill.coef', { n: Math.round(def.skill.coef * 100) }))}</span>
+          <span>${esc(t('skill.cd', { n: def.skill.cd }))}</span>
+          <span>${esc(t('skill.battle'))}</span>
+        </div>
+      </div>` : ''}
+
       ${ownedNow ? `
       <div class="fd-stats">
         <div class="fd-stat"><span>${esc(t('fel.power'))}</span><b>${icon('power')}${fmtInt(power)}</b></div>
         <div class="fd-stat"><span>${esc(t('fel.placement'))}</span><b>${assignedB ? `+${Math.round(bonusPct * 100)}%` : '—'}</b></div>
-        <div class="fd-stat"><span>${esc(t('fel.skill'))}</span><b>${esc(t('role.' + def.role))}</b></div>
+        <div class="fd-stat"><span>${esc(t('fel.skill'))}</span><b>${esc(def.skill ? L(def.skill.name) : t('role.' + def.role))}</b></div>
       </div>
 
       <div class="fd-potion">

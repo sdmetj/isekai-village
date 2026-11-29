@@ -24,6 +24,11 @@ export const FELLOWS = [
         'この家は最初は小屋でした。今は村で一番あたたかい場所になりましたね。',
       ],
     },
+    skill: {
+      type: 'heal', coef: 1.2, cd: 7, buff: 0.08,
+      name: { ko: '따뜻한 접대', ja: 'あたたかな接客' },
+      desc: { ko: '아군 병사 체력을 120% 회복하고 사기를 +8% 올려요.', ja: '味方兵の体力を120%回復し、士気を+8%上げます。' },
+    },
     unlock: { type: 'start' },
   },
   {
@@ -45,6 +50,11 @@ export const FELLOWS = [
         '鉄は打った分だけ応えてくれます。でも嘘はつきません。',
         '今日作ったものは少し気に入っています。あとで見せますね。',
       ],
+    },
+    skill: {
+      type: 'nuke', coef: 1.5, cd: 7, buff: 0.06,
+      name: { ko: '담금질의 일격', ja: '鍛えの一撃' },
+      desc: { ko: '적 1기에게 150% 강타, 아군 공격력 +6%.', ja: '敵1体に150%の強打、味方攻撃力+6%。' },
     },
     unlock: { type: 'start' },
   },
@@ -68,6 +78,11 @@ export const FELLOWS = [
         'この村にない薬草が一つあります。だからつい歩き回ってしまいます。',
       ],
     },
+    skill: {
+      type: 'heal', coef: 1.4, cd: 7,
+      name: { ko: '약초 처방', ja: '薬草の処方' },
+      desc: { ko: '아군 병사 체력을 140% 회복해요.', ja: '味方兵の体力を140%回復します。' },
+    },
     unlock: { type: 'start' },
   },
   {
@@ -89,6 +104,11 @@ export const FELLOWS = [
         '帳簿は全部合っています。一銭も違っていません。褒めてもらえるとうれしいです。',
         '今日受け付けた依頼は十二件です。みんな無事に帰ってきてほしいです。',
       ],
+    },
+    skill: {
+      type: 'debuff', coef: 1.0, cd: 7, buff: 0.2,
+      name: { ko: '기록 말소', ja: '記録抹消' },
+      desc: { ko: '적 1기의 공격력을 20% 깎아요.', ja: '敵1体の攻撃力を20%下げます。' },
     },
     unlock: { type: 'stage', stage: 4 },
   },
@@ -112,6 +132,11 @@ export const FELLOWS = [
         'ここのお湯は冬でも冷めません。だからみんな冬に来ます。',
       ],
     },
+    skill: {
+      type: 'heal', coef: 1.1, cd: 7,
+      name: { ko: '온천의 김', ja: '湯けむり' },
+      desc: { ko: '아군 체력 110% 회복, 받는 피해 -10%.', ja: '味方の体力を110%回復し、被ダメージ-10%。' },
+    },
     unlock: { type: 'stage', stage: 10 },
   },
   {
@@ -133,6 +158,11 @@ export const FELLOWS = [
         '騎士は腕より粘りが大事です。私は粘るのは得意です。',
         '城門ができたら、私が門の前に立ちたいです。ちゃんとした場所ですから。',
       ],
+    },
+    skill: {
+      type: 'nuke', coef: 2.0, cd: 8,
+      name: { ko: '삼류의 반격', ja: '三流の反撃' },
+      desc: { ko: '적 1기에게 200% 강타를 날려요.', ja: '敵1体に200%の強打。' },
     },
     unlock: { type: 'stage', stage: 12 },
   },
@@ -156,6 +186,11 @@ export const FELLOWS = [
         '商売がうまくいくと嬉しいのは、ここの人たちがみんな満たされることです。',
       ],
     },
+    skill: {
+      type: 'aoe', coef: 1.4, cd: 9,
+      name: { ko: '상점 마법진', ja: '店先の魔法陣' },
+      desc: { ko: '적 전체에게 140% 피해를 줘요.', ja: '敵全体に140%のダメージ。' },
+    },
     unlock: { type: 'stage', stage: 16 },
   },
   {
@@ -177,6 +212,11 @@ export const FELLOWS = [
         'パンは冷めると味が半分です。だから朝だけ焼くんです。',
         '今日新しい噂を聞きました？あ、それは私が作ったものです。',
       ],
+    },
+    skill: {
+      type: 'aoe', coef: 1.2, cd: 8, buff: 0.15,
+      name: { ko: '밀가루 폭풍', ja: '粉の嵐' },
+      desc: { ko: '적 전체 120% 피해, 적 공격 -15%.', ja: '敵全体に120%のダメージ、敵攻撃-15%。' },
     },
     unlock: { type: 'stage', stage: 20 },
   },
@@ -200,6 +240,11 @@ export const FELLOWS = [
         '工房が大きくなれば人が増やせます。そのときは私が教えますね。',
       ],
     },
+    skill: {
+      type: 'guard', coef: 0.25, cd: 9,
+      name: { ko: '직조 방벽', ja: '織りの障壁' },
+      desc: { ko: '남은 전투 동안 아군 받는 피해 -25%.', ja: '残りの戦闘中、味方の被ダメージ-25%。' },
+    },
     unlock: { type: 'stage', stage: 22 },
   },
   {
@@ -221,6 +266,11 @@ export const FELLOWS = [
         'お金になる踊りと良い踊りは違う。私は良いほうを踊りたい。',
         'お祭りが開いたら広場で一度踊ってみる。{lord}さんも見てね。',
       ],
+    },
+    skill: {
+      type: 'buff', coef: 0.2, cd: 9,
+      name: { ko: '전장의 춤', ja: '戦場の舞' },
+      desc: { ko: '아군 전체 공격력 +20%.', ja: '味方全体の攻撃力+20%。' },
     },
     unlock: { type: 'stage', stage: 25 },
   },
@@ -244,6 +294,11 @@ export const FELLOWS = [
         'この村の人は性格がみんな違うので薬もみんな違います。面白いことです。',
       ],
     },
+    skill: {
+      type: 'debuff', coef: 0.18, cd: 9, buff: 0.18,
+      name: { ko: '조제된 독약', ja: '調合した毒薬' },
+      desc: { ko: '적 전체 공격력 -18%.', ja: '敵全体の攻撃力-18%。' },
+    },
     unlock: { type: 'stage', stage: 26 },
   },
   {
@@ -265,6 +320,11 @@ export const FELLOWS = [
         '大きな魔法は静かです。派手なのはまだ若い魔法です。',
         '城壁を建てるなら魔法の防御陣も敷きます。それが私のやり方です。',
       ],
+    },
+    skill: {
+      type: 'aoe', coef: 1.9, cd: 11, buff: 0.12,
+      name: { ko: '성광 폭렬', ja: '星光爆裂' },
+      desc: { ko: '적 전체 190% 피해, 아군 공격 +12%.', ja: '敵全体に190%のダメージ、味方攻撃+12%。' },
     },
     unlock: { type: 'stage', stage: 30 },
   },
@@ -288,6 +348,11 @@ export const FELLOWS = [
         '鍛冶場が足りません。鉄を扱える人がもっと必要です。',
       ],
     },
+    skill: {
+      type: 'buff', coef: 0.3, cd: 11,
+      name: { ko: '전설의 담금질', ja: '伝説の鍛錬' },
+      desc: { ko: '아군 전체 공격력 +30%.', ja: '味方全体の攻撃力+30%。' },
+    },
     unlock: { type: 'stage', stage: 34 },
   },
   {
@@ -310,6 +375,11 @@ export const FELLOWS = [
         '泉が枯れない理由、教えましょうか？秘密です。',
       ],
     },
+    skill: {
+      type: 'aoe', coef: 1.8, cd: 11,
+      name: { ko: '정령의 물결', ja: '精霊の波' },
+      desc: { ko: '적 전체 180% 피해, 아군 80% 회복.', ja: '敵全体に180%のダメージ、味方80%回復。' },
+    },
     unlock: { type: 'stage', stage: 36 },
   },
   {
@@ -331,6 +401,11 @@ export const FELLOWS = [
         '村が大きくなれば宿も大きくしないと。新しく来る人が休む場所が必要ですから。',
         '灯りを消す前に一度窓の外を見ます。灯りがついていれば誰か来られるからです。',
       ],
+    },
+    skill: {
+      type: 'heal', coef: 1.6, cd: 10,
+      name: { ko: '심야의 응원', ja: '深夜の声援' },
+      desc: { ko: '아군 체력 160% 회복, 사기 +15%.', ja: '味方の体力を160%回復し、士気+15%。' },
     },
     unlock: { type: 'stage', stage: 40 },
   },
@@ -356,6 +431,11 @@ export const FELLOWS = [
         '今日はみんな挨拶だけでした。{lord}さんの話も出ましたよ。',
       ],
     },
+    skill: {
+      type: 'buff', coef: 0.14, cd: 7,
+      name: { ko: '전령의 질주', ja: '飛脚の疾走' },
+      desc: { ko: '아군 전체 공격력 +14%.', ja: '味方全体の攻撃力+14%。' },
+    },
     unlock: { type: 'stage', stage: 44 },
   },
   {
@@ -377,6 +457,11 @@ export const FELLOWS = [
         '{lord}さんの分です。わざと少し大きめに焼きました。',
         'お客さんが笑うと、次はもっと上手くやりたくなります。',
       ],
+    },
+    skill: {
+      type: 'heal', coef: 1.0, cd: 7,
+      name: { ko: '갓 구운 빵', ja: '焼きたてのパン' },
+      desc: { ko: '아군 체력 100% 회복, 사기 +10%.', ja: '味方の体力を100%回復し、士気+10%。' },
     },
     unlock: { type: 'stage', stage: 48 },
   },
@@ -400,6 +485,11 @@ export const FELLOWS = [
         '温泉のあとは牛乳一瓶。これ、決まりです。',
       ],
     },
+    skill: {
+      type: 'heal', coef: 1.3, cd: 7,
+      name: { ko: '등 밀어드리기', ja: '背中の流し' },
+      desc: { ko: '아군 병사 체력을 130% 회복해요.', ja: '味方兵の体力を130%回復します。' },
+    },
     unlock: { type: 'summon' },
   },
   {
@@ -421,6 +511,11 @@ export const FELLOWS = [
         '{lord}さんの匂いがするとムギが先に走ります。私は少し遅れて。',
         '毛刈りの季節が来ると村が一番騒がしくなります。',
       ],
+    },
+    skill: {
+      type: 'aoe', coef: 0.9, cd: 8,
+      name: { ko: '양떼 돌격', ja: '羊の突進' },
+      desc: { ko: '적 전체에게 90% 피해를 줘요.', ja: '敵全体に90%のダメージ。' },
     },
     unlock: { type: 'stage', stage: 52 },
   },
@@ -444,6 +539,11 @@ export const FELLOWS = [
         '夜の廃墟は静かです。だから怖いんじゃなくて寂しいんです。',
       ],
     },
+    skill: {
+      type: 'aoe', coef: 1.3, cd: 8,
+      name: { ko: '유물 폭발', ja: '遺物の爆発' },
+      desc: { ko: '적 전체에게 130% 피해를 줘요.', ja: '敵全体に130%のダメージ。' },
+    },
     unlock: { type: 'token' },
   },
   {
@@ -465,6 +565,11 @@ export const FELLOWS = [
         '{lord}さんは私の射程の外にいてください。それが一番楽です。',
         'この弓は父のです。今は私のです。',
       ],
+    },
+    skill: {
+      type: 'nuke', coef: 2.2, cd: 9,
+      name: { ko: '달빛 관통', ja: '月光貫き' },
+      desc: { ko: '적 1기에게 220% 관통 사격.', ja: '敵1体に220%の貫通射撃。' },
     },
     unlock: { type: 'stage', stage: 56 },
   },
@@ -488,6 +593,11 @@ export const FELLOWS = [
         '{lord}さんは何をお探しですか？説明してもらえれば探します。',
       ],
     },
+    skill: {
+      type: 'aoe', coef: 1.4, cd: 9,
+      name: { ko: '마법서 낭독', ja: '魔導書の朗読' },
+      desc: { ko: '적 전체에게 140% 피해를 줘요.', ja: '敵全体に140%のダメージ。' },
+    },
     unlock: { type: 'stage', stage: 60 },
   },
   {
@@ -509,6 +619,11 @@ export const FELLOWS = [
         '{lord}さんの城の窓は私がやりたいです。値段は後で。',
         '色を入れるとき手が震えると丸分かりです。だから朝だけやります。',
       ],
+    },
+    skill: {
+      type: 'aoe', coef: 1.5, cd: 9,
+      name: { ko: '유리 파편', ja: 'ガラスの破片' },
+      desc: { ko: '적 전체에게 150% 피해를 줘요.', ja: '敵全体に150%のダメージ。' },
     },
     unlock: { type: 'stage', stage: 64 },
   },
@@ -532,6 +647,11 @@ export const FELLOWS = [
         '帳簿は夜に見ます。昼は人が来るので。',
       ],
     },
+    skill: {
+      type: 'debuff', coef: 0.2, cd: 9,
+      name: { ko: '적자 정산', ja: '赤字の清算' },
+      desc: { ko: '적 전체 공격력 -20%.', ja: '敵全体の攻撃力-20%。' },
+    },
     unlock: { type: 'stage', stage: 68 },
   },
   {
@@ -553,6 +673,11 @@ export const FELLOWS = [
         '{lord}さん、ここにいると守れません。城の中に入ってください。',
         '巡回が終わったら城壁を一周してきます。癖なんです。',
       ],
+    },
+    skill: {
+      type: 'nuke', coef: 2.1, cd: 9,
+      name: { ko: '국경의 창', ja: '国境の槍' },
+      desc: { ko: '적 1기에게 210% 창격.', ja: '敵1体に210%の槍撃。' },
     },
     unlock: { type: 'conquest', nodes: 6 },
   },
@@ -576,6 +701,11 @@ export const FELLOWS = [
         '城を建てる日はこの門の前に私が立ちます。',
       ],
     },
+    skill: {
+      type: 'nuke', coef: 3.0, cd: 11,
+      name: { ko: '성검 일섬', ja: '聖剣一閃' },
+      desc: { ko: '적 1기에게 300% 성검 강타.', ja: '敵1体に300%の聖剣強打。' },
+    },
     unlock: { type: 'stage', stage: 72 },
   },
   {
@@ -597,6 +727,11 @@ export const FELLOWS = [
         '城に歌がないと足音だけが残ります。だから歌います。',
         '今日は一節だけでした。明日は二節です。',
       ],
+    },
+    skill: {
+      type: 'buff', coef: 0.35, cd: 11,
+      name: { ko: '전장의 서사시', ja: '戦場の叙事詩' },
+      desc: { ko: '아군 전체 공격력 +35%.', ja: '味方全体の攻撃力+35%。' },
     },
     unlock: { type: 'stage', stage: 76 },
   },
@@ -620,6 +755,11 @@ export const FELLOWS = [
         '一つ聞いてもいいですか？答えなくてもいいです。',
       ],
     },
+    skill: {
+      type: 'aoe', coef: 2.0, cd: 11,
+      name: { ko: '마식 전개', ja: '魔式展開' },
+      desc: { ko: '적 전체에게 200% 마법 피해.', ja: '敵全体に200%の魔法ダメージ。' },
+    },
     unlock: { type: 'stage', stage: 78 },
   },
   {
@@ -642,6 +782,11 @@ export const FELLOWS = [
         '今日、稽古の相手をしてくれますか？三度だけ。',
       ],
     },
+    skill: {
+      type: 'nuke', coef: 3.2, cd: 11,
+      name: { ko: '일도 양단', ja: '一刀両断' },
+      desc: { ko: '적 1기에게 320% 발도 참격.', ja: '敵1体に320%の抜刀斬撃。' },
+    },
     unlock: { type: 'stage', stage: 80 },
   },
   {
@@ -663,6 +808,11 @@ export const FELLOWS = [
         '王冠は重いです。代わりに下ろす場所を作ってあげます。',
         'この生ではこの領地の名を覚えていたいです。',
       ],
+    },
+    skill: {
+      type: 'aoe', coef: 2.2, cd: 13, buff: 0.2,
+      name: { ko: '천상의 축복', ja: '天上の祝福' },
+      desc: { ko: '적 전체 220% 피해 + 아군 전원 회복 120%·공격 +20%.', ja: '敵全体に220%のダメージ＋味方全員回復120%・攻撃+20%。' },
     },
     unlock: { type: 'king' },
   },

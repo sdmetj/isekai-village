@@ -1,11 +1,13 @@
 // 전투 — 3초 자동 + 즉시 스킵 · 5인 편성 아레나
-import { FELLOW_BY_ID, GRADE_META } from '../data/fellows.js?v=3.0.13';
-import { STAGE_BY_N, MOB_NAMES } from '../data/stages.js?v=3.0.13';
-import * as A from '../core/actions.js?v=3.0.13';
-import { G } from '../core/state.js?v=3.0.13';
-import { t, L, fmt, fmtInt, icon, esc } from './common.js?v=3.0.13';
-import { monsterImg, chibiImg } from './sprites.js?v=3.0.13';
-import { sfx } from '../audio.js?v=3.0.13';
+// 편성 동료가 타이밍마다 고유 스킬을 발동한다 (컷인 배너 + 플래시 + 실제 수치).
+import { FELLOW_BY_ID, GRADE_META } from '../data/fellows.js?v=3.1.0';
+import { STAGE_BY_N, MOB_NAMES } from '../data/stages.js?v=3.1.0';
+import * as A from '../core/actions.js?v=3.1.0';
+import * as B from '../core/balance.js?v=3.1.0';
+import { G } from '../core/state.js?v=3.1.0';
+import { t, L, fmt, fmtInt, icon, esc, haptic } from './common.js?v=3.1.0';
+import { monsterImg, chibiImg, asset } from './sprites.js?v=3.1.0';
+import { sfx } from '../audio.js?v=3.1.0';
 
 let timers = [];
 let open = false;
@@ -18,6 +20,8 @@ function clearTimers() {
   timers = [];
 }
 
+function skillTypeLabel(type) { return t('skill.type.' + type); }
+
 export function startBattle(stage, onDone) {
   const res = A.fightStage(stage.n);
   if (!res.ok) return;
@@ -28,10 +32,13 @@ export function startBattle(stage, onDone) {
   const root = document.getElementById('battle-root');
   const st = G.s;
   const allies = (st.party || []).map((id) => ({ id, def: FELLOW_BY_ID[id], f: st.fellows[id] })).filter((x) => x.def && x.f);
+  const skills = B.partySkills(st).filter((c) => allies.some((a) => a.id === c.id));
   const enemies = stage.monsters.slice(0, 3).map((m, i) => ({ sprite: m, boss: stage.boss && i === 0 }));
   const win = res.win;
+  const enemyUnitHp = Math.max(1, res.req / enemies.length);
+  const skillPool = skills.reduce((sum, c) => sum + (c.dmg || 0), 0);
 
-  session = { stage, onDone, finished: false, out: null, win, root };
+  session = { stage, onDone, finished: false, out: null, win, root, skillTotal: 0, fired: [], skillPool };
 
   root.innerHTML = `
   <div class="battle-back">
@@ -52,8 +59,8 @@ export function startBattle(stage, onDone) {
         </div>
         <div class="b-clash" id="b-clash"><span>VS</span></div>
         <div class="b-side b-ally-side">
-          ${allies.map(({ id, def, f }) => `
-            <div class="b-unit ally">
+          ${allies.map(({ id, def, f }, i) => `
+            <div class="b-unit ally" data-a="${i}">
               <div class="bu-hp"><i style="width:100%"></i></div>
               <div class="bu-spr" style="--gc:${(GRADE_META[def.grade] || GRADE_META.R).color}">
                 ${chibiImg(id)}
@@ -61,8 +68,18 @@ export function startBattle(stage, onDone) {
               </div>
             </div>`).join('')}
         </div>
+        <div class="b-flash" id="b-flash"></div>
+        <div class="b-cutin" id="b-cutin"></div>
       </div>
-      <div class="b-caption">${esc(t('adv.myPower'))} <b>${fmtInt(res.my)}</b> <span class="dot">·</span> ${esc(t('adv.reqPower'))} <b>${fmtInt(res.req)}</b></div>
+      <div class="b-caption">
+        ${esc(t('adv.myPower'))} <b>${fmtInt(res.my)}</b> <span class="dot">·</span> ${esc(t('adv.reqPower'))} <b>${fmtInt(res.req)}</b>
+        ${skillPool ? `<span class="dot">·</span>${esc(t('adv.skillTotal'))} <b class="bs-pool">+${fmtInt(skillPool)}</b>` : ''}
+      </div>
+      <div class="b-skillline" id="b-skillline">
+        ${skills.map((c, i) => `<span class="bsl grade-${c.def.grade}" data-si="${i}">
+          <img src="${asset('assets/chibi/' + c.id + '.webp')}" alt="" /><b>${esc(L(c.skill.name))}</b>
+          <i>${fmtInt(c.dmg)}</i></span>`).join('')}
+      </div>
     </div>
     <div class="b-result" id="b-result"></div>
   </div>`;
@@ -71,8 +88,11 @@ export function startBattle(stage, onDone) {
   const aUnits = Array.from(root.querySelectorAll('.b-unit.ally'));
   const eHp = enemies.map(() => 100);
   const aHp = allies.map(() => 100);
+  const cutin = root.querySelector('#b-cutin');
+  const flash = root.querySelector('#b-flash');
   let tick = 0;
   const TICKS = 12;
+  const planned = skills.map((c, i) => ({ c, at: 3 + i * 2 }));
 
   function paint() {
     eUnits.forEach((u, i) => {
@@ -91,10 +111,16 @@ export function startBattle(stage, onDone) {
     if (!unit) return;
     const n = document.createElement('div');
     n.className = 'dmg ' + kind;
-    n.textContent = amount;
-    n.style.left = (28 + Math.random() * 40) + '%';
+    n.textContent = typeof amount === 'number' ? Math.round(amount).toLocaleString() : amount;
+    n.style.left = (24 + Math.random() * 44) + '%';
     unit.appendChild(n);
-    setTimeout(() => n.remove(), 720);
+    setTimeout(() => n.remove(), 820);
+  }
+
+  function pulse(kind) {
+    if (!flash) return;
+    flash.className = 'b-flash on ' + kind;
+    setTimeout(() => { flash.className = 'b-flash'; }, 320);
   }
 
   function strike(model) {
@@ -122,15 +148,95 @@ export function startBattle(stage, onDone) {
     floatNum(aUnits[idx], dmg, 'to-ally');
   }
 
+  /* ---------- 고유 스킬 발동 ---------- */
+  function fireSkill(entry) {
+    if (!session || session.finished) return;
+    const c = entry.c;
+    const sk = c.skill;
+    const dmg = Math.round(c.dmg || c.power);
+    const row = root.querySelector(`[data-si="${skills.indexOf(c)}"]`);
+    if (row) { row.classList.add('on'); setTimeout(() => row.classList.remove('on'), 1200); }
+    session.fired.push({ name: L(c.skill.name), dmg, type: sk.type });
+
+    let fx = '';
+    if (sk.type === 'nuke') {
+      const alive = eUnits.map((u, i) => (eHp[i] > 0 ? i : -1)).filter((i) => i >= 0);
+      const idx = alive.length ? alive.sort((a, b) => eHp[b] - eHp[a])[0] : -1;
+      const pct = Math.max(8, Math.min(78, (dmg / enemyUnitHp) * 100));
+      if (idx >= 0) {
+        eHp[idx] = Math.max(0, eHp[idx] - pct);
+        floatNum(eUnits[idx], dmg, 'to-enemy skill');
+        eUnits[idx].classList.add('hit');
+        setTimeout(() => eUnits[idx] && eUnits[idx].classList.remove('hit'), 200);
+      }
+      pulse('red');
+      sfx('hit');
+      session.skillTotal += dmg;
+      fx = `${Math.round(sk.coef * 100)}% · ${fmtInt(dmg)}`;
+    } else if (sk.type === 'aoe') {
+      const alive = eUnits.map((u, i) => (eHp[i] > 0 ? i : -1)).filter((i) => i >= 0);
+      const each = Math.round(dmg * 0.55);
+      const pct = Math.max(6, Math.min(52, (each / enemyUnitHp) * 100));
+      alive.forEach((i) => {
+        eHp[i] = Math.max(0, eHp[i] - pct);
+        floatNum(eUnits[i], each, 'to-enemy skill');
+      });
+      session.skillTotal += each * alive.length;
+      pulse('red');
+      sfx('skill');
+      fx = `${skillTypeLabel('aoe')} ${fmtInt(each)} × ${alive.length}`;
+    } else if (sk.type === 'buff') {
+      pulse('gold');
+      aUnits.forEach((u) => { u.classList.add('aura'); setTimeout(() => u.classList.remove('aura'), 1100); });
+      sfx('level');
+      fx = t('war.buffOn', { n: Math.round((sk.buff || 0.15) * 100) });
+    } else if (sk.type === 'heal') {
+      const healed = Math.round(dmg * 0.35);
+      aHp.forEach((h, i) => { aHp[i] = Math.min(100, h + 6); floatNum(aUnits[i], '+' + healed, 'heal'); });
+      pulse('green');
+      sfx('potion');
+      fx = `+${fmtInt(healed)}`;
+    } else if (sk.type === 'debuff') {
+      pulse('violet');
+      eUnits.forEach((u) => { u.classList.add('weaken'); setTimeout(() => u.classList.remove('weaken'), 1400); });
+      sfx('skill');
+      fx = t('war.debuffOn', { n: Math.round((sk.buff || 0.15) * 100) });
+    } else if (sk.type === 'guard') {
+      pulse('blue');
+      aUnits.forEach((u) => { u.classList.add('guard'); setTimeout(() => u.classList.remove('guard'), 1300); });
+      sfx('skill');
+      fx = t('war.guardOn', { n: Math.round((sk.coef || 0.2) * 100) });
+    }
+    if (sk.buff && (sk.type === 'nuke' || sk.type === 'aoe')) {
+      fx += ` · ${t('war.buffOn', { n: Math.round(sk.buff * 100) })}`;
+    }
+
+    if (cutin) {
+      cutin.className = 'b-cutin on grade-' + c.def.grade;
+      cutin.innerHTML = `
+        <span class="ci-art"><img src="${asset('assets/chibi/' + c.id + '.webp')}" alt="" /></span>
+        <span class="ci-body">
+          <span class="ci-top"><b>${esc(L(c.def.name))}</b><i>${esc(skillTypeLabel(sk.type))}</i></span>
+          <span class="ci-skill">${esc(L(sk.name))}</span>
+          <span class="ci-fx">${esc(fx)}</span>
+        </span>`;
+      setTimeout(() => { if (cutin) cutin.classList.remove('on'); }, 1250);
+    }
+    haptic(16);
+    paint();
+  }
+
   function step() {
     if (!open || !session || session.finished) return;
     tick += 1;
     if (win) {
       strike();
-      if (tick === 6) { aUnits.forEach((u) => u.classList.add('cast')); sfx('skill'); setTimeout(() => aUnits.forEach((u) => u.classList.remove('cast')), 400); }
     } else {
       if (tick <= 7) strike(); else { hurt(); if (tick % 2 === 0) strike(); }
     }
+    planned.forEach((entry) => {
+      if (entry.at === tick) fireSkill(entry);
+    });
     paint();
     if (tick >= TICKS) { finishBattle(); return; }
     timers.push(setTimeout(step, 200));
@@ -140,6 +246,16 @@ export function startBattle(stage, onDone) {
     if (!session || session.finished) return;
     session.finished = true;
     clearTimers();
+    // 스킵해도 남은 동료 스킬 화력을 결과에 반영한다
+    if (session.fired.length < skills.length) {
+      const firedIds = new Set(session.fired.map((f) => f.name));
+      skills.forEach((c) => {
+        const nm = L(c.skill.name);
+        if (firedIds.has(nm)) return;
+        session.fired.push({ name: nm, dmg: c.dmg, type: c.skill.type });
+        session.skillTotal += c.dmg;
+      });
+    }
     if (win) {
       eHp.fill(0);
       paint();
@@ -181,6 +297,12 @@ export function startBattle(stage, onDone) {
       rwHTML = `<div class="chips"><span class="chip chip-got">${icon('gold')}<b>+${fmt(stage.replayGold)}</b></span></div>`;
     }
 
+    const skillRows = (session.fired || []).length
+      ? `<div class="br-skills">
+          <div class="br-skill-head">${icon('sword')} ${esc(t('adv.skills'))} <b>+${fmtInt(session.skillTotal)}</b></div>
+          ${session.fired.map((f) => `<div class="br-skill-row"><span>${esc(f.name)}</span><i>${esc(skillTypeLabel(f.type))}</i><b>${fmtInt(f.dmg)}</b></div>`).join('')}
+        </div>` : '';
+
     const nextN = stage.n + 1;
     const nextStage = STAGE_BY_N[nextN];
     const canNext = win && out && out.first && nextStage && nextN <= G.s.progress.stage + 1;
@@ -192,6 +314,7 @@ export function startBattle(stage, onDone) {
         <div class="br-sub">${esc(stage.key)} · ${esc(L(stage.boss ? stage.bossName : stage.name))}</div>
         ${win ? `<div class="br-label">${esc(out && out.first ? t('adv.firstClear') : t('adv.replayReward'))}</div>${rwHTML}`
           : `<p class="br-msg">${esc(t('adv.defeatBody'))}</p><div class="br-cmp">${icon('power')} ${fmtInt(A.power())} / ${fmtInt(stage.req)}</div>`}
+        ${skillRows}
         <div class="br-actions">
           <button class="btn btn-ghost" id="b-close">${esc(t('adv.close'))}</button>
           ${canNext ? `<button class="btn btn-primary" id="b-next">${esc(t('adv.next'))}</button>` : ''}

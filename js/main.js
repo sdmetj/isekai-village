@@ -1,26 +1,26 @@
 // 부트 · HUD · 탭 · 설정 · 이름 · 스토리 · 루프
-import { G, newState } from './core/state.js?v=3.0.13';
-import { loadSaved, saveNow, refreshTimers, offlineReward, readJSONFile, exportJSON, clearSaved } from './core/save.js?v=3.0.13';
-import * as A from './core/actions.js?v=3.0.13';
-import * as B from './core/balance.js?v=3.0.13';
-import { setLang, lang, t, L, fillNames } from './data/i18n.js?v=3.0.13';
-import { BUILDINGS } from './data/buildings.js?v=3.0.13';
+import { G, newState } from './core/state.js?v=3.1.0';
+import { loadSaved, saveNow, refreshTimers, offlineReward, readJSONFile, exportJSON, clearSaved } from './core/save.js?v=3.1.0';
+import * as A from './core/actions.js?v=3.1.0';
+import * as B from './core/balance.js?v=3.1.0';
+import { setLang, lang, t, L, fillNames } from './data/i18n.js?v=3.1.0';
+import { BUILDINGS } from './data/buildings.js?v=3.1.0';
 import {
   fmt, fmtInt, fmtTime, icon, esc, setRefresher, refreshUI, toast, openModal, closeModal,
   confirmBox, overlayOpen, UIState, act, $, rankEmblem, bindActions,
-} from './ui/common.js?v=3.0.13';
-import { renderVillage, stopMapLife, openBuildingSheet } from './ui/map.js?v=3.0.13';
-import { renderAdventure } from './ui/adventure.js?v=3.0.13';
-import { renderFellows } from './ui/fellows.js?v=3.0.13';
-import { renderSummon } from './ui/summon.js?v=3.0.13';
-import { isBattleOpen } from './ui/battle.js?v=3.0.13';
-import { isWarOpen } from './ui/war.js?v=3.0.13';
-import { openDomain, refreshDomainBody } from './ui/domain.js?v=3.0.13';
-import { RANKS } from './data/domain.js?v=3.0.13';
-import { KINGDOM_BY_ID } from './data/kingdom.js?v=3.0.13';
-import { setMuted, setBgmVolume, setSfxVolume, playBgm, armAudio, isMuted, sfx, audioState } from './audio.js?v=3.0.13';
+} from './ui/common.js?v=3.1.0';
+import { renderVillage, stopMapLife, openBuildingSheet } from './ui/map.js?v=3.1.0';
+import { renderAdventure } from './ui/adventure.js?v=3.1.0';
+import { renderFellows } from './ui/fellows.js?v=3.1.0';
+import { renderSummon } from './ui/summon.js?v=3.1.0';
+import { isBattleOpen } from './ui/battle.js?v=3.1.0';
+import { isWarOpen } from './ui/war.js?v=3.1.0';
+import { openDomain, refreshDomainBody, checkSiegeAutoOpen } from './ui/domain.js?v=3.1.0';
+import { RANKS } from './data/domain.js?v=3.1.0';
+import { KINGDOM_BY_ID } from './data/kingdom.js?v=3.1.0';
+import { setMuted, setBgmVolume, setSfxVolume, playBgm, armAudio, isMuted, sfx, audioState } from './audio.js?v=3.1.0';
 
-window.__build = '3.0.13';
+window.__build = '3.1.0';
 window.__audioState = audioState;
 
 const TABS = [
@@ -538,6 +538,8 @@ function watchCampaigns() {
       if (k) toast(t('toast.campaignDone', { name: L(k.name) }), { icon: ph === 'won' ? 'crown' : 'shield' });
       refreshUI();
       refreshDomainBody();
+      // 공성 종료 → 전략 전투 화면으로 즉시 진입
+      if (!document.hidden) setTimeout(() => checkSiegeAutoOpen(), 220);
     }
     campPhaseSeen[c.id] = ph;
   }

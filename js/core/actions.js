@@ -1,28 +1,35 @@
 // 게임 액션 — 상태 변경은 전부 여기를 지나간다.
-import { BUILDINGS, BUILDING_BY_ID, CASTLE } from '../data/buildings.js?v=3.0.13';
-import { FELLOWS, FELLOW_BY_ID } from '../data/fellows.js?v=3.0.13';
-import { STAGE_BY_N, SCENES } from '../data/stages.js?v=3.0.13';
-import { DAILY_QUESTS, DAILY_BONUS, ACHIEVEMENTS } from '../data/quests.js?v=3.0.13';
+import { BUILDINGS, BUILDING_BY_ID, CASTLE } from '../data/buildings.js?v=3.1.0';
+import { FELLOWS, FELLOW_BY_ID } from '../data/fellows.js?v=3.1.0';
+import { STAGE_BY_N, SCENES } from '../data/stages.js?v=3.1.0';
+import { DAILY_QUESTS, DAILY_BONUS, ACHIEVEMENTS } from '../data/quests.js?v=3.1.0';
 import {
   DUNGEONS, trialReq, bossHp, BOSS_TIERS, BOSS_NAMES, BOSS_ATTEMPTS, GOLEM_HOURS,
-} from '../data/dungeons.js?v=3.0.13';
+} from '../data/dungeons.js?v=3.1.0';
 import {
   NODES, NODE_BY_ID, KNIGHT_MAX, knightCost, SCHOOL_MAX_STUDENTS, SCHOOL_TOTAL, GRAD_POINTS,
   GROW_PER_MIN, enrollCost, CHILD_NAMES, soldierCap, recruitCost, trainCost,
   ARMY_MAX_TRAIN, knightPowerBonus, armyPower, STEWARD_REQ, KING_REQ,
   CASTLE_MAX_LV, castleCost, castleIncomeBonus, knightIncomeBonus,
-} from '../data/domain.js?v=3.0.13';
+} from '../data/domain.js?v=3.1.0';
 import {
   KINGDOMS, KINGDOM_BY_ID, campaignPhase, campaignRemain, marchMs, siegeMs, kingdomBonus,
-} from '../data/kingdom.js?v=3.0.13';
-import * as B from './balance.js?v=3.0.13';
-import { G, touch, dayKey } from './state.js?v=3.0.13';
-import { refreshTimers } from './save.js?v=3.0.13';
+} from '../data/kingdom.js?v=3.1.0';
+import * as B from './balance.js?v=3.1.0';
+import { G, touch, dayKey } from './state.js?v=3.1.0';
+import { refreshTimers } from './save.js?v=3.1.0';
 
 export const S = () => G.s;
 export const income = () => B.totalIncome(G.s);
 export const power = () => B.teamPower(G.s);
 export const topFellows = (s, n) => B.topFellows(s || G.s, n || 5);
+export const partySkills = (s) => B.partySkills(s || G.s);
+export const vanguard = (s) => B.vanguardPower(s || G.s);
+/** 전략전 화력 = 병사 화력 + 출정 동료 선봉 화력 */
+export const strategicPower = (s) => {
+  const st = s || G.s;
+  return armyPower(st) + B.vanguardPower(st);
+};
 export const ownedFellows = (s) => B.ownedFellows(s || G.s);
 
 const SHARD_VALUE = { R: 10, SR: 20, SSR: 40, UR: 80 };
@@ -777,7 +784,7 @@ export function kingdomList() {
       campaign: camp,
       phase: camp ? campaignPhase(camp, now) : 'none',
       remain: camp ? campaignRemain(camp, now) : 0,
-      ok: armyPower(s) >= k.req,
+      ok: strategicPower(s) >= k.req,
     };
   });
 }
@@ -795,7 +802,7 @@ export function sendCampaign(id) {
   if (s.domain.kingdoms && s.domain.kingdoms[id]) return { ok: false, reason: 'owned' };
   const busy = activeCampaign();
   if (busy) return { ok: false, reason: 'busy' };
-  const my = armyPower(s);
+  const my = strategicPower(s);
   const now = Date.now();
   const camp = {
     id: 'c' + (s.domain.campSeq || 1),
@@ -884,7 +891,9 @@ export function trainSoldiers() {
 export function army() {
   const s = S();
   return {
-    power: armyPower(s),
+    power: strategicPower(s),
+    soldierPower: armyPower(s),
+    vanguard: B.vanguardPower(s),
     soldiers: s.domain.soldiers,
     cap: soldierCap(s.domain.knightLv),
     train: s.domain.train,
@@ -901,7 +910,7 @@ export function nodeList() {
     ...n,
     owned: !!s.domain.nodes[n.id].owned,
     tries: s.domain.nodes[n.id].tries || 0,
-    ok: armyPower(s) >= n.req,
+    ok: strategicPower(s) >= n.req,
   }));
 }
 
@@ -910,7 +919,7 @@ export function nodePreview(id) {
   const s = S();
   const n = NODE_BY_ID[id];
   if (!n) return null;
-  const my = armyPower(s);
+  const my = strategicPower(s);
   return {
     node: n,
     my,
@@ -927,7 +936,7 @@ export function attackNode(id) {
   if (!n) return { ok: false };
   if (!s.domain.castle) return { ok: false, reason: 'locked' };
   if (s.domain.nodes[id].owned) return { ok: false, reason: 'owned' };
-  const my = armyPower(s);
+  const my = strategicPower(s);
   s.domain.nodes[id].tries = (s.domain.nodes[id].tries || 0) + 1;
   if (my < n.req) { touch(); return { ok: true, win: false, my, req: n.req }; }
   s.domain.nodes[id].owned = true;

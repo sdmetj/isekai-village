@@ -1,14 +1,18 @@
 // 수치 모델 — 마을 수익 · 동료 전투력 · 성/왕국 배율
-import { BUILDINGS, BUILDING_BY_ID, CASTLE, ELEMENT_META } from '../data/buildings.js?v=3.0.13';
-import { FELLOW_BY_ID } from '../data/fellows.js?v=3.0.13';
-import { STAGE_BY_N } from '../data/stages.js?v=3.0.13';
+import { BUILDINGS, BUILDING_BY_ID, CASTLE, ELEMENT_META } from '../data/buildings.js?v=3.1.0';
+import { FELLOW_BY_ID } from '../data/fellows.js?v=3.1.0';
+import { STAGE_BY_N } from '../data/stages.js?v=3.1.0';
 import {
   NODES, STEWARD_REQ, KING_REQ, RANKS, GRAD_BONUS, gradIncomeBonus, knightPowerBonus,
   knightIncomeBonus, castleIncomeBonus, castlePowerBonus, castleArmyBonus, armyPower,
-} from '../data/domain.js?v=3.0.13';
-import { kingdomBonus } from '../data/kingdom.js?v=3.0.13';
+} from '../data/domain.js?v=3.1.0';
+import { kingdomBonus } from '../data/kingdom.js?v=3.1.0';
 
 export const GRADE_POWER = { R: 150, SR: 450, SSR: 1150, UR: 3200 };
+/** 고유 스킬이 전투력에 얹는 비율 — 스킵해도 결과에 반영된다 */
+export const GRADE_SKILL = { R: 0.06, SR: 0.10, SSR: 0.16, UR: 0.24 };
+/** 전략전(점령전·국왕 공성)에서 출정 동료가 보태는 선봉 화력 비율 */
+export const VANGUARD_RATE = 0.4;
 export const ROLE_POWER = { manage: 0.8, battle: 1.25, balance: 1.0 };
 export const ROLE_BONUS = { manage: 1.35, battle: 0.85, balance: 1.0 };
 export const LB_SHARDS = [20, 40, 80, 120];
@@ -37,12 +41,34 @@ export function potionRate(state) {
   return lv * POTION_RATE;
 }
 
-/** 동료 전투력 */
+/** 동료 전투력 (고유 스킬 화력 포함) */
 export function fellowPower(f, def) {
   if (!f || !def) return 0;
   const base = GRADE_POWER[def.grade] || 150;
   const lv = f.lv || 1;
-  return Math.round(base * (1 + LEVEL_GROWTH * (lv - 1)) * (1 + LB_POWER * (f.lb || 0)) * (1 + POTION_POWER * (f.pt || 0)) * (ROLE_POWER[def.role] || 1));
+  const skill = 1 + (GRADE_SKILL[def.grade] || 0);
+  return Math.round(base * (1 + LEVEL_GROWTH * (lv - 1)) * (1 + LB_POWER * (f.lb || 0)) * (1 + POTION_POWER * (f.pt || 0)) * (ROLE_POWER[def.role] || 1) * skill);
+}
+
+/** 고유 스킬 1회분 위력 (동료 전투력 × 스킬 계수) */
+export function skillPower(f, def) {
+  if (!f || !def || !def.skill) return 0;
+  return Math.round(fellowPower(f, def) * (def.skill.coef || 1));
+}
+
+/** 출정 편성의 동료 + 고유 스킬 목록 (전략전·아레나 공용) */
+export function partySkills(state) {
+  return (state.party || []).map((id) => {
+    const f = state.fellows[id];
+    const def = FELLOW_BY_ID[id];
+    if (!f || !def || !def.skill) return null;
+    return { id, def, f, power: fellowPower(f, def), skill: def.skill, dmg: skillPower(f, def) };
+  }).filter(Boolean);
+}
+
+/** 선봉 동료가 보태는 전략 화력 */
+export function vanguardPower(state) {
+  return Math.round(teamPower(state) * VANGUARD_RATE);
 }
 
 /** 시설 배치 보너스 */

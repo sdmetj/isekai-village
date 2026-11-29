@@ -1,21 +1,22 @@
 // [영지 정보] — 계급·성 / 기사단 / 학교(수강생·졸업생 관리) / 영토(병사·점령전) / 대륙(국왕)
-import { CASTLE, BUILDING_BY_ID, BUILDINGS, ELEMENT_META } from '../data/buildings.js?v=3.0.13';
+import { CASTLE, BUILDING_BY_ID, BUILDINGS, ELEMENT_META } from '../data/buildings.js?v=3.1.0';
 import {
   RANKS, FUTURE_RANKS, NODES, KNIGHT_MAX, knightCost, knightPowerBonus, knightArmyBonus,
   knightIncomeBonus, SCHOOL_MAX_STUDENTS, SCHOOL_TOTAL, enrollCost, soldierCap, GRAD_POINTS,
   gradIncomeBonus, GRAD_BONUS, CASTLE_MAX_LV, castleCost, castleIncomeBonus, KING_REQ,
-} from '../data/domain.js?v=3.0.13';
-import { KINGDOMS, kingdomBonus } from '../data/kingdom.js?v=3.0.13';
-import * as B from '../core/balance.js?v=3.0.13';
-import * as A from '../core/actions.js?v=3.0.13';
-import { G } from '../core/state.js?v=3.0.13';
+} from '../data/domain.js?v=3.1.0';
+import { KINGDOMS, kingdomBonus } from '../data/kingdom.js?v=3.1.0';
+import * as B from '../core/balance.js?v=3.1.0';
+import * as A from '../core/actions.js?v=3.1.0';
+import { G } from '../core/state.js?v=3.1.0';
 import {
   t, L, fmt, fmtInt, fmtTime, icon, act, esc, UIState, openModal, closeModal, openSheet, closeSheet,
   toast, bar, refreshUI, confirmBox,
-} from './common.js?v=3.0.13';
-import { buildingImg, rankEmblem, chibiImg } from './sprites.js?v=3.0.13';
-import { startWar } from './war.js?v=3.0.13';
-import { sfx } from '../audio.js?v=3.0.13';
+} from './common.js?v=3.1.0';
+import { buildingImg, rankEmblem, chibiImg } from './sprites.js?v=3.1.0';
+import { startWar, isWarOpen } from './war.js?v=3.1.0';
+import { KINGDOM_BY_ID } from '../data/kingdom.js?v=3.1.0';
+import { sfx } from '../audio.js?v=3.1.0';
 
 const s = () => G.s;
 
@@ -35,6 +36,7 @@ export function openDomain(tab) {
   UIState.kingdomSheet = null;
   const next = TABS.includes(tab) ? tab : (TABS.includes(UIState.domainTab) ? UIState.domainTab : 'rank');
   UIState.domainTab = next;
+  if (next === 'kingdom') setTimeout(() => checkSiegeAutoOpen(), 60);
   const node = openModal({
     title: '',
     cls: 'modal-domain',
@@ -351,6 +353,11 @@ function territoryTab() {
         <div class="army-cell"><span>${esc(t('army.count', { n: ar.soldiers }))}</span><small>${esc(t('army.cap', { n: ar.cap }))}</small></div>
         <div class="army-cell"><span>${esc(t('army.trainLv', { n: ar.train }))}</span><small>${esc(t('top.soldiers'))}</small></div>
       </div>
+      <div class="army-power">
+        <span>${icon('soldier')} ${esc(t('army.soldierPower'))} <b>${fmtInt(ar.soldierPower)}</b></span>
+        <span>${icon('power')} ${esc(t('army.vanguard'))} <b>+${fmtInt(ar.vanguard)}</b></span>
+        <span class="ap-total">${esc(t('army.strategic'))} <b>${fmtInt(ar.power)}</b></span>
+      </div>
       <div class="army-btns">
         <button class="btn btn-soft ${ar.soldiers >= ar.cap || st.gold < ar.recruit ? 'is-disabled' : ''}" data-act="recruit" ${ar.soldiers >= ar.cap ? 'disabled' : ''}>
           ${esc(t('army.recruit'))}<small>${icon('gold')}${fmtInt(ar.recruit)}</small>
@@ -400,6 +407,7 @@ function kingdomTab() {
   const list = A.kingdomList();
   const ar = A.army();
   const active = A.activeCampaign();
+  const activeK = active ? list.find((x) => x.id === active.kingdom) : null;
   const lockedActive = active ? active.kingdom : null;
 
   return `
@@ -426,11 +434,25 @@ function kingdomTab() {
           <span class="kn-dot">${k.owned ? icon('crown') : busy ? icon('soldier') : done ? icon('flag') : icon('castle')}</span>
           <span class="kn-name">${esc(L(k.name))}</span>
           ${busy ? `<span class="kn-timer" data-remain="${Date.now() + k.remain}">${fmtTime(k.remain / 1000)}</span>` : ''}
+          ${busy ? `<span class="kn-watch">${esc(t('war.watchSiege'))}</span>` : ''}
           ${k.owned ? `<span class="kn-tag">${esc(t('king.own'))}</span>` : ''}
           ${done ? `<span class="kn-tag ${k.phase}">${esc(k.phase === 'won' ? t('king.win') : t('king.lose'))}</span>` : ''}
         </button>`;
   }).join('')}
     </div>
+
+    ${active && activeK ? `
+    <div class="king-live ${activeK.phase === 'march' ? 'march' : 'siege'}">
+      <div class="kl-top">
+        <b>${esc(L(activeK.name))}</b>
+        <span class="kl-phase">${esc(t(activeK.phase === 'march' ? 'king.march' : 'king.siege'))}</span>
+        <span class="kl-timer" data-remain="${Date.now() + activeK.remain}">${fmtTime(activeK.remain / 1000)}</span>
+      </div>
+      <div class="kl-bar">${bar(1 - Math.min(1, activeK.remain / Math.max(60000, (activeK.marchMin + activeK.siegeMin) * 60000)))}</div>
+      <button class="btn btn-primary wide sm" data-act="watchSiege">
+        ${icon('flag')} ${esc(t('war.watchSiege'))}
+      </button>
+    </div>` : ''}
 
     <div class="king-foot">
       <div class="king-note">${icon('clock')} ${esc(t('king.note'))}</div>
@@ -453,6 +475,28 @@ export function refreshDomainBody() {
   const box = document.getElementById('domain-body');
   if (box) box.innerHTML = domainHTML();
   if (UIState.kingdomSheet) openKingdomSheet(UIState.kingdomSheet);
+  checkSiegeAutoOpen();
+}
+
+/** 공성이 끝난 캠페인이 아직 안 보였다면 전투 화면을 즉시 띄운다 (한 번만) */
+export function checkSiegeAutoOpen() {
+  const st = s();
+  if (!st || !st.domain) return false;
+  const camp = (st.domain.campaigns || []).find((c) => !c.claimed);
+  if (!camp) return false;
+  if (Date.now() < camp.endAt) return false;
+  const seen = UIState.siegeSeen || {};
+  if (seen[camp.id]) return false;
+  if (isWarOpen() || document.hidden) return false;
+  const k = KINGDOM_BY_ID[camp.kingdom];
+  if (!k) return false;
+  UIState.siegeSeen = Object.assign({}, seen, { [camp.id]: true });
+  startWar({
+    ...siegeOpts(k, camp),
+    win: !!camp.win,
+    onDone: () => { refreshUI(); openDomain('kingdom'); },
+  });
+  return true;
 }
 
 function openKingdomSheet(id) {
@@ -471,10 +515,16 @@ function openKingdomSheet(id) {
     action = `<div class="ks-done">${icon('crown')} ${esc(t('king.own'))} · ${esc(t('king.taxMul', { n: Math.round(k.taxMul * 100) }))}</div>`;
   } else if (phase === 'march' || phase === 'siege') {
     action = `<div class="ks-timer" data-remain="${Date.now() + remain}">${fmtTime(remain / 1000)}</div>
-      <div class="ks-phase">${esc(phase === 'march' ? t('king.march') : t('king.siege'))}</div>`;
+      <div class="ks-phase">${esc(phase === 'march' ? t('king.march') : t('king.siege'))}</div>
+      <button class="btn btn-primary wide" data-act="watchSiege" data-id="${k.id}">
+        ${icon('flag')} ${esc(t('war.watchSiege'))}
+      </button>`;
   } else if (phase === 'won' || phase === 'lost') {
     action = `<button class="btn ${phase === 'won' ? 'btn-primary' : 'btn-ghost'} wide" data-act="claimCampaign" data-id="${k.campaign.id}">
       ${esc(t('king.claim'))} · ${esc(phase === 'won' ? t('king.win') : t('king.lose'))}
+    </button>
+    <button class="btn btn-soft wide" data-act="viewBattle" data-id="${k.campaign.id}">
+      ${icon('sword')} ${esc(t('war.viewBattle'))}
     </button>`;
   } else {
     action = `<button class="btn btn-primary wide ${k.ok && !busyOther ? '' : 'is-disabled'}" data-act="sendCampaign" data-id="${k.id}" ${k.ok && !busyOther ? '' : 'disabled'}>
@@ -713,6 +763,8 @@ act('attackNode', (d) => {
     myPower: pv.my,
     enemyPower: pv.req,
     win: r.win,
+    kind: 'node',
+    vanguard: A.army().vanguard,
     allyCount: Math.max(3, Math.min(6, Math.round(pv.soldiers / 45) + 2)),
     enemyCount: Math.max(3, Math.min(6, Math.round(pv.enemy / 2))),
     onDone: () => {
@@ -745,6 +797,7 @@ act('sendCampaign', (d) => {
 });
 
 act('claimCampaign', (d) => {
+  const camp = (s().domain.campaigns || []).find((c) => c.id === d.id) || null;
   const r = A.claimCampaign(d.id);
   if (!r.ok) {
     toast(r.reason === 'wait' ? t('toast.wait') : t('toast.locked'), { kind: 'warn' });
@@ -753,22 +806,71 @@ act('claimCampaign', (d) => {
   }
   closeSheet();
   const k = r.kingdom;
+  UIState.siegeSeen = Object.assign({}, UIState.siegeSeen, { [d.id]: true });
   refreshUI();
   startWar({
-    title: L(k.name),
-    subtitle: L(k.trait),
-    myPower: r.win ? k.req : Math.round(k.req * 0.9),
-    enemyPower: r.win ? Math.round(k.req * 0.9) : k.req,
+    ...siegeOpts(k, camp),
     win: r.win,
-    allyCount: 6,
-    enemyCount: 6,
-    kind: 'kingdom',
     onDone: () => {
       if (r.win) toast(t('toast.kingdomWin', { name: L(k.name) }), { icon: 'crown' });
       else toast(t('toast.kingdomLose', { name: L(k.name) }), { kind: 'warn', icon: 'shield' });
       refreshUI();
       openDomain('kingdom');
     },
+  });
+});
+
+/** 공성/행군 중이거나 끝난 캠페인의 전투 옵션 */
+function siegeOpts(k, camp) {
+  const ar = A.army();
+  const my = camp && camp.power ? camp.power : ar.power;
+  return {
+    title: L(k.name),
+    subtitle: `${L(k.trait)} · ${t('king.siege')}`,
+    myPower: my,
+    enemyPower: k.req,
+    win: camp ? !!camp.win : my >= k.req,
+    kind: 'kingdom',
+    allyCount: 4,
+    enemyCount: 5,
+    vanguard: ar.vanguard,
+  };
+}
+
+/** 행군·공성 중: 지휘 화면(실시간) */
+act('watchSiege', (d) => {
+  const st = s();
+  const camp = (st.domain.campaigns || []).find((c) => !c.claimed && (!d.id || c.kingdom === d.id))
+    || (st.domain.campaigns || []).find((c) => !c.claimed);
+  if (!camp) return;
+  const k = KINGDOM_BY_ID[camp.kingdom];
+  if (!k) return;
+  sfx('open');
+  closeSheet();
+  const phase = A.kingdomList().find((x) => x.id === k.id);
+  startWar({
+    ...siegeOpts(k, camp),
+    mode: 'live',
+    phase: phase ? phase.phase : 'siege',
+    remain: phase ? phase.remain : 0,
+    onDone: () => { refreshUI(); openDomain('kingdom'); },
+  });
+});
+
+/** 끝난 캠페인 다시 보기 */
+act('viewBattle', (d) => {
+  const st = s();
+  const camp = (st.domain.campaigns || []).find((c) => c.id === d.id);
+  if (!camp) return;
+  const k = KINGDOM_BY_ID[camp.kingdom];
+  if (!k) return;
+  sfx('open');
+  closeSheet();
+  const opts = siegeOpts(k, camp);
+  startWar({
+    ...opts,
+    win: !!camp.win,
+    onDone: () => { refreshUI(); openDomain('kingdom'); },
   });
 });
 
