@@ -1157,6 +1157,12 @@ export function cheat(key) {
         if (!kr.ok) return kr;
       }
       for (const k of KINGDOMS) if (!s.domain.kingdoms[k.id]) s.domain.kingdoms[k.id] = now;
+      // 미리보기 중에 행군·공성 중인 캠페인이 있으면 정리한다 — 점령과 공성이 겹쳐 보이지 않게
+      for (const c of s.domain.campaigns || []) {
+        if (c.claimed) continue;
+        c.claimed = true;
+        if (c.endAt > now) c.endAt = now - 1000;
+      }
       s.domain.castleLv = Math.max(CASTLE_MAX_LV, s.domain.castleLv || 1);
       s.domain.students = s.domain.students || [];
       let grads = s.domain.students.filter((c) => c.grad).length;
