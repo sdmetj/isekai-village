@@ -1,5 +1,5 @@
 // 계급 로드맵 · 성내 시설 수치 · 주변 영지(점령전) · 학교 아이들
-// 성주까지는 실제 플레이로 도달한다. 국왕·황제는 로드맵만 열어 두고 조건을 보여준다.
+// 영주 → (전 시설 Lv30) 성주 → (영지 6 + 성 Lv10 + 기사단 Lv5) 국왕 → (로드맵) 황제
 
 export const RANKS = [
   {
@@ -34,31 +34,42 @@ export const RANKS = [
 
 export const RANK_BY_ID = Object.fromEntries(RANKS.map((r, i) => [r.id, { ...r, tier: i }]));
 
-// 성주 승급 조건: 마을 8종 개업 + 전 시설 Lv5 + 성벽 + 영주성
-export const STEWARD_REQ = { buildings: 8, minLv: 5 };
+// 성주 승급 조건: 마을 8종 전부 최대 레벨(Lv30) + 성벽 + 영주성
+export const STEWARD_REQ = { buildings: 8, minLv: 30 };
 
-// 국왕·황제는 로드맵 표시용 (아직 열지 않는다)
+// 국왕 승급 조건: 주변 영지 6곳 전부 점령 + 영주성 Lv10 + 기사단 Lv5
+export const KING_REQ = { nodes: 6, castleLv: 10, knightLv: 5 };
+
+// 황제는 로드맵 표시용 (v4에서 연다)
 export const FUTURE_RANKS = [
   {
-    id: 'king', req: {
-      ko: ['성주 단계', '주변 영지 4곳 점령', '영주성 Lv10', '기사단 Lv5'],
-      ja: ['城主段階', '周辺領地4か所を占領', '領主城 Lv10', '騎士団 Lv5'],
-    },
-    note: { ko: '국가 운영 · 국지전 · 대륙 정복', ja: '国家運営・局地戦・大陸征服' },
-  },
-  {
     id: 'emperor', req: {
-      ko: ['국왕 단계', '주변 영지 6곳 점령', '학교 졸업생 3명', '영주성 Lv20'],
-      ja: ['国王段階', '周辺領地6か所を占領', '学校の卒業生3人', '領主城 Lv20'],
+      ko: ['국왕 단계', '대륙 8개 영토 점령', '영주성 Lv20', '학교 졸업생 10명'],
+      ja: ['国王段階', '大陸8領土を占領', '領主城 Lv20', '学校の卒業生10人'],
     },
     note: { ko: '정치·정책 · 경제·시장 · 연구 발전', ja: '政治・政策・経済・市場・研究発展' },
   },
 ];
 
+/* ---------- 영주성 레벨 ---------- */
+export const CASTLE_MAX_LV = 20;
+export function castleCost(lv) {
+  return Math.round(3000000 * Math.pow(1.35, lv - 1));
+}
+export function castleIncomeBonus(lv) {
+  return 0.10 * Math.max(0, (lv || 1) - 1);
+}
+export function castlePowerBonus(lv) {
+  return 0.02 * Math.max(0, (lv || 1) - 1);
+}
+export function castleArmyBonus(lv) {
+  return 0.08 * Math.max(0, (lv || 1) - 1);
+}
+
 /* ---------- 기사단 ---------- */
 export const KNIGHT_MAX = 10;
 export function knightCost(lv) {
-  return Math.round(1200 * Math.pow(1.55, lv - 1));
+  return Math.round(500000 * Math.pow(1.8, lv - 1));
 }
 export function knightPowerBonus(lv) {
   return 0.04 * Math.max(0, lv - 1); // +4% / 단계
@@ -66,79 +77,87 @@ export function knightPowerBonus(lv) {
 export function knightArmyBonus(lv) {
   return 0.06 * Math.max(0, lv - 1);
 }
+/** 성주부터: 기사단이 영지 전체 수익에 % 배율 */
+export function knightIncomeBonus(lv) {
+  return 0.03 * Math.max(0, lv - 1); // +3% / 단계
+}
 
 /* ---------- 병사 · 병영 ---------- */
-export const ARMY_MAX_TRAIN = 20;
+export const ARMY_MAX_TRAIN = 30;
 export function soldierCap(knightLv) {
-  return 30 + 20 * Math.max(1, knightLv);
+  return 40 + 24 * Math.max(1, knightLv);
 }
 export function recruitCost(soldiers) {
-  return Math.round(80 + soldiers * 5);
+  return Math.round(4000 + soldiers * 300);
 }
 export function trainCost(train) {
-  return Math.round(260 * Math.pow(1.35, train));
+  return Math.round(30000 * Math.pow(1.4, train - 1));
 }
 export function armyPower(state) {
   const d = state.domain;
   const base = d.soldiers * (8 + d.train * 3.2);
-  return Math.round(base * (1 + knightArmyBonus(d.knightLv)));
+  const castle = 1 + castleArmyBonus(d.castleLv || 1);
+  return Math.round(base * (1 + knightArmyBonus(d.knightLv)) * castle);
 }
 
 /* ---------- 학교 ---------- */
-export const SCHOOL_MAX_STUDENTS = 3;
+export const SCHOOL_MAX_STUDENTS = 3;   // 동시에 다니는 학생
+export const SCHOOL_TOTAL = 12;         // 학교 정원 (졸업생 포함)
 export const GRAD_POINTS = 100;          // 졸업까지 필요한 성장도
 export const GROW_PER_MIN = 2;           // 분당 성장 (방치로도 자란다)
 export function enrollCost(count) {
-  return Math.round(4000 * Math.pow(1.7, count));
+  return Math.round(200000 * Math.pow(1.45, count));
 }
-export function gradIncomeBonus(lv) {
-  return 0.12 + 0.03 * lv;               // 졸업생 1명이 맡은 시설에 +12~% 
+/** 졸업생 1명이 맡은 시설에 붙는 % 배율 (성주 경제의 핵심) */
+export const GRAD_BONUS = 0.30;
+export function gradIncomeBonus(n = 1) {
+  return GRAD_BONUS * n;
 }
 
 export const CHILD_NAMES = [
   { ko: '리코', ja: 'リコ' }, { ko: '산', ja: 'サン' }, { ko: '유이', ja: 'ユイ' },
   { ko: '토르', ja: 'トール' }, { ko: '나나', ja: 'ナナ' }, { ko: '에밀', ja: 'エミル' },
   { ko: '하루', ja: 'ハル' }, { ko: '미나', ja: 'ミナ' }, { ko: '젠', ja: 'ゼン' },
-  { ko: '소라', ja: 'ソラ' },
+  { ko: '소라', ja: 'ソラ' }, { ko: '베가', ja: 'ベガ' }, { ko: '린네', ja: 'リンネ' },
 ];
 
 /* ---------- 주변 영지 (점령전) ---------- */
 export const NODES = [
   {
-    id: 'n1', x: 22, y: 18, req: 260,
+    id: 'n1', x: 22, y: 18, req: 3000, mul: 0.02,
     name: { ko: '동쪽 밀밭', ja: '東の麦畑' },
     desc: { ko: '버려진 밀밭. 지키는 이가 없어서 문이 열려 있다.', ja: '捨てられた麦畑。守る者がいなくて門が開いている。' },
-    tax: 12, loot: 10,
+    tax: 40, loot: 10,
   },
   {
-    id: 'n2', x: 50, y: 12, req: 620,
+    id: 'n2', x: 50, y: 12, req: 6000, mul: 0.02,
     name: { ko: '북쪽 목책', ja: '北の柵' },
     desc: { ko: '도적이 세운 목책. 통행세를 받고 있었다.', ja: '盗賊が建てた柵。通行税を取っていた。' },
-    tax: 28, loot: 15,
+    tax: 90, loot: 15,
   },
   {
-    id: 'n3', x: 78, y: 17, req: 1200,
+    id: 'n3', x: 78, y: 17, req: 10000, mul: 0.03,
     name: { ko: '서쪽 염전', ja: '西の塩田' },
     desc: { ko: '소금이 나오는 땅. 겨울엔 소금이 곧 돈이다.', ja: '塩が採れる土地。冬は塩がそのまま金になる。' },
-    tax: 55, loot: 20,
+    tax: 180, loot: 20,
   },
   {
-    id: 'n4', x: 13, y: 40, req: 2100,
+    id: 'n4', x: 13, y: 40, req: 15000, mul: 0.03,
     name: { ko: '남쪽 나루', ja: '南の船着き場' },
     desc: { ko: '강 건너와 오가는 배가 서는 곳. 세금이 붙으면 커진다.', ja: '川向こうと行き来する船が着く場所。税がつけば大きくなる。' },
-    tax: 95, loot: 25,
+    tax: 320, loot: 25,
   },
   {
-    id: 'n5', x: 87, y: 42, req: 3400,
+    id: 'n5', x: 87, y: 42, req: 21000, mul: 0.04,
     name: { ko: '폐광 입구', ja: '廃鉱の入口' },
     desc: { ko: '오래 닫힌 광산. 다시 열면 철이 나온다.', ja: '長く閉ざされた鉱山。開け直せば鉄が出る。' },
-    tax: 150, loot: 30,
+    tax: 520, loot: 30,
   },
   {
-    id: 'n6', x: 50, y: 55, req: 5200,
+    id: 'n6', x: 50, y: 55, req: 28000, mul: 0.05,
     name: { ko: '옛 봉화대', ja: '古い烽火台' },
     desc: { ko: '국경을 굽어보는 자리. 여기를 잡으면 국경이 우리 쪽이 된다.', ja: '国境を見下ろす場所。ここを押さえれば国境はこちらのものだ。' },
-    tax: 240, loot: 40,
+    tax: 800, loot: 40,
   },
 ];
 

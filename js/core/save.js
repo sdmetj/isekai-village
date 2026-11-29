@@ -1,6 +1,6 @@
 // 저장 · 불러오기 · 일일/주간 리셋 · 방치 보상
-import { SAVE_KEY, LEGACY_KEY, G, normalize, dayKey, weekKey } from './state.js?v=2.2.2';
-import { GRAD_POINTS, GROW_PER_MIN } from '../data/domain.js?v=2.2.2';
+import { SAVE_KEY, LEGACY_KEY, G, normalize, dayKey, weekKey } from './state.js?v=3.0.0';
+import { GRAD_POINTS, GROW_PER_MIN } from '../data/domain.js?v=3.0.0';
 
 export function saveNow() {
   if (!G.s) return false;
@@ -85,7 +85,7 @@ export function refreshTimers(s) {
   if (s.dungeon.trial.week !== wk) { s.dungeon.trial.week = wk; s.dungeon.trial.floor = 0; changed = true; }
   if (s.boss.week !== wk) { s.boss = { week: wk, used: 0, total: 0, claimed: [] }; changed = true; }
   if (s.quests.day !== dk) {
-    s.quests = { day: dk, prog: { clear: 0, dungeon: 0, summon: 0, upgrade: 0, level: 0 }, claimedIds: [], bonusClaimed: false };
+    s.quests = { day: dk, prog: { clear: 0, dungeon: 0, summon: 0, upgrade: 0, level: 0, conquest: 0, potion: 0 }, claimedIds: [], bonusClaimed: false };
     changed = true;
   }
   // 학교 아이들은 시간이 지나면 자란다 (방치 중에도)
@@ -107,7 +107,7 @@ export function refreshTimers(s) {
 }
 
 /** 오프라인 방치 보상 계산 (12시간 상한) */
-export function offlineReward(s, income, now = Date.now()) {
+export function offlineReward(s, income, now = Date.now(), potionRate = 0) {
   const elapsed = Math.max(0, now - (s.lastSeen || now));
   const cap = 12 * 3600 * 1000;
   const use = Math.min(elapsed, cap);
@@ -115,5 +115,6 @@ export function offlineReward(s, income, now = Date.now()) {
   const gold = Math.max(0, income * (use / 1000));
   const ticket = elapsed >= 2 * 3600 * 1000 ? 1 : 0;
   const crystal = elapsed >= 30 * 60 * 1000 ? 10 : 0;
-  return { sec: Math.floor(use / 1000), gold, ticket, crystal, capped: elapsed > cap };
+  const potions = Math.floor(potionRate * (use / 60000));
+  return { sec: Math.floor(use / 1000), gold, ticket, crystal, potions, capped: elapsed > cap };
 }

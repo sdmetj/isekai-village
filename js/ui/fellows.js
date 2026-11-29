@@ -1,14 +1,14 @@
 // [동료] — 15인 도감 · 상세 · 육성 · 배치 · 편성
-import { FELLOWS, FELLOW_BY_ID, GRADE_META } from '../data/fellows.js?v=2.2.2';
-import { BUILDING_BY_ID, ELEMENT_META } from '../data/buildings.js?v=2.2.2';
-import * as B from '../core/balance.js?v=2.2.2';
-import * as A from '../core/actions.js?v=2.2.2';
-import { G } from '../core/state.js?v=2.2.2';
+import { FELLOWS, FELLOW_BY_ID, GRADE_META } from '../data/fellows.js?v=3.0.0';
+import { BUILDING_BY_ID, ELEMENT_META } from '../data/buildings.js?v=3.0.0';
+import * as B from '../core/balance.js?v=3.0.0';
+import * as A from '../core/actions.js?v=3.0.0';
+import { G } from '../core/state.js?v=3.0.0';
 import {
-  t, L, fmt, fmtInt, icon, act, esc, UIState, openModal, closeModal, toast, bar, refreshUI, portrait, gradeTag, confirmBox,
-} from './common.js?v=2.2.2';
-import { chibiImg } from './sprites.js?v=2.2.2';
-import { sfx } from '../audio.js?v=2.2.2';
+  t, L, fmt, fmtInt, icon, act, esc, UIState, openModal, closeModal, toast, bar, refreshUI, portrait, gradeTag, confirmBox, haptic,
+} from './common.js?v=3.0.0';
+import { chibiImg } from './sprites.js?v=3.0.0';
+import { sfx } from '../audio.js?v=3.0.0';
 
 const s = () => G.s;
 
@@ -19,7 +19,7 @@ function sortList(list) {
     if (ownedRank(a) !== ownedRank(b)) return ownedRank(b) - ownedRank(a);
     if (mode === 'level') return (b.f ? b.f.lv : 0) - (a.f ? a.f.lv : 0);
     if (mode === 'power') return (b.power || 0) - (a.power || 0);
-    const go = { R: 1, SR: 2, SSR: 3 };
+    const go = { R: 1, SR: 2, SSR: 3, UR: 4 };
     if (go[a.def.grade] !== go[b.def.grade]) return go[b.def.grade] - go[a.def.grade];
     return (b.f ? b.f.lv : 0) - (a.f ? a.f.lv : 0);
   });
@@ -39,10 +39,12 @@ export function renderFellows(root) {
     <div class="fel-head">
       <div class="fel-count-box">
         <span class="fc-label">${esc(t('fel.count', { a: owned }))}</span>
-        <span class="fc-bar">${bar(owned / 15, 'thin')}</span>
+        <span class="fc-bar">${bar(owned / FELLOWS.length, 'thin')}</span>
       </div>
       <div class="fel-power">${icon('power')}<b>${fmtInt(A.power())}</b></div>
+      <div class="fel-potion">${icon('potion')}<b>${fmt(st.potion)}</b></div>
     </div>
+    ${owned >= FELLOWS.length ? `<div class="dex-complete">${icon('crown')} ${esc(L({ ko: '도감 완성 · 서른 사람', ja: '図鑑完成・三十人' }))} <small>${esc(L({ ko: '모든 동료가 영지에 있어요', ja: '全員が領地にいます' }))}</small></div>` : ''}
     <div class="segbar slim">
       <button class="seg ${mode === 'grade' ? 'on' : ''}" data-act="felSort" data-mode="grade">${esc(t('fel.sortGrade'))}</button>
       <button class="seg ${mode === 'level' ? 'on' : ''}" data-act="felSort" data-mode="level">${esc(t('fel.sortLevel'))}</button>
@@ -97,13 +99,22 @@ export function openFellow(id) {
   const lines = (def.lines && (def.lines[G.s.lang === 'ja' ? 'ja' : 'ko'] || def.lines.ko)) || [];
   const lordName = st.lordName || L({ ko: '영주', ja: '領主' });
 
-  const howto = def.unlock.type === 'start'
+  const u = def.unlock || {};
+  const howto = u.type === 'start'
     ? t('fel.start')
-    : `${t('fel.stage', { stage: `${Math.floor((def.unlock.stage - 1) / 10) + 1}-${((def.unlock.stage - 1) % 10) + 1}` })} · ${t('fel.token')}`;
+    : u.type === 'stage'
+      ? t('fel.stage', { stage: `${Math.floor((u.stage - 1) / 10) + 1}-${((u.stage - 1) % 10) + 1}` })
+      : u.type === 'summon'
+        ? L({ ko: '소환에서 만날 수 있어요', ja: '召喚で出会えます' })
+        : u.type === 'token'
+          ? t('fel.token')
+          : u.type === 'conquest'
+            ? L({ ko: '주변 영지 6곳을 모두 점령하면 찾아와요', ja: '周辺領地6か所をすべて占領すると来ます' })
+            : L({ ko: '국왕으로 즉위하면 찾아와요', ja: '国王に即位すると来ます' });
 
   const body = `
     <div class="fdetail" style="--gc:${g.color};--gs:${g.soft}">
-      <div class="fd-hero">
+      <div class="fd-hero grade-${def.grade}">
         <img class="fd-img" src="assets/chars/${def.id}.webp" alt="${esc(L(def.name))}" draggable="false" />
         <div class="fd-fade"></div>
         <div class="fd-hero-tags">
@@ -122,6 +133,23 @@ export function openFellow(id) {
         <div class="fd-stat"><span>${esc(t('fel.power'))}</span><b>${icon('power')}${fmtInt(power)}</b></div>
         <div class="fd-stat"><span>${esc(t('fel.placement'))}</span><b>${assignedB ? `+${Math.round(bonusPct * 100)}%` : '—'}</b></div>
         <div class="fd-stat"><span>${esc(t('fel.skill'))}</span><b>${esc(t('role.' + def.role))}</b></div>
+      </div>
+
+      <div class="fd-potion">
+        <div class="fp-head">
+          <span class="fp-title">${icon('potion')} ${esc(t('fel.potion'))}</span>
+          <b class="fp-own">${esc(t('fel.potionOwn', { n: st.potion }))}</b>
+        </div>
+        <div class="fp-rows">
+          <span>${esc(t('fel.potionTrain', { n: f.pt || 0 }))}</span>
+          <span class="fp-up">+${Math.round(B.POTION_POWER * 100 * (f.pt || 0))}%</span>
+          <span class="fp-up soft">${esc(t('fel.potionPlace', { n: Math.round(B.POTION_PLACE * 100 * (f.pt || 0)) }))}</span>
+        </div>
+        <div class="fp-btns">
+          <button class="btn btn-soft sm ${st.potion > 0 ? '' : 'is-disabled'}" data-act="potionFeed" data-id="${id}" data-n="1" ${st.potion > 0 ? '' : 'disabled'}>+1</button>
+          <button class="btn btn-soft sm ${st.potion > 0 ? '' : 'is-disabled'}" data-act="potionFeed" data-id="${id}" data-n="10" ${st.potion > 0 ? '' : 'disabled'}>+10</button>
+        </div>
+        <div class="fp-hint">${esc(t('fel.potionHint'))}</div>
       </div>
 
       <div class="fd-lbrow">
@@ -193,6 +221,26 @@ export function openFellow(id) {
 
 act('fellow', (d) => { sfx('open'); openFellow(d.id); });
 act('felSort', (d) => { UIState.felSort = d.mode; refreshUI(); });
+
+act('potionFeed', (d) => {
+  const n = Number(d.n) || 1;
+  const def = FELLOW_BY_ID[d.id];
+  const r = A.feedPotion(d.id, n);
+  if (!r.ok) {
+    toast(t(r.reason === 'potion' ? 'toast.potion' : 'toast.locked'), { kind: 'warn', icon: 'potion' });
+    sfx('error');
+    return;
+  }
+  sfx('potion');
+  haptic(14);
+  toast(t('toast.potionFed', { name: def ? L(def.name) : '', p: fmtInt(r.power), n: r.n }), { icon: 'potion' });
+  openFellow(d.id);
+  refreshUI();
+  const box = document.querySelector('.fd-stat b');
+  if (box) { box.classList.add('pop'); setTimeout(() => box.classList.remove('pop'), 700); }
+  const fp = document.querySelector('.fd-potion .fp-own');
+  if (fp) { fp.classList.add('pop'); setTimeout(() => fp.classList.remove('pop'), 700); }
+});
 
 act('lvup', (d) => {
   const r = A.levelUpFellow(d.id, 1);

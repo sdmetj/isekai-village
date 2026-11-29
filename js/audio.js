@@ -278,6 +278,11 @@ export function sfx(name) {
     case 'unlock':
       [67, 71, 74, 79].forEach((n, i) => tone(bus, { freq: mtof(n), dur: 0.18, type: 'sine', gain: 0.1, at: i * 0.09 }));
       break;
+    case 'potion':
+      tone(bus, { freq: 420, dur: 0.09, type: 'sine', gain: 0.09, glide: 1.6 });
+      tone(bus, { freq: 880, dur: 0.12, type: 'sine', gain: 0.07, at: 0.09 });
+      noise(bus, { dur: 0.08, gain: 0.03, hp: 3000, at: 0.02 });
+      break;
     case 'error':
       tone(bus, { freq: 180, dur: 0.12, type: 'square', gain: 0.09, glide: 0.8 });
       break;

@@ -1,5 +1,5 @@
 // 아이콘 · 문양 · 게임 이미지 경로
-export const ASSET_VER = 'v2.2.2';
+export const ASSET_VER = 'v3.0.0';
 
 export function asset(path) {
   return `${path}${path.includes('?') ? '&' : '?'}v=${ASSET_VER}`;
@@ -37,6 +37,7 @@ const I = {
   sparkle: `<path d="M12 3l1.9 5.4L19.4 10l-5.5 1.6L12 17l-1.9-5.4L4.6 10l5.5-1.6z" fill="url(#gViolet)"/><circle cx="18.6" cy="17.8" r="1.6" fill="#F6D27A"/>`,
   arrow: `<path d="M12 20V5M6 11l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`,
   timer: `<path d="M12 7.6a5.6 5.6 0 1 1 0 11.2 5.6 5.6 0 0 1 0-11.2z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 3.4v2.4M9.6 2.8h4.8M12 12v3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>`,
+  potion: `<path d="M10 3.2h4v3.2h-4z" fill="#D8E6F5" stroke="#4A5876" stroke-width="1.1"/><path d="M9.2 6.4h5.6l3 6.2a5.6 5.6 0 0 1-5 8.2h-1.6a5.6 5.6 0 0 1-5-8.2z" fill="url(#gRose)" stroke="#8E3D52" stroke-width="1.2" stroke-linejoin="round"/><path d="M8.6 13.4h6.8" stroke="#FFF6E0" stroke-width="1.1" opacity=".7"/><circle cx="12" cy="16.6" r="1.5" fill="#FFF6E0" opacity=".85"/>`,
   gift: `<rect x="3.4" y="9.2" width="17.2" height="11.2" rx="1.8" fill="currentColor" opacity="0.18"/><rect x="3.4" y="9.2" width="17.2" height="11.2" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M12 9.2v11.2M3.4 13h17.2" stroke="currentColor" stroke-width="1.5"/><path d="M12 9c-3-4.4-6.6-3-6.6-.4 0 1.4 2 2 6.6 2s6.6-.6 6.6-2c0-2.6-3.6-4-6.6.4z" fill="none" stroke="currentColor" stroke-width="1.4"/>`,
 };
 

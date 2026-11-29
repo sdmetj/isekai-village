@@ -1,16 +1,16 @@
 // [모험] — 출정 편성(5인) · 스테이지 40 · 던전 · 주간 보스
-import { CHAPTERS, STAGES, STAGE_BY_N, MOB_NAMES } from '../data/stages.js?v=2.2.2';
-import { DUNGEONS, BOSS_TIERS } from '../data/dungeons.js?v=2.2.2';
-import { FELLOW_BY_ID, GRADE_META } from '../data/fellows.js?v=2.2.2';
-import * as B from '../core/balance.js?v=2.2.2';
-import * as A from '../core/actions.js?v=2.2.2';
-import { G } from '../core/state.js?v=2.2.2';
+import { CHAPTERS, STAGES, STAGE_BY_N, MOB_NAMES } from '../data/stages.js?v=3.0.0';
+import { DUNGEONS, BOSS_TIERS } from '../data/dungeons.js?v=3.0.0';
+import { FELLOW_BY_ID, GRADE_META } from '../data/fellows.js?v=3.0.0';
+import * as B from '../core/balance.js?v=3.0.0';
+import * as A from '../core/actions.js?v=3.0.0';
+import { G } from '../core/state.js?v=3.0.0';
 import {
   t, L, fmt, fmtInt, fmtTime, icon, act, esc, UIState, toast, bar, refreshUI, portrait, gradeTag,
-} from './common.js?v=2.2.2';
-import { monsterImg, chibiImg, asset } from './sprites.js?v=2.2.2';
-import { startBattle } from './battle.js?v=2.2.2';
-import { sfx } from '../audio.js?v=2.2.2';
+} from './common.js?v=3.0.0';
+import { monsterImg, chibiImg, asset } from './sprites.js?v=3.0.0';
+import { startBattle } from './battle.js?v=3.0.0';
+import { sfx } from '../audio.js?v=3.0.0';
 
 const s = () => G.s;
 
@@ -72,8 +72,8 @@ function stageLabel(st) { return `${st.ch}-${st.idx}`; }
 
 function renderStages() {
   const st = s();
-  const cur = Math.min(40, st.progress.stage + 1);
-  const curCh = Math.min(4, Math.floor((cur - 1) / 10) + 1);
+  const cur = Math.min(STAGES.length, st.progress.stage + 1);
+  const curCh = Math.min(CHAPTERS.length, Math.floor((cur - 1) / 10) + 1);
   const ch = UIState.chapter || curCh;
   const chapter = CHAPTERS[ch - 1];
   const list = STAGES.filter((x) => x.ch === ch);
@@ -106,6 +106,7 @@ function renderStages() {
           <div class="sr-rw">
             ${rw.fellow ? `<span class="rw fel">${esc(L(FELLOW_BY_ID[rw.fellow].name))}</span>` : ''}
             ${rw.token ? `<span class="rw tok">${icon('token')}${rw.token}</span>` : ''}
+            ${rw.crest ? `<span class="rw tok">${icon('crown')}${rw.crest}</span>` : ''}
             ${view.cleared ? '' : `<span class="rw">${icon('gold')}${fmt(rw.gold)}</span><span class="rw">${icon('ticket')}${rw.ticket}</span>`}
             ${view.cleared ? `<span class="rw done">${esc(t('adv.cleared'))}</span>` : ''}
           </div>
@@ -198,7 +199,7 @@ function renderBoss() {
         const got = info.claimed.includes(i);
         return `<div class="tier ${got ? 'got' : ''}">
           <span class="tier-pct">${Math.round(tier.pct * 100)}%</span>
-          <span class="tier-rw">${['crystal', 'ticket', 'token'].filter((k) => tier.reward[k]).map((k) => `${icon(k)}${tier.reward[k]}`).join('')}</span>
+          <span class="tier-rw">${['crystal', 'ticket', 'token', 'crest'].filter((k) => tier.reward[k]).map((k) => `${icon(k)}${tier.reward[k]}`).join('')}</span>
           <span class="tier-mark">${got ? icon('check') : ''}</span>
         </div>`;
       }).join('')}

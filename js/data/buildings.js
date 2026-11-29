@@ -85,16 +85,16 @@ export const BUILDING_BY_ID = Object.fromEntries(BUILDINGS.map((b) => [b.id, b])
 /** 성 단계 시설 — 맵에는 성문 하나로 표시되고, 성내 화면에서 다룬다. */
 export const CASTLE = {
   wall: {
-    id: 'wall', art: 'wall', cost: { gold: 60000, crystal: 60 },
+    id: 'wall', art: 'wall', cost: { gold: 3000000, crystal: 400 },
     name: { ko: '성벽', ja: '城壁' },
     desc: {
       ko: '흙길을 돌로 두르고 성문을 세운다. 이제 이 마을은 지도에 이름을 남긴다.',
       ja: '土の道を石で囲み、城門を立てる。これでこの村は地図に名を残す。',
     },
-    req: { buildings: 8, minLv: 5 },
+    req: { buildings: 8, minLv: 30 },
   },
   castle: {
-    id: 'castle', art: 'castle', cost: { gold: 240000, crystal: 240 },
+    id: 'castle', art: 'castle', cost: { gold: 25000000, crystal: 3000 },
     name: { ko: '영주성', ja: '領主城' },
     desc: {
       ko: '성벽 안쪽에 영주성의 첨탑이 올라간다. 영주에서 성주로. 부르는 이름이 달라진다.',

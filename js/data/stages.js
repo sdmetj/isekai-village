@@ -1,5 +1,6 @@
-// 모험 — 4챕터 40스테이지 (보스 8) + 챕터·계급 스토리
-// 요구 전투력 = round(280 * 1.13^(n-1))
+// 모험 — 8챕터 80스테이지 (보스 16) + 챕터·계급 스토리
+// 요구 전투력: 1~40 = round(280 * 1.13^(n-1))  ·  41~80 = 40스테이지 값에서 1.06배씩
+// (v2까지의 1~40 구간 곡선은 그대로 두어 기존 세이브의 진행감을 유지한다)
 
 export const CHAPTERS = [
   { n: 1, start: 1,  end: 10, name: { ko: '여명의 초원', ja: '黎明の草原' },
@@ -10,6 +11,14 @@ export const CHAPTERS = [
     theme: { ko: '폐허', ja: '廃墟' }, sky: ['#E4E0F6', '#D6D0F0'] },
   { n: 4, start: 31, end: 40, name: { ko: '국경의 서리', ja: '国境の霜' },
     theme: { ko: '설원', ja: '雪原' }, sky: ['#DFECF8', '#CFE2F2'] },
+  { n: 5, start: 41, end: 50, name: { ko: '잿불의 항구', ja: '灰火の港' },
+    theme: { ko: '항구', ja: '港' }, sky: ['#F6E3CE', '#E9CBA8'] },
+  { n: 6, start: 51, end: 60, name: { ko: '달그림자 수목원', ja: '月影の樹苑' },
+    theme: { ko: '수목원', ja: '樹苑' }, sky: ['#DDEEDD', '#C6E2CC'] },
+  { n: 7, start: 61, end: 70, name: { ko: '왕관의 폐광', ja: '王冠の廃鉱' },
+    theme: { ko: '폐광', ja: '廃鉱' }, sky: ['#E7E0F2', '#D3C8E8'] },
+  { n: 8, start: 71, end: 80, name: { ko: '대륙의 심장', ja: '大陸の心臓' },
+    theme: { ko: '대륙', ja: '大陸' }, sky: ['#FBE3D8', '#F3CDC6'] },
 ];
 
 const STAGE_NAMES = {
@@ -61,6 +70,54 @@ const STAGE_NAMES = {
     { ko: '마지막 봉화', ja: '最後の烽火' },
     { ko: '서리 용의 둥지', ja: '霜竜の巣' },
   ],
+  5: [
+    { ko: '잿불 항구 입구', ja: '灰火の港の入口' },
+    { ko: '부서진 부두', ja: '壊れた桟橋' },
+    { ko: '소금 굽는 거리', ja: '塩焼きの通り' },
+    { ko: '갯바위 길', ja: '磯の道' },
+    { ko: '바다뱀의 소굴', ja: '海蛇の巣' },
+    { ko: '물때가 빠진 창고', ja: '潮の引いた倉庫' },
+    { ko: '등대 아래', ja: '灯台の下' },
+    { ko: '안개 부두', ja: '霧の桟橋' },
+    { ko: '파도 무덤', ja: '波の墓' },
+    { ko: '크라켄의 만', ja: 'クラーケンの湾' },
+  ],
+  6: [
+    { ko: '수목원 문', ja: '樹苑の門' },
+    { ko: '이끼 낀 온실', ja: '苔むした温室' },
+    { ko: '달빛 산책로', ja: '月光の散歩道' },
+    { ko: '거대한 나무뿌리', ja: '巨大な木の根' },
+    { ko: '나무정령의 숲', ja: '樹霊の森' },
+    { ko: '버섯 원무', ja: 'キノコの円舞' },
+    { ko: '씨앗 보관고', ja: '種の保管庫' },
+    { ko: '잠든 화단', ja: '眠る花壇' },
+    { ko: '그림자 덩굴', ja: '影の蔦' },
+    { ko: '수목원의 심장', ja: '樹苑の心臓' },
+  ],
+  7: [
+    { ko: '폐광 입구', ja: '廃鉱の入口' },
+    { ko: '무너진 갱도', ja: '崩れた坑道' },
+    { ko: '수정 광맥', ja: '水晶鉱脈' },
+    { ko: '골렘의 작업장', ja: 'ゴーレムの作業場' },
+    { ko: '광부들의 무덤', ja: '坑夫の墓' },
+    { ko: '지하 호수', ja: '地下湖' },
+    { ko: '왕관 조각', ja: '王冠の欠片' },
+    { ko: '용광로 아래', ja: '溶鉱炉の下' },
+    { ko: '잊힌 제련소', ja: '忘れられた精錬所' },
+    { ko: '폐광의 왕좌', ja: '廃鉱の玉座' },
+  ],
+  8: [
+    { ko: '대륙으로 가는 길', ja: '大陸への道' },
+    { ko: '국경 관문', ja: '国境の関門' },
+    { ko: '왕의 옛 길', ja: '王の古道' },
+    { ko: '천 개의 깃발', ja: '千の旗' },
+    { ko: '대륙룡의 그림자', ja: '大陸竜の影' },
+    { ko: '폐허가 된 왕도', ja: '廃れた王都' },
+    { ko: '마지막 성문', ja: '最後の城門' },
+    { ko: '하늘을 덮은 날개', ja: '空を覆う翼' },
+    { ko: '심장으로 가는 계단', ja: '心臓への階段' },
+    { ko: '대륙의 심장', ja: '大陸の心臓' },
+  ],
 };
 
 const BOSS_NAMES = {
@@ -72,6 +129,14 @@ const BOSS_NAMES = {
   30: { ko: '임프 군주', ja: 'インプ君主' },
   35: { ko: '고대 골렘', ja: '古代ゴーレム' },
   40: { ko: '서리 용', ja: '霜竜' },
+  45: { ko: '바다뱀 대왕', ja: '海蛇の大王' },
+  50: { ko: '크라켄', ja: 'クラーケン' },
+  55: { ko: '나무정령 군주', ja: '樹霊の君主' },
+  60: { ko: '수목원의 수호자', ja: '樹苑の守護者' },
+  65: { ko: '광산 골렘', ja: '鉱山ゴーレム' },
+  70: { ko: '폐광의 왕', ja: '廃鉱の王' },
+  75: { ko: '대륙룡', ja: '大陸竜' },
+  80: { ko: '대륙의 심장', ja: '大陸の心臓' },
 };
 
 const CHAPTER_MOBS = {
@@ -79,6 +144,10 @@ const CHAPTER_MOBS = {
   2: ['goblin', 'bat', 'spider'],
   3: ['skeleton', 'imp', 'ghost'],
   4: ['golem', 'wisp', 'wraith'],
+  5: ['serpent', 'bat', 'ghost'],
+  6: ['treant', 'mushroom', 'wisp'],
+  7: ['golem', 'skeleton', 'wraith'],
+  8: ['dragon', 'imp', 'ghost'],
 };
 
 export const MOB_NAMES = {
@@ -95,14 +164,18 @@ export const MOB_NAMES = {
   wisp: { ko: '도깨비불', ja: '鬼火' },
   wraith: { ko: '망령', ja: '亡霊' },
   dragon: { ko: '서리 용', ja: '霜竜' },
+  serpent: { ko: '바다뱀', ja: '海蛇' },
+  treant: { ko: '나무정령', ja: '樹霊' },
 };
 
 const BOSS_SPRITE = {
   5: 'slime', 10: 'wolf', 15: 'goblin', 20: 'spider',
   25: 'skeleton', 30: 'imp', 35: 'golem', 40: 'dragon',
+  45: 'serpent', 50: 'serpent', 55: 'treant', 60: 'treant',
+  65: 'golem', 70: 'golem', 75: 'dragon', 80: 'dragon',
 };
 
-// 첫 클리어 보상 (시설·동료·증표 오버라이드)
+// 첫 클리어 보상 (동료·증표·휘장 오버라이드)
 const REWARD_OVERRIDE = {
   4:  { fellow: 'doti' },
   10: { fellow: 'mio', token: 1 },
@@ -115,14 +188,30 @@ const REWARD_OVERRIDE = {
   30: { fellow: 'seraphine' },
   34: { fellow: 'rowen', token: 1 },
   36: { fellow: 'iseul' },
-  40: { fellow: 'adel', token: 2, ending: true },
+  40: { fellow: 'adel', token: 2 },
+  44: { fellow: 'yena' },
+  48: { fellow: 'solsol' },
+  50: { crest: 1 },
+  52: { fellow: 'moka' },
+  56: { fellow: 'eunha' },
+  60: { fellow: 'chloe', token: 1 },
+  64: { fellow: 'yuri' },
+  68: { fellow: 'nadia' },
+  70: { crest: 2 },
+  72: { fellow: 'rosetta' },
+  76: { fellow: 'aria' },
+  78: { fellow: 'lize' },
+  80: { fellow: 'kanna', token: 3, crest: 3, ending: true },
 };
 
 export const REQ_BASE = 280;
 export const REQ_GROWTH = 1.13;
+export const REQ_GROWTH_LATE = 1.06;
 
 export function reqPower(n) {
-  return Math.round(REQ_BASE * Math.pow(REQ_GROWTH, n - 1));
+  if (n <= 40) return Math.round(REQ_BASE * Math.pow(REQ_GROWTH, n - 1));
+  const at40 = REQ_BASE * Math.pow(REQ_GROWTH, 39);
+  return Math.round(at40 * Math.pow(REQ_GROWTH_LATE, n - 40));
 }
 
 function buildStages() {
@@ -150,9 +239,10 @@ function buildStages() {
         mainSprite: boss ? BOSS_SPRITE[n] : mobs[i % 3],
         reward: {
           gold,
-          crystal: 10,
-          ticket: boss ? 3 : 2,
+          crystal: 10 + Math.max(0, ch.n - 4) * 8,
+          ticket: boss ? 3 + Math.max(0, ch.n - 4) : 2,
           token: ov.token || 0,
+          crest: ov.crest || 0,
           fellow: ov.fellow || null,
           soldiers: boss ? 5 : 0,
           ending: !!ov.ending,
@@ -168,7 +258,7 @@ export const STAGES = buildStages();
 export const STAGE_BY_N = Object.fromEntries(STAGES.map((s) => [s.n, s]));
 
 export function chapterOf(n) {
-  return Math.min(4, Math.floor((n - 1) / 10) + 1);
+  return Math.min(8, Math.floor((n - 1) / 10) + 1);
 }
 
 // 스토리 — 조건을 채우면 한 번씩 열린다
@@ -206,11 +296,67 @@ export const SCENES = [
     },
   },
   {
-    id: 'ending', kind: 'stage', at: 40,
-    title: { ko: '이름이 생긴 땅', ja: '名前がついた土地' },
+    id: 'ch4b', kind: 'stage', at: 40,
+    title: { ko: '성 밖의 지도', ja: '城の外の地図' },
     body: {
-      ko: '서리 용의 둥지가 조용해진 아침, 영지는 처음으로 이름을 얻습니다.\n여관의 불은 여전히 켜져 있습니다.\n돌아올 자리가 있으니까요.',
-      ja: '霜竜の巣が静かになった朝、領地は初めて名前を得ます。\n宿の灯りは今もともっています。\n帰る場所があるからです。',
+      ko: '서리 용의 둥지가 조용해진 아침, 창고에서 낡은 지도가 나옵니다.\n국경 너머, 항구와 수목원과 폐광이 이어져 있습니다.\n{lord}가 선 자리는 이제 마을이 아니라 성입니다.',
+      ja: '霜竜の巣が静かになった朝、倉庫から古い地図が出てきます。\n国境の向こう、港と樹苑と廃鉱が続いています。\n{lord}が立つ場所はもう村ではなく城です。',
+    },
+  },
+  {
+    id: 'ch5a', kind: 'stage', at: 45,
+    title: { ko: '밤에만 뜨는 배', ja: '夜にだけ浮かぶ船' },
+    body: {
+      ko: '잿불 항구의 배들은 낮에 닻을 내리고, 밤에만 움직입니다.\n선장이 말합니다. 대륙의 공국들이 서로의 세금을 훔쳐 나른다고.\n{lord}는 처음으로 바다 건너의 이름을 외웠습니다.',
+      ja: '灰火の港の船は昼に錨を下ろし、夜にだけ動きます。\n船長が言います。大陸の公国たちが互いの税を盗み運んでいると。\n{lord}は初めて海の向こうの名を覚えました。',
+    },
+  },
+  {
+    id: 'ch5', kind: 'stage', at: 50,
+    title: { ko: '잿불 항구의 소문', ja: '灰火の港の噂' },
+    body: {
+      ko: '항구 사람들은 바다 건너 대륙의 이야기를 합니다.\n왕이 없어진 지 오래고, 공국들이 서로의 성문을 넘본다고.\n{territory}의 깃발도 그 이야기에 이름을 올렸습니다.',
+      ja: '港の人々は海の向こうの大陸の話をします。\n王が消えて久しく、公国たちが互いの城門を狙っていると。\n{territory}の旗もその話に名を載せました。',
+    },
+  },
+  {
+    id: 'ch6', kind: 'stage', at: 60,
+    title: { ko: '달그림자 아래의 약속', ja: '月影の下の約束' },
+    body: {
+      ko: '수목원의 나무들이 밤에만 말을 합니다.\n「이 땅에는 아직 주인이 없다」고, 오래전부터 같은 말을 합니다.\n{lord}는 처음으로 그 말에 대답했습니다.',
+      ja: '樹苑の木々は夜にだけ話します。\n「この地にはまだ主がいない」と、昔から同じことを。\n{lord}は初めてその言葉に答えました。',
+    },
+  },
+  {
+    id: 'ch7a', kind: 'stage', at: 65,
+    title: { ko: '봉인된 갱도', ja: '封印された坑道' },
+    body: {
+      ko: '광부들이 스스로 막아 둔 갱도가 나옵니다. 안쪽에서 아직도 망치 소리가 납니다.\n기록에는 이렇게 적혀 있습니다. 「왕관을 캐낸 자, 다시 넣지 못했다.」\n{territory}의 병사들이 처음으로 뒤를 돌아봤습니다.',
+      ja: '坑夫たちが自ら塞いだ坑道が出てきます。内側からまだ槌の音がします。\n記録にはこうあります。「王冠を掘り出した者、戻せなかった」\n{territory}の兵士たちが初めて振り返りました。',
+    },
+  },
+  {
+    id: 'ch7', kind: 'stage', at: 70,
+    title: { ko: '왕관의 무게', ja: '王冠の重さ' },
+    body: {
+      ko: '폐광 깊은 곳에서 왕관의 조각이 나옵니다.\n조각은 여덟 개. 하나씩 맞추면 누군가의 이름이 된다고 합니다.\n{lord}의 손에 벌써 세 조각이 있습니다.',
+      ja: '廃鉱の奥から王冠の欠片が出てきます。\n欠片は八つ。ひとつずつ合わせると誰かの名になると言います。\n{lord}の手にはすでに三つあります。',
+    },
+  },
+  {
+    id: 'ch8a', kind: 'stage', at: 75,
+    title: { ko: '하늘을 덮은 그림자', ja: '空を覆う影' },
+    body: {
+      ko: '대륙룡이 성 위를 한 번 지나갔습니다. 아무것도 부수지 않았습니다.\n그게 더 무서웠습니다. 지금은 아직, 우리를 세지 않는다는 뜻이니까.\n{lord}는 성의 첨탑에 깃발을 하나 더 세웠습니다.',
+      ja: '大陸竜が城の上を一度通り過ぎました。何も壊しませんでした。\nそれが余計に怖かった。今はまだ、私たちを数えていないということだから。\n{lord}は城の尖塔に旗をもう一本立てました。',
+    },
+  },
+  {
+    id: 'ending', kind: 'stage', at: 80,
+    title: { ko: '대륙의 심장', ja: '大陸の心臓' },
+    body: {
+      ko: '대륙의 심장이 조용해진 아침, 지도 위의 이름들이 다시 쓰입니다.\n{territory}는 더 이상 국경 끝의 작은 성이 아닙니다.\n여관의 불은 여전히 켜져 있습니다. 돌아올 자리가 있으니까요.',
+      ja: '大陸の心臓が静かになった朝、地図の上の名前が書き直されます。\n{territory}はもう国境の果ての小さな城ではありません。\n宿の灯りは今もともっています。帰る場所があるからです。',
     },
   },
   {
@@ -235,6 +381,14 @@ export const SCENES = [
     body: {
       ko: '점령한 땅에 우리 깃발이 섭니다.\n세금이 들어오기 시작했고, 병사들이 처음으로 자기 자리를 압니다.\n영지의 경계가 조금 넓어졌습니다.',
       ja: '占領した土地に私たちの旗が立ちます。\n税金が入り始め、兵士たちが初めて自分の居場所を知ります。\n領地の境界が少し広がりました。',
+    },
+  },
+  {
+    id: 'king', kind: 'flag',
+    title: { ko: '왕관이 맞춰지다', ja: '王冠が揃う' },
+    body: {
+      ko: '여섯 영지의 깃발과 성의 첨탑과 기사단의 맹세가 한 자리에 모입니다.\n왕관의 조각이 스스로 맞춰지고, 대륙 지도가 책상 위에 펼쳐집니다.\n이제 {lord}는 성주가 아니라 국왕입니다.',
+      ja: '六つの領地の旗と城の尖塔と騎士団の誓いが一か所に集まります。\n王冠の欠片がひとりでに揃い、大陸の地図が机の上に広がります。\nもう{lord}は城主ではなく国王です。',
     },
   },
 ];

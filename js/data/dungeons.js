@@ -22,8 +22,8 @@ export const DUNGEONS = [
 
 export const TRIAL_BASE = 1200;
 export const TRIAL_GROWTH = 1.12;
-export const BOSS_BASE_HP = 60000;
-export const BOSS_GROWTH = 1.45;
+export const BOSS_BASE_HP = 90000;
+export const BOSS_GROWTH = 1.35;
 export const BOSS_ATTEMPTS = 3;
 export const GOLEM_HOURS = 2;
 
@@ -32,13 +32,17 @@ export function trialReq(floor) {
 }
 
 export function bossHp(week) {
-  return Math.round(BOSS_BASE_HP * Math.pow(BOSS_GROWTH, Math.min(8, Math.max(0, week - 1))));
+  return Math.round(BOSS_BASE_HP * Math.pow(BOSS_GROWTH, Math.min(10, Math.max(0, week - 1))));
 }
 
+// v3: 누적 피해 마일스톤 6단계 — 5~10배 상향 + 휘장(crest)
 export const BOSS_TIERS = [
-  { pct: 0.3, reward: { crystal: 50 }, label: { ko: '30%', ja: '30%' } },
-  { pct: 0.6, reward: { ticket: 1 }, label: { ko: '60%', ja: '60%' } },
-  { pct: 1.0, reward: { token: 1 }, label: { ko: '100%', ja: '100%' } },
+  { pct: 0.10, reward: { crystal: 400 }, label: { ko: '10%', ja: '10%' } },
+  { pct: 0.30, reward: { ticket: 6 }, label: { ko: '30%', ja: '30%' } },
+  { pct: 0.50, reward: { crystal: 800, token: 3 }, label: { ko: '50%', ja: '50%' } },
+  { pct: 0.70, reward: { ticket: 12, crest: 1 }, label: { ko: '70%', ja: '70%' } },
+  { pct: 0.85, reward: { token: 8, crystal: 1500 }, label: { ko: '85%', ja: '85%' } },
+  { pct: 1.00, reward: { crest: 4, crystal: 3000, ticket: 20 }, label: { ko: '100%', ja: '100%' } },
 ];
 
 export const BOSS_NAMES = {
@@ -50,4 +54,6 @@ export const BOSS_NAMES = {
   6: { ko: '서리 용의 그림자', ja: '霜竜の影' },
   7: { ko: '국경의 수호자', ja: '国境の守護者' },
   8: { ko: '겨울의 왕', ja: '冬の王' },
+  9: { ko: '대륙룡의 환영', ja: '大陸竜の幻影' },
+  10: { ko: '왕관을 삼킨 자', ja: '王冠を呑み込んだ者' },
 };

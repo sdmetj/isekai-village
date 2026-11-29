@@ -1,12 +1,12 @@
 // [영지] — 애니메 일러스트 맵 · 건물 배치 · SD 동료 산책 · 말풍선
-import { BUILDINGS, BUILDING_BY_ID } from '../data/buildings.js?v=2.2.2';
-import { FELLOW_BY_ID } from '../data/fellows.js?v=2.2.2';
-import * as B from '../core/balance.js?v=2.2.2';
-import * as A from '../core/actions.js?v=2.2.2';
-import { G } from '../core/state.js?v=2.2.2';
-import { t, L, fmt, fmtInt, fmtTime, icon, act, ACT, esc, UIState, openModal, closeModal, toast, bar, refreshUI, openSheet, closeSheet, confirmBox } from './common.js?v=2.2.2';
-import { asset, buildingImg, chibiImg, rankEmblem } from './sprites.js?v=2.2.2';
-import { sfx } from '../audio.js?v=2.2.2';
+import { BUILDINGS, BUILDING_BY_ID } from '../data/buildings.js?v=3.0.0';
+import { FELLOW_BY_ID } from '../data/fellows.js?v=3.0.0';
+import * as B from '../core/balance.js?v=3.0.0';
+import * as A from '../core/actions.js?v=3.0.0';
+import { G } from '../core/state.js?v=3.0.0';
+import { t, L, fmt, fmtInt, fmtTime, icon, act, ACT, esc, UIState, openModal, closeModal, toast, bar, refreshUI, openSheet, closeSheet, confirmBox } from './common.js?v=3.0.0';
+import { asset, buildingImg, chibiImg, rankEmblem } from './sprites.js?v=3.0.0';
+import { sfx } from '../audio.js?v=3.0.0';
 
 const s = () => G.s;
 
@@ -95,13 +95,14 @@ export function renderVillage(root, preservedWalkers) {
         <span class="ms-chip">${icon('users')}<b>${fmt(residentCount(st))}</b><small>${L({ ko: '사람', ja: '人' })}</small></span>
         <span class="ms-chip">${icon('gold')}<b>${fmt(inc)}</b><small>${t('common.perSec')}</small></span>
         <span class="ms-chip">${icon('soldier')}<b>${fmt(st.domain.soldiers)}</b><small>${t('top.soldiers')}</small></span>
+        <span class="ms-chip potion">${icon('potion')}<b>${fmt(st.potion)}</b><small>${L({ ko: '물약', ja: '薬' })}</small></span>
         <button class="ms-info" data-act="openDomain">${icon('flag')}<span>${esc(t('top.info'))}</span></button>
       </div>
 
       ${off ? `
       <div class="offline-card">
         <div class="oc-main">${icon('clock')}<b>${esc(t('village.offlineFor', { time: fmtTime(off.sec) }))}</b></div>
-        <div class="oc-gain">${icon('gold')}<b>+${fmt(off.gold)}</b>${off.ticket ? `${icon('ticket')}<b>+${off.ticket}</b>` : ''}${off.crystal ? `${icon('crystal')}<b>+${off.crystal}</b>` : ''}</div>
+        <div class="oc-gain">${icon('gold')}<b>+${fmt(off.gold)}</b>${off.ticket ? `${icon('ticket')}<b>+${off.ticket}</b>` : ''}${off.crystal ? `${icon('crystal')}<b>+${off.crystal}</b>` : ''}${off.potions ? `${icon('potion')}<b>+${off.potions}</b>` : ''}</div>
         <button class="btn btn-primary sm" data-act="claimOffline">${esc(t('village.claim'))}</button>
       </div>` : ''}
 
@@ -110,7 +111,15 @@ export function renderVillage(root, preservedWalkers) {
         ${icon('castle')}<span>${esc(t('village.buildWall'))}</span>
       </button>` : ''}
 
+      ${B.canKing(st) ? `
+      <button class="wall-cta king-cta" data-act="openDomain" data-tab="rank">
+        ${icon('crown')}<span>${esc(L({ ko: '국왕 즉위', ja: '国王即位' }))}</span>
+      </button>` : ''}
+
       <div class="map-side">
+        ${st.domain.king ? `<button class="side-btn" data-act="openDomain" data-tab="kingdom">
+          ${icon('globe')}<b>${A.kingdomBonusNow().count}/8</b>
+        </button>` : ''}
         <button class="side-btn ${qs.every((q) => q.done) && !st.quests.bonusClaimed ? 'dot' : ''}" data-act="openQuests">
           ${icon('scroll')}<b>${qDone}/${qs.length}</b>
         </button>
@@ -302,6 +311,7 @@ export function openBuildingSheet(id) {
         </div>
       </div>
 
+      ${(id === 'herbal' || id === 'magic') ? `<div class="potion-note">${icon('potion')} ${esc(L({ ko: '전투력 물약', ja: '戦力の薬' }))} +${(B.potionRate(st)).toFixed(2)}${esc(L({ ko: '/분', ja: '/分' }))}</div>` : ''}
       <div class="stat-grid">
         <div class="stat"><span>${t('bld.income')}</span><b>${fmt(inc)}${t('common.perSec')}</b></div>
         <div class="stat"><span>${t('bld.next')}</span><b>${maxed ? '—' : `${fmt(nextInc)}${t('common.perSec')}`}</b></div>

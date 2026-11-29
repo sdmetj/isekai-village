@@ -1,19 +1,23 @@
 // 게임 액션 — 상태 변경은 전부 여기를 지나간다.
-import { BUILDINGS, BUILDING_BY_ID, CASTLE } from '../data/buildings.js?v=2.2.2';
-import { FELLOWS, FELLOW_BY_ID } from '../data/fellows.js?v=2.2.2';
-import { STAGE_BY_N, SCENES } from '../data/stages.js?v=2.2.2';
-import { DAILY_QUESTS, DAILY_BONUS, ACHIEVEMENTS } from '../data/quests.js?v=2.2.2';
+import { BUILDINGS, BUILDING_BY_ID, CASTLE } from '../data/buildings.js?v=3.0.0';
+import { FELLOWS, FELLOW_BY_ID } from '../data/fellows.js?v=3.0.0';
+import { STAGE_BY_N, SCENES } from '../data/stages.js?v=3.0.0';
+import { DAILY_QUESTS, DAILY_BONUS, ACHIEVEMENTS } from '../data/quests.js?v=3.0.0';
 import {
   DUNGEONS, trialReq, bossHp, BOSS_TIERS, BOSS_NAMES, BOSS_ATTEMPTS, GOLEM_HOURS,
-} from '../data/dungeons.js?v=2.2.2';
+} from '../data/dungeons.js?v=3.0.0';
 import {
-  NODES, NODE_BY_ID, KNIGHT_MAX, knightCost, SCHOOL_MAX_STUDENTS, GRAD_POINTS,
+  NODES, NODE_BY_ID, KNIGHT_MAX, knightCost, SCHOOL_MAX_STUDENTS, SCHOOL_TOTAL, GRAD_POINTS,
   GROW_PER_MIN, enrollCost, CHILD_NAMES, soldierCap, recruitCost, trainCost,
-  ARMY_MAX_TRAIN, knightPowerBonus, armyPower, STEWARD_REQ,
-} from '../data/domain.js?v=2.2.2';
-import * as B from './balance.js?v=2.2.2';
-import { G, touch, dayKey } from './state.js?v=2.2.2';
-import { refreshTimers } from './save.js?v=2.2.2';
+  ARMY_MAX_TRAIN, knightPowerBonus, armyPower, STEWARD_REQ, KING_REQ,
+  CASTLE_MAX_LV, castleCost, castleIncomeBonus, knightIncomeBonus,
+} from '../data/domain.js?v=3.0.0';
+import {
+  KINGDOMS, KINGDOM_BY_ID, campaignPhase, campaignRemain, marchMs, siegeMs, kingdomBonus,
+} from '../data/kingdom.js?v=3.0.0';
+import * as B from './balance.js?v=3.0.0';
+import { G, touch, dayKey } from './state.js?v=3.0.0';
+import { refreshTimers } from './save.js?v=3.0.0';
 
 export const S = () => G.s;
 export const income = () => B.totalIncome(G.s);
@@ -21,7 +25,7 @@ export const power = () => B.teamPower(G.s);
 export const topFellows = (s, n) => B.topFellows(s || G.s, n || 5);
 export const ownedFellows = (s) => B.ownedFellows(s || G.s);
 
-const SHARD_VALUE = { R: 10, SR: 20, SSR: 40 };
+const SHARD_VALUE = { R: 10, SR: 20, SSR: 40, UR: 80 };
 
 const events = [];
 function emit(type, data) { events.push({ type, data }); }
@@ -36,6 +40,8 @@ export function grant(reward) {
   if (reward.crystal) { s.crystal += reward.crystal; got.push({ t: 'crystal', n: reward.crystal }); }
   if (reward.ticket) { s.ticket += reward.ticket; got.push({ t: 'ticket', n: reward.ticket }); }
   if (reward.token) { s.token += reward.token; got.push({ t: 'token', n: reward.token }); }
+  if (reward.crest) { s.crest += reward.crest; got.push({ t: 'crest', n: reward.crest }); }
+  if (reward.potion) { s.potion += reward.potion; s.stats.potions = (s.stats.potions || 0) + reward.potion; got.push({ t: 'potion', n: reward.potion }); }
   if (reward.soldiers) {
     const cap = soldierCap(s.domain.knightLv);
     const add = Math.min(reward.soldiers, Math.max(0, cap - s.domain.soldiers));
@@ -69,6 +75,27 @@ export function grantFellow(id) {
   emit('newFellow', def);
   touch();
   return { isNew: true };
+}
+
+/** 조건을 채운 동료를 자동으로 맞이한다 (스테이지·점령전·국왕) */
+export function checkFellowUnlocks() {
+  const s = S();
+  const got = [];
+  let owned = 0;
+  for (const n of NODES) if (s.domain.nodes[n.id] && s.domain.nodes[n.id].owned) owned += 1;
+  for (const def of FELLOWS) {
+    if (s.fellows[def.id]) continue;
+    const u = def.unlock || {};
+    let ok = false;
+    if (u.type === 'stage') ok = s.progress.stage >= u.stage;
+    else if (u.type === 'conquest') ok = owned >= (u.nodes || 6);
+    else if (u.type === 'king') ok = !!s.domain.king;
+    if (ok) {
+      grantFellow(def.id);
+      got.push(def);
+    }
+  }
+  return got;
 }
 
 /* ---------- 시설 ---------- */
@@ -196,10 +223,37 @@ export function resetFellow(id) {
   return { ok: true, refund };
 }
 
+/** 전투력 물약 먹이기 — 영구 기본 전투력 +2%/개 (배치 수익에도 +1%) */
+export function feedPotion(id, times = 1) {
+  const s = S();
+  const f = s.fellows[id];
+  const def = FELLOW_BY_ID[id];
+  if (!f || !def) return { ok: false, reason: 'notOwned' };
+  if (s.potion <= 0) return { ok: false, reason: 'potion' };
+  const n = Math.min(Math.max(1, Math.floor(times)), s.potion);
+  s.potion -= n;
+  f.pt = (f.pt || 0) + n;
+  s.stats.potions = (s.stats.potions || 0) + n;
+  questProgress('potion', n);
+  touch();
+  checkAchievements();
+  return { ok: true, n, pt: f.pt, power: B.fellowPower(f, def) };
+}
+
+export function potionInfo() {
+  const s = S();
+  return {
+    count: s.potion,
+    rate: B.potionRate(s),
+    acc: s.potionAcc || 0,
+  };
+}
+
 export function exchangeFellow(id) {
   const s = S();
   const def = FELLOW_BY_ID[id];
   if (!def) return { ok: false, reason: 'bad' };
+  if (def.grade === 'UR') return { ok: false, reason: 'ur' };
   if (s.token < 10) return { ok: false, reason: 'token' };
   s.token -= 10;
   if (s.fellows[id]) {
@@ -260,19 +314,20 @@ export function isInParty(id) {
 /* ---------- 소환 ---------- */
 function rollGrade() {
   const s = S();
-  if (s.pity >= 79) return 'SSR';
+  if (s.pity >= 79) return 'UR';
   const r = Math.random();
-  if (r < 0.02) return 'SSR';
-  if (r < 0.20) return 'SR';
+  if (r < 0.008) return 'UR';
+  if (r < 0.048) return 'SSR';
+  if (r < 0.30) return 'SR';
   return 'R';
 }
 
 function pullOne() {
   const s = S();
   const grade = rollGrade();
-  const pool = FELLOWS.filter((f) => f.grade === grade);
+  const pool = FELLOWS.filter((f) => f.grade === grade && f.unlock.type !== 'king');
   const def = pool[Math.floor(Math.random() * pool.length)];
-  if (grade === 'SSR') s.pity = 0; else s.pity += 1;
+  if (grade === 'SSR' || grade === 'UR') s.pity = 0; else s.pity += 1;
   s.stats.summons += 1;
   const r = grantFellow(def.id);
   questProgress('summon', 1);
@@ -345,7 +400,8 @@ export function clearStage(n) {
     s.progress.stage = n;
     const r = st.reward;
     got.push(...grant({
-      gold: r.gold, crystal: r.crystal, ticket: r.ticket, token: r.token,
+      gold: r.gold, crystal: r.crystal, ticket: r.ticket, token: r.token, crest: r.crest,
+      potion: st.boss ? 3 : 1,
       fellow: r.fellow, soldiers: r.soldiers,
     }));
     ensureUnlocks();
@@ -357,6 +413,7 @@ export function clearStage(n) {
   }
   s.stats.stageClears += 1;
   questProgress('clear', 1);
+  checkFellowUnlocks();
   touch();
   checkAchievements();
   return { first, got };
@@ -373,6 +430,7 @@ export function sceneForProgress() {
   if (s.domain.wall && !done('wall')) return SCENES.find((x) => x.id === 'wall');
   if (s.domain.castle && !done('castle')) return SCENES.find((x) => x.id === 'castle');
   if (s.stats.conquests > 0 && !done('conquest')) return SCENES.find((x) => x.id === 'conquest');
+  if (s.domain.king && !done('king')) return SCENES.find((x) => x.id === 'king');
   return null;
 }
 
@@ -416,10 +474,10 @@ export function doMine() {
   const gold = Math.floor(income() * 300);
   s.dungeon.mine.used += 1;
   s.stats.dungeons += 1;
-  grant({ gold, crystal: 15 });
+  grant({ gold, crystal: 15, potion: 1 });
   questProgress('dungeon', 1);
   touch();
-  return { ok: true, gold, crystal: 15 };
+  return { ok: true, gold, crystal: 15, potion: 1 };
 }
 
 export function startGolem() {
@@ -444,7 +502,7 @@ export function claimGolem() {
   const gold = Math.floor(income() * 120);
   s.dungeon.golem.run = null;
   s.stats.dungeons += 1;
-  const got = grant({ gold, crystal: 40 });
+  const got = grant({ gold, crystal: 40, potion: 3 });
   if (target) {
     s.fellows[target].shards += 20;
     got.push({ t: 'shards', id: target, n: 20 });
@@ -463,8 +521,10 @@ export function doTrial() {
   s.dungeon.trial.floor = next;
   s.dungeon.trial.best = Math.max(s.dungeon.trial.best || 0, next);
   s.stats.dungeons += 1;
-  const got = [{ t: 'crystal', n: 10 }];
+  const got = [{ t: 'crystal', n: 10 }, { t: 'potion', n: 1 }];
   s.crystal += 10;
+  s.potion += 1;
+  s.stats.potions = (s.stats.potions || 0) + 1;
   if (next % 5 === 0) { s.token += 1; got.push({ t: 'token', n: 1 }); }
   questProgress('dungeon', 1);
   touch();
@@ -478,7 +538,7 @@ export function bossInfo() {
   const week = Math.floor((Date.now() - s.createdAt) / (7 * 86400000)) + 1;
   const hp = bossHp(week);
   const dmg = s.boss.total;
-  const idx = ((week - 1) % 8) + 1;
+  const idx = ((week - 1) % 10) + 1;
   return {
     week,
     name: BOSS_NAMES[idx] || BOSS_NAMES[1],
@@ -518,7 +578,7 @@ export function attackBoss() {
 export function questProgress(key, n = 1) {
   const s = S();
   refreshTimers(s);
-  if (!s.quests.prog) s.quests.prog = { clear: 0, dungeon: 0, summon: 0, upgrade: 0, level: 0 };
+  if (!s.quests.prog) s.quests.prog = { clear: 0, dungeon: 0, summon: 0, upgrade: 0, level: 0, conquest: 0, potion: 0 };
   s.quests.prog[key] = (s.quests.prog[key] || 0) + n;
 }
 
@@ -541,7 +601,7 @@ export function claimQuest(id) {
   if ((s.quests.prog[id] || 0) < q.goal) return { ok: false, reason: 'notDone' };
   s.quests.claimedIds.push(id);
   const gold = Math.max(200, Math.floor(income() * (q.reward.goldSec || 60)));
-  const got = grant({ crystal: q.reward.crystal, gold });
+  const got = grant({ crystal: q.reward.crystal, potion: q.reward.potion || 0, gold });
   touch();
   return { ok: true, got };
 }
@@ -618,10 +678,157 @@ export function buildCastle() {
   s.gold -= CASTLE.castle.cost.gold;
   s.crystal -= CASTLE.castle.cost.crystal;
   s.domain.castle = true;
+  s.domain.castleLv = 1;
   touch();
   checkAchievements();
   emit('rankUp', { rank: 'steward' });
   return { ok: true };
+}
+
+export function castleUpgradeInfo() {
+  const s = S();
+  const lv = s.domain.castleLv || 0;
+  const maxed = lv >= CASTLE_MAX_LV;
+  return {
+    lv,
+    maxed,
+    cost: maxed ? 0 : castleCost(lv),
+    income: castleIncomeBonus(lv),
+    nextIncome: maxed ? castleIncomeBonus(lv) : castleIncomeBonus(lv + 1),
+  };
+}
+
+export function upgradeCastle() {
+  const s = S();
+  if (!s.domain.castle) return { ok: false, reason: 'locked' };
+  const lv = s.domain.castleLv || 1;
+  if (lv >= CASTLE_MAX_LV) return { ok: false, reason: 'max' };
+  const cost = castleCost(lv);
+  if (s.gold < cost) return { ok: false, reason: 'gold', cost };
+  s.gold -= cost;
+  s.domain.castleLv = lv + 1;
+  touch();
+  checkAchievements();
+  return { ok: true, lv: s.domain.castleLv, cost };
+}
+
+/* ---------- 국왕 ---------- */
+export function kingStatus() {
+  const s = S();
+  return {
+    isKing: !!s.domain.king,
+    checks: B.kingChecks(s),
+    ready: B.canKing(s),
+    goldNeed: 50000000,
+    crestNeed: 3,
+  };
+}
+
+export function promoteKing() {
+  const s = S();
+  if (s.domain.king) return { ok: false, reason: 'done' };
+  if (!s.domain.castle) return { ok: false, reason: 'locked' };
+  const st = kingStatus();
+  for (const c of st.checks) if (!c.ok) return { ok: false, reason: c.key, need: c.need };
+  if (s.gold < st.goldNeed) return { ok: false, reason: 'gold' };
+  if (s.crest < st.crestNeed) return { ok: false, reason: 'crest' };
+  s.gold -= st.goldNeed;
+  s.crest -= st.crestNeed;
+  s.domain.king = true;
+  s.stats.kings = (s.stats.kings || 0) + 1;
+  const got = grant({ crystal: 5000, ticket: 30, crest: 2 });
+  checkFellowUnlocks();
+  touch();
+  checkAchievements();
+  emit('rankUp', { rank: 'king' });
+  return { ok: true, got };
+}
+
+export function crestExchange() {
+  const s = S();
+  if (s.crest < 1) return { ok: false, reason: 'crest' };
+  s.crest -= 1;
+  const got = grant({ crystal: 300, ticket: 2 });
+  touch();
+  return { ok: true, got };
+}
+
+/* ---------- 대륙 (국왕 실시간 전략전) ---------- */
+export function kingdomList() {
+  const s = S();
+  const now = Date.now();
+  const owned = s.domain.kingdoms || {};
+  const camps = s.domain.campaigns || [];
+  return KINGDOMS.map((k) => {
+    const camp = camps.find((c) => c.kingdom === k.id && !c.claimed) || null;
+    return {
+      ...k,
+      owned: !!owned[k.id],
+      ownedAt: owned[k.id] || null,
+      campaign: camp,
+      phase: camp ? campaignPhase(camp, now) : 'none',
+      remain: camp ? campaignRemain(camp, now) : 0,
+      ok: armyPower(s) >= k.req,
+    };
+  });
+}
+
+export function activeCampaign() {
+  const s = S();
+  return (s.domain.campaigns || []).find((c) => !c.claimed) || null;
+}
+
+export function sendCampaign(id) {
+  const s = S();
+  const k = KINGDOM_BY_ID[id];
+  if (!k) return { ok: false, reason: 'bad' };
+  if (!s.domain.king) return { ok: false, reason: 'locked' };
+  if (s.domain.kingdoms && s.domain.kingdoms[id]) return { ok: false, reason: 'owned' };
+  const busy = activeCampaign();
+  if (busy) return { ok: false, reason: 'busy' };
+  const my = armyPower(s);
+  const now = Date.now();
+  const camp = {
+    id: 'c' + (s.domain.campSeq || 1),
+    kingdom: id,
+    startAt: now,
+    arriveAt: now + marchMs(k),
+    endAt: now + marchMs(k) + siegeMs(k),
+    power: my,
+    win: my >= k.req,
+    claimed: false,
+  };
+  s.domain.campSeq = (s.domain.campSeq || 1) + 1;
+  s.domain.campaigns.push(camp);
+  s.stats.wars = (s.stats.wars || 0) + 1;
+  touch();
+  return { ok: true, campaign: camp, win: camp.win };
+}
+
+export function claimCampaign(id) {
+  const s = S();
+  const camp = (s.domain.campaigns || []).find((c) => c.id === id);
+  if (!camp) return { ok: false, reason: 'none' };
+  if (camp.claimed) return { ok: false, reason: 'claimed' };
+  if (Date.now() < camp.endAt) return { ok: false, reason: 'wait', remain: camp.endAt - Date.now() };
+  const k = KINGDOM_BY_ID[camp.kingdom];
+  if (!k) return { ok: false, reason: 'bad' };
+  camp.claimed = true;
+  const got = [];
+  if (camp.win) {
+    s.domain.kingdoms[k.id] = Date.now();
+    got.push(...grant(k.reward));
+    s.stats.conquests = (s.stats.conquests || 0) + 1;
+    questProgress('conquest', 1);
+    checkFellowUnlocks();
+    checkAchievements();
+  }
+  touch();
+  return { ok: true, win: camp.win, got, kingdom: k };
+}
+
+export function kingdomBonusNow() {
+  return kingdomBonus(S());
 }
 
 /* ---------- 기사단 ---------- */
@@ -674,6 +881,7 @@ export function army() {
     train: s.domain.train,
     recruit: recruitCost(s.domain.soldiers),
     trainCost: trainCost(s.domain.train),
+    maxTrain: ARMY_MAX_TRAIN,
   };
 }
 
@@ -688,6 +896,22 @@ export function nodeList() {
   }));
 }
 
+/** 전투 연출용 미리보기 (실제 판정은 attackNode) */
+export function nodePreview(id) {
+  const s = S();
+  const n = NODE_BY_ID[id];
+  if (!n) return null;
+  const my = armyPower(s);
+  return {
+    node: n,
+    my,
+    req: n.req,
+    win: my >= n.req,
+    soldiers: s.domain.soldiers,
+    enemy: Math.max(6, Math.round(n.req / 900)),
+  };
+}
+
 export function attackNode(id) {
   const s = S();
   const n = NODE_BY_ID[id];
@@ -700,7 +924,9 @@ export function attackNode(id) {
   s.domain.nodes[id].owned = true;
   s.stats.conquests = (s.stats.conquests || 0) + 1;
   s.domain.soldiers = Math.max(0, s.domain.soldiers - 3);
-  const got = grant({ soldiers: n.loot, crystal: 20 });
+  const got = grant({ soldiers: n.loot, crystal: 20, potion: 2 });
+  questProgress('conquest', 1);
+  checkFellowUnlocks();
   touch();
   checkAchievements();
   return { ok: true, win: true, my, req: n.req, got, tax: n.tax };
@@ -711,11 +937,15 @@ export function nonGradStudents() {
   return (S().domain.students || []).filter((c) => !c.grad);
 }
 
+export function gradStudents() {
+  return (S().domain.students || []).filter((c) => c.grad);
+}
+
 export function enrollStudent() {
   const s = S();
   if (!s.domain.castle) return { ok: false, reason: 'locked' };
   if (nonGradStudents().length >= SCHOOL_MAX_STUDENTS) return { ok: false, reason: 'max' };
-  if (s.domain.students.length >= 9) return { ok: false, reason: 'max' };
+  if (s.domain.students.length >= SCHOOL_TOTAL) return { ok: false, reason: 'full' };
   const cost = enrollCost(s.domain.students.length);
   if (s.gold < cost) return { ok: false, reason: 'gold', cost };
   s.gold -= cost;
@@ -766,7 +996,7 @@ export function assignStudent(id, buildingId) {
 /** 수업 — 골드를 내고 학생들을 한 번에 가르친다 */
 export function classCost() {
   const n = Math.max(1, nonGradStudents().length);
-  return Math.round(500 * n);
+  return Math.round(5000 * n);
 }
 
 export function holdClass() {
@@ -791,7 +1021,7 @@ export function graduateCount() {
   return (S().domain.students || []).filter((c) => c.grad).length;
 }
 
-/** 테스트용 — 8종 개업·전 시설 Lv5까지 (QA 확인용) */
+/* ---------- 테스트용 ---------- */
 export function devOpenAll() {
   const s = S();
   s.progress.stage = Math.max(s.progress.stage, 21);
@@ -803,6 +1033,60 @@ export function devOpenAll() {
   s.crystal += 300;
   touch();
   ensureUnlocks();
+  checkAchievements();
+  return { ok: true };
+}
+
+/** 테스트: 8종 전 시설 Lv30 (성주 게이트 확인용) */
+export function devMaxBuildings() {
+  const s = S();
+  s.progress.stage = Math.max(s.progress.stage, 21);
+  for (const def of BUILDINGS) {
+    const b = s.buildings[def.id] || (s.buildings[def.id] = { lv: 0, staff: 0, fellow: null });
+    b.lv = 30;
+  }
+  s.gold += 100000000;
+  s.crystal += 20000;
+  s.ticket += 200;
+  touch();
+  ensureUnlocks();
+  checkAchievements();
+  return { ok: true };
+}
+
+/** 테스트: 성주 단계(성벽·성·기사단·병영·학교)까지 */
+export function devSteward() {
+  const s = S();
+  devMaxBuildings();
+  s.domain.wall = true;
+  s.domain.castle = true;
+  s.domain.castleLv = Math.max(10, s.domain.castleLv || 1);
+  s.domain.knightLv = Math.max(5, s.domain.knightLv || 1);
+  s.domain.soldiers = Math.max(120, s.domain.soldiers);
+  s.domain.train = Math.max(12, s.domain.train);
+  s.crystal += 8000;
+  s.crest += 5;
+  touch();
+  checkAchievements();
+  return { ok: true };
+}
+
+/** 테스트: 국왕 즉위 직전/직후 상태 */
+export function devKing() {
+  const s = S();
+  devSteward();
+  for (const n of NODES) s.domain.nodes[n.id].owned = true;
+  s.domain.castleLv = Math.max(KING_REQ.castleLv, s.domain.castleLv);
+  s.domain.knightLv = Math.max(KING_REQ.knightLv, s.domain.knightLv);
+  s.domain.king = true;
+  s.gold += 500000000;
+  s.crystal += 60000;
+  s.ticket += 500;
+  s.crest += 20;
+  s.progress.stage = Math.max(s.progress.stage, 80);
+  ensureUnlocks();
+  checkFellowUnlocks();
+  touch();
   checkAchievements();
   return { ok: true };
 }
@@ -821,7 +1105,7 @@ export function applyOffline(rew) {
   const s = S();
   if (!rew) return [];
   s.stats.offlineClaims += 1;
-  const got = grant({ gold: Math.floor(rew.gold), ticket: rew.ticket, crystal: rew.crystal });
+  const got = grant({ gold: Math.floor(rew.gold), ticket: rew.ticket, crystal: rew.crystal, potion: rew.potions || 0 });
   checkAchievements();
   return got;
 }

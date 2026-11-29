@@ -1,23 +1,39 @@
-// [영지 정보] — 계급·성 / 기사단 / 학교 / 영토(병사·점령전)
-import { CASTLE, BUILDING_BY_ID } from '../data/buildings.js?v=2.2.2';
-import { RANKS, FUTURE_RANKS, NODES, KNIGHT_MAX, knightCost, knightPowerBonus, knightArmyBonus, SCHOOL_MAX_STUDENTS, enrollCost, soldierCap, GRAD_POINTS, gradIncomeBonus } from '../data/domain.js?v=2.2.2';
-import * as B from '../core/balance.js?v=2.2.2';
-import * as A from '../core/actions.js?v=2.2.2';
-import { G } from '../core/state.js?v=2.2.2';
+// [영지 정보] — 계급·성 / 기사단 / 학교(수강생·졸업생 관리) / 영토(병사·점령전) / 대륙(국왕)
+import { CASTLE, BUILDING_BY_ID, BUILDINGS, ELEMENT_META } from '../data/buildings.js?v=3.0.0';
 import {
-  t, L, fmt, fmtInt, icon, act, esc, UIState, openModal, closeModal, toast, bar, refreshUI,
-} from './common.js?v=2.2.2';
-import { buildingImg, rankEmblem } from './sprites.js?v=2.2.2';
-import { sfx } from '../audio.js?v=2.2.2';
+  RANKS, FUTURE_RANKS, NODES, KNIGHT_MAX, knightCost, knightPowerBonus, knightArmyBonus,
+  knightIncomeBonus, SCHOOL_MAX_STUDENTS, SCHOOL_TOTAL, enrollCost, soldierCap, GRAD_POINTS,
+  gradIncomeBonus, GRAD_BONUS, CASTLE_MAX_LV, castleCost, castleIncomeBonus, KING_REQ,
+} from '../data/domain.js?v=3.0.0';
+import { KINGDOMS, kingdomBonus } from '../data/kingdom.js?v=3.0.0';
+import * as B from '../core/balance.js?v=3.0.0';
+import * as A from '../core/actions.js?v=3.0.0';
+import { G } from '../core/state.js?v=3.0.0';
+import {
+  t, L, fmt, fmtInt, fmtTime, icon, act, esc, UIState, openModal, closeModal, openSheet, closeSheet,
+  toast, bar, refreshUI, confirmBox,
+} from './common.js?v=3.0.0';
+import { buildingImg, rankEmblem, chibiImg } from './sprites.js?v=3.0.0';
+import { startWar } from './war.js?v=3.0.0';
+import { sfx } from '../audio.js?v=3.0.0';
 
 const s = () => G.s;
 
-const TABS = ['rank', 'knight', 'school', 'territory'];
+const TABS = ['rank', 'knight', 'school', 'territory', 'kingdom'];
+
+const TAB_LABEL = {
+  rank: { ko: '계급', ja: '階級' },
+  knight: { ko: '기사단', ja: '騎士団' },
+  school: { ko: '학교', ja: '学校' },
+  territory: { ko: '영토', ja: '領土' },
+  kingdom: { ko: '대륙', ja: '大陸' },
+};
+
+const TAB_ICON = { rank: 'crown', knight: 'sword', school: 'book', territory: 'flag', kingdom: 'globe' };
 
 export function openDomain(tab) {
   const next = TABS.includes(tab) ? tab : (TABS.includes(UIState.domainTab) ? UIState.domainTab : 'rank');
   UIState.domainTab = next;
-  const st = s();
   const node = openModal({
     title: '',
     cls: 'modal-domain',
@@ -32,7 +48,7 @@ function checkRow(ok, label, now, need) {
   return `<div class="chk ${ok ? 'ok' : ''}">
     <span class="chk-mark">${ok ? icon('check') : ''}</span>
     <span class="chk-label">${label}</span>
-    ${need != null ? `<span class="chk-num">${now}/${need}</span>` : ''}
+    ${need != null ? `<span class="chk-num">${fmtInt(now)}/${fmtInt(need)}</span>` : ''}
   </div>`;
 }
 
@@ -53,17 +69,15 @@ function domainHTML() {
     </div>
     <div class="dom-tabs">
       ${TABS.map((id) => `<button class="dom-tab ${tab === id ? 'on' : ''}" data-act="domTab" data-tab="${id}">
-        ${icon(id === 'rank' ? 'crown' : id === 'knight' ? 'sword' : id === 'school' ? 'book' : 'flag')}
-        <span>${esc({
-          rank: L({ ko: '계급', ja: '階級' }),
-          knight: L({ ko: '기사단', ja: '騎士団' }),
-          school: L({ ko: '학교', ja: '学校' }),
-          territory: L({ ko: '영토', ja: '領土' }),
-        }[id])}</span>
+        ${icon(TAB_ICON[id])}
+        <span>${esc(L(TAB_LABEL[id]))}</span>
       </button>`).join('')}
     </div>
     <div class="dom-body">
-      ${tab === 'rank' ? rankTab() : tab === 'knight' ? knightTab() : tab === 'school' ? schoolTab() : territoryTab()}
+      ${tab === 'rank' ? rankTab()
+        : tab === 'knight' ? knightTab()
+          : tab === 'school' ? schoolTab()
+            : tab === 'territory' ? territoryTab() : kingdomTab()}
     </div>`;
 }
 
@@ -74,6 +88,8 @@ function rankTab() {
   const checks = B.promoteChecks(st);
   const allOk = checks.every((c) => c.ok);
   const wall = A.wallStatus();
+  const ci = A.castleUpgradeInfo();
+  const king = A.kingStatus();
 
   const wallCard = st.domain.wall
     ? `<div class="build-card done">
@@ -87,7 +103,7 @@ function rankTab() {
         <div class="bc-body">
           <div class="bc-title">${esc(L(CASTLE.wall.name))}</div>
           <p class="bc-desc">${esc(L(CASTLE.wall.desc))}</p>
-          <div class="bc-cost">${icon('gold')}${fmtInt(CASTLE.wall.cost.gold)} G<span class="dot">·</span>${icon('crystal')}${CASTLE.wall.cost.crystal}</div>
+          <div class="bc-cost">${icon('gold')}${fmtInt(CASTLE.wall.cost.gold)} G<span class="dot">·</span>${icon('crystal')}${fmtInt(CASTLE.wall.cost.crystal)}</div>
           <div class="bc-checks">
             ${checkRow(wall.checks.buildings.ok, t('dom.buildings', { a: wall.checks.buildings.now, b: wall.checks.buildings.need }))}
             ${checkRow(wall.checks.minLv.ok, t('dom.minLv', { n: wall.checks.minLv.need }), wall.checks.minLv.now, wall.checks.minLv.need)}
@@ -109,7 +125,7 @@ function rankTab() {
           <div class="bc-body">
             <div class="bc-title">${esc(L(CASTLE.castle.name))} <span class="promo-tag">${esc(L({ ko: '승급', ja: '昇格' }))}</span></div>
             <p class="bc-desc">${esc(L(CASTLE.castle.desc))}</p>
-            <div class="bc-cost">${icon('gold')}${fmtInt(CASTLE.castle.cost.gold)} G<span class="dot">·</span>${icon('crystal')}${CASTLE.castle.cost.crystal}</div>
+            <div class="bc-cost">${icon('gold')}${fmtInt(CASTLE.castle.cost.gold)} G<span class="dot">·</span>${icon('crystal')}${fmtInt(CASTLE.castle.cost.crystal)}</div>
           </div>
           <button class="btn btn-primary sm bc-btn ${st.gold >= CASTLE.castle.cost.gold && st.crystal >= CASTLE.castle.cost.crystal ? '' : 'is-disabled'}" data-act="buildCastle">${esc(t('dom.promote'))}</button>
         </div>`
@@ -120,6 +136,44 @@ function rankTab() {
           <span class="bc-lock">${icon('lock')}</span>
         </div>`;
 
+  const castleLvCard = st.domain.castle
+    ? `<div class="castle-lv-card">
+        <div class="clc-head">
+          <div class="clc-title">${icon('castle')}${esc(t('dom.castleLv', { n: ci.lv }))}</div>
+          <div class="clc-mul">${esc(L({ ko: '영지 수익', ja: '領地収入' }))} <b>+${Math.round(ci.income * 100)}%</b></div>
+        </div>
+        ${bar(ci.lv / CASTLE_MAX_LV, 'castle')}
+        <div class="clc-foot">
+          <span class="clc-next">${ci.maxed ? esc(t('dom.castleMax')) : `${esc(t('dom.castleUp'))} · Lv ${ci.lv + 1} → +${Math.round(ci.nextIncome * 100)}%`}</span>
+          <button class="btn btn-primary sm ${ci.maxed || st.gold < ci.cost ? 'is-disabled' : ''}" data-act="upgradeCastle" ${ci.maxed ? 'disabled' : ''}>
+            ${ci.maxed ? esc(t('common.max')) : `${icon('gold')}${fmtInt(ci.cost)}`}
+          </button>
+        </div>
+      </div>`
+    : '';
+
+  const kingCard = !st.domain.king && st.domain.castle
+    ? `<div class="sec-title">${esc(t('dom.kingTitle'))} <small>${esc(L(RANKS[2].name))}</small></div>
+      <div class="req-card king">
+        ${king.checks.map((c) => checkRow(c.ok,
+          c.key === 'nodes' ? t('dom.nodesReq', { a: c.now, b: c.need })
+            : c.key === 'castleLv' ? t('dom.castleLvReq', { n: c.need })
+              : t('dom.knightLvReq', { n: c.need }),
+          c.key === 'nodes' ? c.now : c.now, c.key === 'nodes' ? c.need : c.need)).join('')}
+        ${checkRow(st.gold >= king.goldNeed, `${icon('gold')} ${fmtInt(king.goldNeed)} G`)}
+        ${checkRow(st.crest >= king.crestNeed, t('dom.crestNeed', { n: king.crestNeed }), st.crest, king.crestNeed)}
+        <div class="req-note ${king.ready && st.gold >= king.goldNeed && st.crest >= king.crestNeed ? 'ready' : ''}">${esc(king.ready ? t('dom.kingReady') : t('dom.kingNeed'))}</div>
+        <button class="btn btn-primary wide crown-btn ${king.ready && st.gold >= king.goldNeed && st.crest >= king.crestNeed ? '' : 'is-disabled'}" data-act="crown">
+          ${icon('crown')} ${esc(t('dom.crown'))}
+        </button>
+      </div>`
+    : st.domain.king
+      ? `<div class="rank-done king">
+          ${icon('crown')}<span>${esc(t('dom.kingDone'))}</span>
+          <button class="btn btn-accent sm" data-act="domTab" data-tab="kingdom">${esc(t('king.title'))}</button>
+        </div>`
+      : '';
+
   return `
     <div class="rank-banner">
       <div class="rb-emblem">${rankEmblem(tier)}</div>
@@ -127,6 +181,11 @@ function rankTab() {
         <div class="rb-rank">${esc(L(B.rankOf(st).name))}</div>
         <p class="rb-desc">${esc(L(B.rankOf(st).desc))}</p>
       </div>
+    </div>
+
+    <div class="prestige-line">
+      <span>${icon('power')} ${esc(L({ ko: '동료 위신', ja: '仲間の威信' }))} <b>+${Math.round(B.powerIncomeBonus(st) * 100)}%</b> ${esc(L({ ko: '영지 수익', ja: '領地収入' }))}</span>
+      <span>${icon('potion')} ${fmt(st.potion)}</span>
     </div>
 
     ${tier === 0 ? `
@@ -144,19 +203,21 @@ function rankTab() {
 
     ${wallCard}
     ${castleCard}
+    ${castleLvCard}
+    ${kingCard}
 
     <div class="sec-title">${esc(t('dom.roadmap'))}</div>
     <div class="roadmap">
       ${RANKS.map((r, i) => {
         const state = i < tier ? 'done' : i === tier ? 'now' : 'next';
-        const future = i > 1;
+        const future = i === 3;
         return `<div class="rm-row ${state}">
           <span class="rm-dot">${i <= tier ? icon(i === tier ? 'crown' : 'check') : icon('lock')}</span>
           <div class="rm-txt">
             <div class="rm-name">${esc(L(r.name))} ${i === tier ? `<small>${esc(t('dom.current'))}</small>` : ''}${future ? `<small class="soon">${esc(t('dom.notReady'))}</small>` : ''}</div>
             <div class="rm-desc">${esc(L(r.desc))}</div>
-            ${future ? `<div class="rm-req">${(FUTURE_RANKS[i - 2] ? L(FUTURE_RANKS[i - 2].req) : []).map((x) => `<span>${esc(x)}</span>`).join('')}</div>
-            <div class="rm-note">${esc(future && FUTURE_RANKS[i - 2] ? L(FUTURE_RANKS[i - 2].note) : '')}</div>` : ''}
+            ${future ? `<div class="rm-req">${(FUTURE_RANKS[0] ? L(FUTURE_RANKS[0].req) : []).map((x) => `<span>${esc(x)}</span>`).join('')}</div>
+            <div class="rm-note">${esc(future && FUTURE_RANKS[0] ? L(FUTURE_RANKS[0].note) : '')}</div>` : ''}
           </div>
         </div>`;
       }).join('')}
@@ -179,11 +240,12 @@ function knightTab() {
       <p class="fac-desc">${esc(L(CASTLE.knights.desc))}</p>
       <div class="fac-stats">
         <div><span>${esc(t('kn.effect', { a: Math.round(knightPowerBonus(lv) * 100), b: Math.round(knightArmyBonus(lv) * 100) }))}</span></div>
+        <div><span>${esc(L({ ko: '영지 수익', ja: '領地収入' }))} +${Math.round(knightIncomeBonus(lv) * 100)}%</span></div>
       </div>
       <button class="btn btn-primary wide ${st.gold < cost || lv >= KNIGHT_MAX ? 'is-disabled' : ''}" data-act="trainKnights" ${lv >= KNIGHT_MAX ? 'disabled' : ''}>
         ${lv >= KNIGHT_MAX ? esc(t('kn.max')) : `<span>${esc(t('kn.train'))} · Lv ${lv + 1}</span><small>${icon('gold')}${fmtInt(cost)}</small>`}
       </button>
-      <div class="fac-note">${icon('power')} ${esc(L({ ko: '기사단이 강해지면 출정 전투력과 병력이 함께 올라요.', ja: '騎士団が強くなると出撃戦力と兵力が一緒に上がります。' }))}</div>
+      <div class="fac-note">${icon('power')} ${esc(L({ ko: '기사단이 강해지면 출정 전투력·병력·영지 수익이 함께 올라요.', ja: '騎士団が強くなると出撃戦力・兵力・領地収入が一緒に上がります。' }))}</div>
     </div>`;
 }
 
@@ -191,52 +253,81 @@ function knightTab() {
 function schoolTab() {
   const st = s();
   if (!st.domain.castle) return lockedPanel('school');
+  const sub = UIState.schoolTab === 'grads' ? 'grads' : 'students';
   const students = st.domain.students || [];
   const nonGrad = students.filter((c) => !c.grad);
+  const grads = students.filter((c) => c.grad);
   const cost = enrollCost(students.length);
-  const canEnroll = nonGrad.length < SCHOOL_MAX_STUDENTS && students.length < 9;
+  const canEnroll = nonGrad.length < SCHOOL_MAX_STUDENTS && students.length < SCHOOL_TOTAL;
+
+  const summary = BUILDINGS.map((def) => {
+    const n = grads.filter((c) => c.assigned === def.id).length;
+    return `<div class="grad-sum ${n ? 'on' : ''}">
+      <span class="gs-name">${esc(L(def.name))}</span>
+      <span class="gs-num">${n}${esc(L({ ko: '명', ja: '人' }))}</span>
+      <span class="gs-mul">+${Math.round(n * GRAD_BONUS * 100)}%</span>
+    </div>`;
+  }).join('');
+
+  const studentList = nonGrad.length
+    ? nonGrad.map((c) => {
+      const pct = Math.min(1, c.pts / GRAD_POINTS);
+      return `<div class="stu">
+        <div class="stu-top">
+          <span class="stu-name">${esc(c.name ? L(c.name) : '—')}</span>
+          <span class="stu-pct">${Math.floor(pct * 100)}%</span>
+        </div>
+        ${bar(pct, 'stu-bar')}
+        <div class="stu-meta">${esc(L({ ko: '성장', ja: '成長' }))} ${Math.floor(c.pts)}/${GRAD_POINTS}</div>
+      </div>`;
+    }).join('')
+    : `<div class="stu-empty">${esc(t('sch.empty'))}</div>`;
+
+  const gradGrid = grads.length
+    ? `<div class="grad-grid">
+        ${grads.map((c) => {
+      const bd = c.assigned ? BUILDING_BY_ID[c.assigned] : null;
+      return `<button class="grad-card ${bd ? 'on' : ''}" data-act="gradPick" data-id="${c.id}">
+        <span class="gc-face">${icon('book')}</span>
+        <span class="gc-body">
+          <b>${esc(c.name ? L(c.name) : '—')}</b>
+          <small>${bd ? esc(L(bd.name)) : esc(t('sch.gradLeft'))}</small>
+        </span>
+        <span class="gc-mul">${bd ? `+${Math.round(GRAD_BONUS * 100)}%` : icon('plus')}</span>
+      </button>`;
+    }).join('')}
+      </div>`
+    : `<div class="stu-empty">${esc(t('sch.gradEmpty'))}</div>`;
 
   return `
     <div class="facility">
       <div class="fac-art">${buildingImg('school')}</div>
       <div class="fac-head">
         <div class="fac-name">${esc(L(CASTLE.school.name))}</div>
-        <div class="fac-lv">${esc(t('sch.students', { a: nonGrad.length, b: SCHOOL_MAX_STUDENTS }))}</div>
+        <div class="fac-lv">${esc(t('sch.total', { a: students.length, b: SCHOOL_TOTAL }))}</div>
       </div>
       <p class="fac-desc">${esc(L(CASTLE.school.desc))}</p>
 
-      <div class="stu-list">
-        ${students.length ? students.map((c) => {
-          const pct = Math.min(1, c.pts / GRAD_POINTS);
-          const b = c.assigned ? BUILDING_BY_ID[c.assigned] : null;
-          return `<div class="stu ${c.grad ? 'grad' : ''}">
-            <div class="stu-top">
-              <span class="stu-name">${esc(c.name ? L(c.name) : '—')}</span>
-              ${c.grad ? `<span class="stu-done">${icon('check')} ${esc(L({ ko: '졸업', ja: '卒業' }))}</span>` : `<span class="stu-pct">${Math.floor(pct * 100)}%</span>`}
-            </div>
-            ${c.grad ? '' : bar(pct, 'stu-bar')}
-            ${c.grad ? `
-              <div class="stu-assign">
-                ${b ? `<span class="stu-where">${esc(t('sch.assigned', { b: L(b.name) }))} · +${Math.round(gradIncomeBonus(1) * 100)}%</span>` : `<span class="stu-where dim">${esc(t('sch.assign'))}</span>`}
-                <div class="stu-btns">
-                  ${Object.keys(st.buildings).map((bid) => {
-                    const bd = BUILDING_BY_ID[bid];
-                    if (!bd) return '';
-                    return `<button class="mini-tag ${c.assigned === bid ? 'on' : ''}" data-act="assignStudent" data-id="${c.id}" data-bid="${bid}">${esc(L(bd.name))}</button>`;
-                  }).join('')}
-                </div>
-              </div>` : ''}
-          </div>`;
-        }).join('') : `<div class="stu-empty">${esc(t('sch.empty'))}</div>`}
+      <div class="segbar slim school-sub">
+        <button class="seg ${sub === 'students' ? 'on' : ''}" data-act="schoolSub" data-sub="students">${esc(t('sch.tabStudents'))} <b>${nonGrad.length}</b></button>
+        <button class="seg ${sub === 'grads' ? 'on' : ''}" data-act="schoolSub" data-sub="grads">${esc(t('sch.tabGrads'))} <b>${grads.length}</b></button>
       </div>
 
-      <button class="btn btn-primary wide ${canEnroll && st.gold >= cost ? '' : 'is-disabled'}" data-act="enrollStudent" ${canEnroll ? '' : 'disabled'}>
-        ${esc(t('sch.enroll'))}<small>${icon('gold')}${fmtInt(cost)}</small>
-      </button>
-      ${nonGrad.length ? `<button class="btn btn-soft wide" data-act="holdClass" style="margin-top:6px">
-        ${esc(t('sch.class'))}<small>${icon('gold')}${fmtInt(A.classCost())}</small>
-      </button>` : ''}
-      <div class="fac-note">${icon('book')} ${esc(t('sch.gradNote'))} · ${esc(t('sch.classNote'))}</div>
+      ${sub === 'students' ? `
+        <div class="stu-list">${studentList}</div>
+        <button class="btn btn-primary wide ${canEnroll && st.gold >= cost ? '' : 'is-disabled'}" data-act="enrollStudent" ${canEnroll ? '' : 'disabled'}>
+          ${esc(t('sch.enroll'))}<small>${icon('gold')}${fmtInt(cost)}</small>
+        </button>
+        ${nonGrad.length ? `<button class="btn btn-soft wide" data-act="holdClass" style="margin-top:6px">
+          ${esc(t('sch.class'))}<small>${icon('gold')}${fmtInt(A.classCost())}</small>
+        </button>` : ''}
+        <div class="fac-note">${icon('book')} ${esc(t('sch.gradNote'))} · ${esc(t('sch.classNote'))}</div>
+      ` : `
+        <div class="sec-label mt">${esc(t('sch.gradCount', { n: grads.length }))}</div>
+        <div class="grad-summary">${summary}</div>
+        ${gradGrid}
+        <div class="fac-note">${icon('star')} ${esc(t('sch.assignNote'))}</div>
+      `}
     </div>`;
 }
 
@@ -263,7 +354,7 @@ function territoryTab() {
         <button class="btn btn-soft ${ar.soldiers >= ar.cap || st.gold < ar.recruit ? 'is-disabled' : ''}" data-act="recruit" ${ar.soldiers >= ar.cap ? 'disabled' : ''}>
           ${esc(t('army.recruit'))}<small>${icon('gold')}${fmtInt(ar.recruit)}</small>
         </button>
-        <button class="btn btn-soft ${ar.train >= 20 || st.gold < ar.trainCost ? 'is-disabled' : ''}" data-act="trainArmy" ${ar.train >= 20 ? 'disabled' : ''}>
+        <button class="btn btn-soft ${ar.train >= ar.maxTrain || st.gold < ar.trainCost ? 'is-disabled' : ''}" data-act="trainArmy" ${ar.train >= ar.maxTrain ? 'disabled' : ''}>
           ${esc(t('army.train'))}<small>${icon('gold')}${fmtInt(ar.trainCost)}</small>
         </button>
       </div>
@@ -278,14 +369,72 @@ function territoryTab() {
           <div class="node-txt">
             <div class="node-name">${esc(L(n.name))} ${n.owned ? `<small>${esc(t('dom.owned'))}</small>` : ''}</div>
             <div class="node-desc">${esc(L(n.desc))}</div>
-            <div class="node-meta">${icon('soldier')} ${esc(t('dom.reqArmy'))} ${fmtInt(n.req)} · ${icon('gold')} +${n.tax}${t('common.perSec')}</div>
+            <div class="node-meta">${icon('soldier')} ${esc(t('dom.reqArmy'))} ${fmtInt(n.req)} · ${icon('gold')} +${fmtInt(n.tax)}${t('common.perSec')} · <b>+${Math.round(n.mul * 100)}%</b></div>
           </div>
           ${n.owned
             ? `<span class="node-check">${icon('check')}</span>`
             : `<button class="btn btn-primary sm ${n.ok ? '' : 'is-disabled'}" data-act="attackNode" data-id="${n.id}">${esc(t('dom.attack'))}</button>`}
         </div>`).join('')}
     </div>
-    <div class="fac-note">${icon('gold')} ${esc(t('dom.taxTotal', { n: fmt(B.domainTax(st)) }))}</div>`;
+    <div class="fac-note">${icon('gold')} ${esc(t('dom.taxTotal', { n: fmt(B.domainTax(st)) }))} · ${esc(L({ ko: '점령지 수익 배율', ja: '占領地の収入倍率' }))} +${Math.round(B.nodeIncomeMul(st) * 100)}%</div>`;
+}
+
+/* ---------------- 대륙 (국왕) ---------------- */
+function kingdomTab() {
+  const st = s();
+  const kb = kingdomBonus(st);
+  if (!st.domain.king) {
+    const king = A.kingStatus();
+    return `<div class="kmap-lock">
+      <div class="lock-big">${icon('crown')}</div>
+      <div class="kmap-lock-t">${esc(t('king.locked'))}</div>
+      <div class="req-card king">
+        ${king.checks.map((c) => checkRow(c.ok,
+          c.key === 'nodes' ? t('dom.nodesReq', { a: c.now, b: c.need })
+            : c.key === 'castleLv' ? t('dom.castleLvReq', { n: c.need })
+              : t('dom.knightLvReq', { n: c.need }))).join('')}
+      </div>
+    </div>`;
+  }
+  const list = A.kingdomList();
+  const ar = A.army();
+  const active = A.activeCampaign();
+  const lockedActive = active ? active.kingdom : null;
+
+  return `
+    <div class="king-head">
+      <div class="kh-title">${icon('globe')} ${esc(t('king.title'))}</div>
+      <div class="kh-count">${esc(t('king.count', { a: kb.count }))}</div>
+    </div>
+    <div class="king-bonus">
+      <span>${icon('gold')} ${esc(t('king.taxMul', { n: Math.round(kb.incomeMul * 100) }))}</span>
+      <span>${icon('power')} ${esc(t('king.powerMul', { n: Math.round(kb.powerMul * 100) }))}</span>
+      <span>${icon('soldier')} ${fmtInt(ar.power)}</span>
+    </div>
+
+    <div class="kmap">
+      <div class="kmap-grid"></div>
+      <svg class="kmap-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        ${list.map((k, i) => i === 0 ? '' : `<line x1="${list[i - 1].x}" y1="${list[i - 1].y}" x2="${k.x}" y2="${k.y}" />`).join('')}
+      </svg>
+      ${list.map((k) => {
+    const busy = k.phase === 'march' || k.phase === 'siege';
+    const done = k.phase === 'won' || k.phase === 'lost';
+    const cls = k.owned ? 'owned' : busy ? 'busy' : done ? 'done' : k.id === lockedActive ? 'busy' : '';
+    return `<button class="knode ${cls}" style="left:${k.x}%;top:${k.y}%" data-act="kingdomInfo" data-id="${k.id}">
+          <span class="kn-dot">${k.owned ? icon('crown') : busy ? icon('soldier') : done ? icon('flag') : icon('castle')}</span>
+          <span class="kn-name">${esc(L(k.name))}</span>
+          ${busy ? `<span class="kn-timer" data-remain="${Date.now() + k.remain}">${fmtTime(k.remain / 1000)}</span>` : ''}
+          ${k.owned ? `<span class="kn-tag">${esc(t('king.own'))}</span>` : ''}
+          ${done ? `<span class="kn-tag ${k.phase}">${esc(k.phase === 'won' ? t('king.win') : t('king.lose'))}</span>` : ''}
+        </button>`;
+  }).join('')}
+    </div>
+
+    <div class="king-foot">
+      <div class="king-note">${icon('clock')} ${esc(t('king.note'))}</div>
+      <button class="btn btn-soft sm" data-act="crestExchange">${icon('crown')} ${esc(t('king.crestEx'))} <small>${st.crest}</small></button>
+    </div>`;
 }
 
 function lockedPanel(kind) {
@@ -297,6 +446,63 @@ function lockedPanel(kind) {
   </div>`;
 }
 
+/* ---------------- 대륙 상세 시트 ---------------- */
+function openKingdomSheet(id) {
+  const st = s();
+  const list = A.kingdomList();
+  const k = list.find((x) => x.id === id);
+  if (!k) return;
+  const ar = A.army();
+  const active = A.activeCampaign();
+  const busyOther = active && active.kingdom !== id;
+  const phase = k.phase;
+  const remain = k.remain;
+
+  let action = '';
+  if (k.owned) {
+    action = `<div class="ks-done">${icon('crown')} ${esc(t('king.own'))} · ${esc(t('king.taxMul', { n: Math.round(k.taxMul * 100) }))}</div>`;
+  } else if (phase === 'march' || phase === 'siege') {
+    action = `<div class="ks-timer" data-remain="${Date.now() + remain}">${fmtTime(remain / 1000)}</div>
+      <div class="ks-phase">${esc(phase === 'march' ? t('king.march') : t('king.siege'))}</div>`;
+  } else if (phase === 'won' || phase === 'lost') {
+    action = `<button class="btn ${phase === 'won' ? 'btn-primary' : 'btn-ghost'} wide" data-act="claimCampaign" data-id="${k.campaign.id}">
+      ${esc(t('king.claim'))} · ${esc(phase === 'won' ? t('king.win') : t('king.lose'))}
+    </button>`;
+  } else {
+    action = `<button class="btn btn-primary wide ${k.ok && !busyOther ? '' : 'is-disabled'}" data-act="sendCampaign" data-id="${k.id}" ${k.ok && !busyOther ? '' : 'disabled'}>
+      ${icon('flag')} ${esc(t('king.send'))}<small>${icon('soldier')} ${fmtInt(ar.power)} / ${fmtInt(k.req)}</small>
+    </button>
+    ${busyOther ? `<div class="fac-note">${esc(t('king.busy'))}</div>` : ''}`;
+  }
+
+  const body = `
+    <div class="ks">
+      <div class="ks-head">
+        <div class="ks-name">${esc(L(k.name))}</div>
+        <div class="ks-trait">${esc(L(k.trait))}</div>
+      </div>
+      <p class="ks-desc">${esc(L(k.desc))}</p>
+      <div class="ks-grid">
+        <div class="ks-cell"><span>${esc(t('king.req'))}</span><b>${fmtInt(k.req)}</b></div>
+        <div class="ks-cell"><span>${esc(t('king.army'))}</span><b>${fmtInt(ar.power)}</b></div>
+        <div class="ks-cell"><span>${esc(L({ ko: '행군', ja: '行軍' }))}</span><b>${k.marchMin}${t('common.min')}</b></div>
+        <div class="ks-cell"><span>${esc(L({ ko: '공성', ja: '攻城' }))}</span><b>${k.siegeMin}${t('common.min')}</b></div>
+      </div>
+      <div class="ks-rewards">
+        <span class="sec-label">${esc(t('common.reward'))}</span>
+        <div class="ks-rw">
+          <span>${icon('crystal')} ${fmtInt(k.reward.crystal)}</span>
+          <span>${icon('ticket')} ${k.reward.ticket}</span>
+          <span>${icon('crown')} ${k.reward.crest}</span>
+        </div>
+        <div class="ks-perm">${esc(t('king.taxMul', { n: Math.round(k.taxMul * 100) }))} · ${esc(t('king.powerMul', { n: Math.round(k.powerMul * 100) }))}</div>
+      </div>
+      ${action}
+      <button class="btn btn-ghost wide" data-close="sheet">${esc(t('common.close'))}</button>
+    </div>`;
+  openSheet(body, 'sheet-kingdom');
+}
+
 /* ---------------- 액션 ---------------- */
 act('openDomain', (d) => {
   sfx('open');
@@ -305,6 +511,12 @@ act('openDomain', (d) => {
 
 act('domTab', (d) => {
   UIState.domainTab = d.tab;
+  const box = document.getElementById('domain-body');
+  if (box) box.innerHTML = domainHTML();
+});
+
+act('schoolSub', (d) => {
+  UIState.schoolTab = d.sub;
   const box = document.getElementById('domain-body');
   if (box) box.innerHTML = domainHTML();
 });
@@ -337,6 +549,41 @@ act('buildCastle', () => {
   refreshUI();
 });
 
+act('upgradeCastle', () => {
+  const r = A.upgradeCastle();
+  if (!r.ok) {
+    toast(r.reason === 'max' ? t('toast.castleMax') : t('toast.gold'), { kind: 'warn', icon: 'gold' });
+    sfx('error');
+    return;
+  }
+  sfx('build');
+  toast(t('dom.castleLv', { n: r.lv }), { icon: 'castle' });
+  refreshUI();
+  openDomain('rank');
+});
+
+act('crown', async () => {
+  const st = s();
+  const ok = await confirmBox({
+    title: t('dom.kingTitle'),
+    body: L({ ko: '국왕으로 즉위하면 대륙 지도가 열리고, 실시간 행군·공성 전략전을 할 수 있어요.', ja: '国王に即位すると大陸地図が開き、リアルタイムの行軍・攻城戦略戦ができます。' }),
+    ok: t('dom.crown'),
+    cancel: t('common.cancel'),
+  });
+  if (!ok) return;
+  const r = A.promoteKing();
+  if (!r.ok) {
+    const map = { gold: 'toast.gold', crest: 'toast.crest', nodes: 'dom.nodesReq', castleLv: 'dom.castleLvReq', knightLv: 'dom.knightLvReq' };
+    toast(t(map[r.reason] || 'toast.locked'), { kind: 'warn' });
+    sfx('error');
+    return;
+  }
+  sfx('win');
+  toast(t('toast.king'), { icon: 'crown' });
+  refreshUI();
+  openDomain('rank');
+});
+
 act('trainKnights', () => {
   const r = A.trainKnights();
   if (!r.ok) {
@@ -363,14 +610,40 @@ act('enrollStudent', () => {
   openDomain('school');
 });
 
-act('assignStudent', (d) => {
-  const r = A.assignStudent(d.id, d.bid);
-  if (!r.ok) { toast(t('toast.locked'), { kind: 'warn' }); return; }
-  sfx('click');
+act('gradPick', (d) => {
   const st = s();
   const c = (st.domain.students || []).find((x) => x.id === d.id);
-  const bd = BUILDING_BY_ID[d.bid];
-  if (c && bd) toast(t('toast.assigned', { name: c.name ? L(c.name) : '', b: L(bd.name) }), { icon: 'check' });
+  if (!c) return;
+  const body = `
+    <div class="assign-sheet">
+      <div class="as-head">${esc(c.name ? L(c.name) : '')} · ${esc(t('sch.graduate'))}</div>
+      <p class="as-note">${esc(t('sch.assignNote'))}</p>
+      <div class="as-grid">
+        ${BUILDINGS.map((bd) => {
+    const b = st.buildings[bd.id];
+    const open = b && b.lv > 0;
+    const on = c.assigned === bd.id;
+    const n = (st.domain.students || []).filter((x) => x.grad && x.assigned === bd.id).length;
+    return `<button class="as-chip ${on ? 'on' : ''}" data-act="assignGrad" data-id="${c.id}" data-bid="${bd.id}" ${open ? '' : 'disabled'}>
+      <span class="as-name">${esc(L(bd.name))}</span>
+      <span class="as-num">${n}${esc(L({ ko: '명', ja: '人' }))} · +${Math.round(n * GRAD_BONUS * 100)}%</span>
+    </button>`;
+  }).join('')}
+        <button class="as-chip off" data-act="assignGrad" data-id="${c.id}" data-bid="">
+          <span class="as-name">${esc(t('sch.gradLeft'))}</span>
+          <span class="as-num">—</span>
+        </button>
+      </div>
+      <button class="btn btn-ghost wide" data-close="sheet">${esc(t('common.close'))}</button>
+    </div>`;
+  openSheet(body, 'sheet-assign');
+});
+
+act('assignGrad', (d) => {
+  const r = A.assignStudent(d.id, d.bid || null);
+  if (!r.ok) { toast(t('toast.locked'), { kind: 'warn' }); return; }
+  sfx('click');
+  closeSheet();
   refreshUI();
   openDomain('school');
 });
@@ -416,21 +689,87 @@ act('trainArmy', () => {
 });
 
 act('attackNode', (d) => {
+  const pv = A.nodePreview(d.id);
+  if (!pv) return;
   const r = A.attackNode(d.id);
   if (!r.ok) {
     toast(t('toast.locked'), { kind: 'warn' });
     return;
   }
   const n = NODES.find((x) => x.id === d.id);
-  if (!r.win) {
-    sfx('lose');
-    toast(`${t('toast.nodeLose')} (${fmtInt(r.my)}/${fmtInt(r.req)})`, { kind: 'warn', icon: 'soldier' });
-    refreshUI();
-    openDomain('territory');
+  refreshUI();
+  startWar({
+    title: n ? L(n.name) : '',
+    subtitle: `${t('dom.reqArmy')} ${fmtInt(pv.req)}`,
+    myPower: pv.my,
+    enemyPower: pv.req,
+    win: r.win,
+    allyCount: Math.max(3, Math.min(6, Math.round(pv.soldiers / 45) + 2)),
+    enemyCount: Math.max(3, Math.min(6, Math.round(pv.enemy / 2))),
+    onDone: () => {
+      if (r.win) toast(t('toast.nodeWin', { name: n ? L(n.name) : '' }), { icon: 'flag' });
+      else toast(`${t('toast.nodeLose')} (${fmtInt(r.my)}/${fmtInt(r.req)})`, { kind: 'warn', icon: 'soldier' });
+      refreshUI();
+      openDomain('territory');
+    },
+  });
+});
+
+act('kingdomInfo', (d) => {
+  sfx('open');
+  openKingdomSheet(d.id);
+});
+
+act('sendCampaign', (d) => {
+  const r = A.sendCampaign(d.id);
+  if (!r.ok) {
+    const map = { locked: 'king.locked', owned: 'king.own', busy: 'king.busy' };
+    toast(t(map[r.reason] || 'toast.locked'), { kind: 'warn' });
+    sfx('error');
     return;
   }
-  sfx('win');
-  toast(t('toast.nodeWin', { name: n ? L(n.name) : '' }), { icon: 'flag' });
+  sfx('build');
+  closeSheet();
+  toast(t('king.march'), { icon: 'flag' });
   refreshUI();
-  openDomain('territory');
+  openDomain('kingdom');
+});
+
+act('claimCampaign', (d) => {
+  const r = A.claimCampaign(d.id);
+  if (!r.ok) {
+    toast(r.reason === 'wait' ? t('toast.wait') : t('toast.locked'), { kind: 'warn' });
+    sfx('error');
+    return;
+  }
+  closeSheet();
+  const k = r.kingdom;
+  refreshUI();
+  startWar({
+    title: L(k.name),
+    subtitle: L(k.trait),
+    myPower: r.win ? k.req : Math.round(k.req * 0.9),
+    enemyPower: r.win ? Math.round(k.req * 0.9) : k.req,
+    win: r.win,
+    allyCount: 6,
+    enemyCount: 6,
+    kind: 'kingdom',
+    onDone: () => {
+      if (r.win) toast(t('toast.kingdomWin', { name: L(k.name) }), { icon: 'crown' });
+      else toast(t('toast.kingdomLose', { name: L(k.name) }), { kind: 'warn', icon: 'shield' });
+      refreshUI();
+      openDomain('kingdom');
+    },
+  });
+});
+
+act('crestExchange', async () => {
+  const ok = await confirmBox({ title: t('king.crestEx'), body: t('king.crestExBody'), ok: t('common.ok'), cancel: t('common.cancel') });
+  if (!ok) return;
+  const r = A.crestExchange();
+  if (!r.ok) { toast(t('toast.crest'), { kind: 'warn', icon: 'crown' }); sfx('error'); return; }
+  sfx('coin');
+  toast(`+300 ${icon('crystal')} · +2 ${icon('ticket')}`, { icon: 'crown' });
+  refreshUI();
+  openDomain('kingdom');
 });

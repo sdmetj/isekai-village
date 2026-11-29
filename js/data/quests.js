@@ -1,16 +1,21 @@
 // 일일 의뢰 5종 · 영지 업적
-import { FELLOWS } from './fellows.js?v=2.2.2';
+import { FELLOWS } from './fellows.js?v=3.0.0';
 
 const builtList = (s) => Object.values(s.buildings || {}).filter((b) => b && b.lv > 0);
 const sumBuildingLv = (s) => builtList(s).reduce((a, b) => a + (b.lv || 0), 0);
 const builtCount = (s) => builtList(s).length;
 const minBuiltLv = (s) => (builtList(s).length >= 8 ? Math.min(...builtList(s).map((b) => b.lv)) : 0);
 const owned = (s) => Object.keys(s.fellows || {}).length;
-const ssrOwned = (s) => Object.keys(s.fellows || {}).filter((id) => (FELLOWS.find((f) => f.id === id) || {}).grade === 'SSR').length;
+const gradeOwned = (s, g) => Object.keys(s.fellows || {}).filter((id) => (FELLOWS.find((f) => f.id === id) || {}).grade === g).length;
+const ssrOwned = (s) => gradeOwned(s, 'SSR');
+const urOwned = (s) => gradeOwned(s, 'UR');
 const totalLb = (s) => Object.values(s.fellows || {}).reduce((a, f) => a + (f.lb || 0), 0);
 const maxLv = (s) => Object.values(s.fellows || {}).reduce((a, f) => Math.max(a, f.lv || 1), 0);
 const nodesOwned = (s) => Object.values((s.domain || {}).nodes || {}).filter((n) => n && n.owned).length;
 const grads = (s) => ((s.domain || {}).students || []).filter((c) => c.grad).length;
+const castleLv = (s) => ((s.domain || {}).castleLv || 0);
+const isKing = (s) => ((s.domain || {}).king ? 1 : 0);
+const kingdoms = (s) => Object.keys((s.domain || {}).kingdoms || {}).length;
 
 export const DAILY_QUESTS = [
   {
@@ -38,9 +43,19 @@ export const DAILY_QUESTS = [
     name: { ko: '동료 레벨업 1회', ja: '仲間のレベルアップを1回' },
     reward: { crystal: 5, goldSec: 90 },
   },
+  {
+    id: 'conquest', goal: 1,
+    name: { ko: '점령전 1회', ja: '占領戦を1回' },
+    reward: { crystal: 10, potion: 1, goldSec: 120 },
+  },
+  {
+    id: 'potion', goal: 3,
+    name: { ko: '전투력 물약 3개 먹이기', ja: '戦力の薬を3個与える' },
+    reward: { crystal: 8, potion: 1, goldSec: 90 },
+  },
 ];
 
-export const DAILY_BONUS = { ticket: 2, crystal: 30 };
+export const DAILY_BONUS = { ticket: 2, crystal: 30, potion: 3 };
 
 export const ACHIEVEMENTS = [
   { id: 'a01', goal: 2, value: sumBuildingLv, reward: { ticket: 1 },
@@ -103,4 +118,34 @@ export const ACHIEVEMENTS = [
     name: { ko: '영토 확장', ja: '領土拡張' }, desc: { ko: '주변 영지 3곳 점령', ja: '周辺領地3か所を占領' } },
   { id: 'a30', goal: 6, value: nodesOwned, reward: { token: 2 },
     name: { ko: '국경의 주인', ja: '国境の主' }, desc: { ko: '주변 영지 6곳 점령', ja: '周辺領地6か所を占領' } },
+  { id: 'a31', goal: 20, value: owned, reward: { crystal: 300 },
+    name: { ko: '스무 사람', ja: '二十人' }, desc: { ko: '동료 20명', ja: '仲間20人' } },
+  { id: 'a32', goal: 30, value: owned, reward: { crest: 2, token: 3 },
+    name: { ko: '서른 사람', ja: '三十人' }, desc: { ko: '동료 30명 (도감 완성)', ja: '仲間30人（図鑑完成）' } },
+  { id: 'a33', goal: 1, value: urOwned, reward: { crest: 1, crystal: 500 },
+    name: { ko: '전설과 함께', ja: '伝説と共に' }, desc: { ko: 'UR 동료 1명', ja: 'UR仲間1人' } },
+  { id: 'a34', goal: 50, value: (s) => s.progress.stage, reward: { ticket: 4 },
+    name: { ko: '항구 너머', ja: '港の向こう' }, desc: { ko: '스테이지 50 클리어', ja: 'ステージ50クリア' } },
+  { id: 'a35', goal: 60, value: (s) => s.progress.stage, reward: { crystal: 400 },
+    name: { ko: '수목원의 밤', ja: '樹苑の夜' }, desc: { ko: '스테이지 60 클리어', ja: 'ステージ60クリア' } },
+  { id: 'a36', goal: 70, value: (s) => s.progress.stage, reward: { token: 2 },
+    name: { ko: '왕관의 조각', ja: '王冠の欠片' }, desc: { ko: '스테이지 70 클리어', ja: 'ステージ70クリア' } },
+  { id: 'a37', goal: 80, value: (s) => s.progress.stage, reward: { crest: 2, token: 3 },
+    name: { ko: '대륙의 심장', ja: '大陸の心臓' }, desc: { ko: '스테이지 80 클리어', ja: 'ステージ80クリア' } },
+  { id: 'a38', goal: 10, value: castleLv, reward: { crest: 1, crystal: 500 },
+    name: { ko: '높아지는 첨탑', ja: '高くなる尖塔' }, desc: { ko: '영주성 Lv10', ja: '領主城 Lv10' } },
+  { id: 'a39', goal: 1, value: isKing, reward: { crest: 3, crystal: 1000 },
+    name: { ko: '국왕', ja: '国王' }, desc: { ko: '국왕 즉위', ja: '国王即位' } },
+  { id: 'a40', goal: 1, value: kingdoms, reward: { crystal: 600 },
+    name: { ko: '첫 공국', ja: '最初の公国' }, desc: { ko: '대륙 영토 1곳 점령', ja: '大陸領土1か所を占領' } },
+  { id: 'a41', goal: 4, value: kingdoms, reward: { ticket: 10 },
+    name: { ko: '대륙의 절반', ja: '大陸の半分' }, desc: { ko: '대륙 영토 4곳 점령', ja: '大陸領土4か所を占領' } },
+  { id: 'a42', goal: 8, value: kingdoms, reward: { crest: 5, crystal: 3000 },
+    name: { ko: '대륙 통일', ja: '大陸統一' }, desc: { ko: '대륙 영토 8곳 점령', ja: '大陸領土8か所を占領' } },
+  { id: 'a43', goal: 1, value: (s) => (s.stats.potions || 0), reward: { potion: 3 },
+    name: { ko: '첫 물약', ja: '最初の薬' }, desc: { ko: '전투력 물약 1개 사용', ja: '戦力の薬を1個使う' } },
+  { id: 'a44', goal: 50, value: (s) => (s.stats.potions || 0), reward: { potion: 20, crystal: 400 },
+    name: { ko: '물약 공장', ja: '薬の工場' }, desc: { ko: '전투력 물약 50개 사용', ja: '戦力の薬を50個使う' } },
+  { id: 'a45', goal: 200, value: (s) => (s.stats.potions || 0), reward: { potion: 50, crest: 1 },
+    name: { ko: '끝없는 성장', ja: '終わらない成長' }, desc: { ko: '전투력 물약 200개 사용', ja: '戦力の薬を200個使う' } },
 ];

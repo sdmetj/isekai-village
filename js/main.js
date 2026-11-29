@@ -1,24 +1,26 @@
 // 부트 · HUD · 탭 · 설정 · 이름 · 스토리 · 루프
-import { G, newState } from './core/state.js?v=2.2.2';
-import { loadSaved, saveNow, refreshTimers, offlineReward, readJSONFile, exportJSON, clearSaved } from './core/save.js?v=2.2.2';
-import * as A from './core/actions.js?v=2.2.2';
-import * as B from './core/balance.js?v=2.2.2';
-import { setLang, lang, t, L } from './data/i18n.js?v=2.2.2';
-import { BUILDINGS } from './data/buildings.js?v=2.2.2';
+import { G, newState } from './core/state.js?v=3.0.0';
+import { loadSaved, saveNow, refreshTimers, offlineReward, readJSONFile, exportJSON, clearSaved } from './core/save.js?v=3.0.0';
+import * as A from './core/actions.js?v=3.0.0';
+import * as B from './core/balance.js?v=3.0.0';
+import { setLang, lang, t, L } from './data/i18n.js?v=3.0.0';
+import { BUILDINGS } from './data/buildings.js?v=3.0.0';
 import {
   fmt, fmtInt, fmtTime, icon, esc, setRefresher, refreshUI, toast, openModal, closeModal,
   confirmBox, overlayOpen, UIState, act, $, rankEmblem, bindActions,
-} from './ui/common.js?v=2.2.2';
-import { renderVillage, stopMapLife, openBuildingSheet } from './ui/map.js?v=2.2.2';
-import { renderAdventure } from './ui/adventure.js?v=2.2.2';
-import { renderFellows } from './ui/fellows.js?v=2.2.2';
-import { renderSummon } from './ui/summon.js?v=2.2.2';
-import { isBattleOpen } from './ui/battle.js?v=2.2.2';
-import { openDomain } from './ui/domain.js?v=2.2.2';
-import { RANKS } from './data/domain.js?v=2.2.2';
-import { setMuted, setBgmVolume, setSfxVolume, playBgm, armAudio, isMuted, sfx, audioState } from './audio.js?v=2.2.2';
+} from './ui/common.js?v=3.0.0';
+import { renderVillage, stopMapLife, openBuildingSheet } from './ui/map.js?v=3.0.0';
+import { renderAdventure } from './ui/adventure.js?v=3.0.0';
+import { renderFellows } from './ui/fellows.js?v=3.0.0';
+import { renderSummon } from './ui/summon.js?v=3.0.0';
+import { isBattleOpen } from './ui/battle.js?v=3.0.0';
+import { isWarOpen } from './ui/war.js?v=3.0.0';
+import { openDomain } from './ui/domain.js?v=3.0.0';
+import { RANKS } from './data/domain.js?v=3.0.0';
+import { KINGDOM_BY_ID } from './data/kingdom.js?v=3.0.0';
+import { setMuted, setBgmVolume, setSfxVolume, playBgm, armAudio, isMuted, sfx, audioState } from './audio.js?v=3.0.0';
 
-window.__build = '2.2.2';
+window.__build = '3.0.0';
 window.__audioState = audioState;
 
 const TABS = [
@@ -40,11 +42,12 @@ function boot() {
   setLang(G.s.lang);
   refreshTimers(G.s);
 
-  const off = G.s.pendingOffline || offlineReward(G.s, A.income());
+  const off = G.s.pendingOffline || offlineReward(G.s, A.income(), Date.now(), B.potionRate(G.s));
   if (off) G.s.pendingOffline = off;
   UIState.offline = G.s.pendingOffline || null;
 
   A.ensureUnlocks();
+  A.checkFellowUnlocks();
   A.checkAchievements();
   G.s.lastSeen = Date.now();
 
@@ -138,7 +141,7 @@ function renderAll() {
   drainEvents();
   const bgm = tab === 'adventure' ? 'adventure' : (G.s.domain.castle && tab === 'village') ? 'castle' : 'village';
   playBgm(bgm);
-  if (!isBattleOpen() && !overlayOpen()) setTimeout(showPendingScene, 150);
+  if (!isBattleOpen() && !isWarOpen() && !overlayOpen()) setTimeout(showPendingScene, 150);
 }
 
 function territoryLevel() {
@@ -174,6 +177,7 @@ function renderTopbar() {
       <span class="res crystal"><i>${icon('crystal')}</i><b data-res="crystal">${fmt(st.crystal)}</b></span>
       <span class="res ticket"><i>${icon('ticket')}</i><b data-res="ticket">${fmt(st.ticket)}</b></span>
       <span class="res token"><i>${icon('token')}</i><b data-res="token">${fmt(st.token)}</b></span>
+      ${st.crest > 0 || st.domain.king ? `<span class="res crest"><i>${icon('crown')}</i><b data-res="crest">${fmt(st.crest)}</b></span>` : ''}
       <span class="res soldier"><i>${icon('soldier')}</i><b data-res="soldier">${fmt(st.domain.soldiers)}</b></span>
       <span class="res income"><i>${icon('clock')}</i><b data-res="income">${fmt(A.income())}</b><small>${t('common.perSec')}</small></span>
     </div>`;
@@ -187,6 +191,7 @@ function updateHUD() {
   set('crystal', fmt(st.crystal));
   set('ticket', fmt(st.ticket));
   set('token', fmt(st.token));
+  set('crest', fmt(st.crest));
   set('soldier', fmt(st.domain.soldiers));
   set('income', fmt(A.income()));
 }
@@ -212,7 +217,10 @@ function drainEvents() {
     if (e.type === 'achievement') toast(t('toast.newAchieve', { name: L(e.data.name) }), { icon: 'star' });
     else if (e.type === 'unlockBuilding') toast(t('toast.newBuilding', { name: L(e.data.name) }), { icon: 'home' });
     else if (e.type === 'newFellow') toast(t('toast.newFellow', { name: L(e.data.name) }), { icon: 'heart' });
-    else if (e.type === 'rankUp') toast(t('toast.rankUp', { rank: L(RANKS[1].name) }), { icon: 'crown' });
+    else if (e.type === 'rankUp') {
+      const idx = e.data && e.data.rank === 'king' ? 2 : 1;
+      toast(t('toast.rankUp', { rank: L(RANKS[idx].name) }), { icon: 'crown' });
+    }
     else if (e.type === 'graduated') toast(t('toast.graduated'), { icon: 'book' });
   });
   if (G.s && G.s.domain.newGrad) {
@@ -266,7 +274,7 @@ function openNameModal(first) {
 
 /* ---------------- 스토리 ---------------- */
 function showPendingScene() {
-  if (!G.s || isBattleOpen() || overlayOpen()) return;
+  if (!G.s || isBattleOpen() || isWarOpen() || overlayOpen()) return;
   const sc = A.sceneForProgress();
   if (!sc) return;
   A.markScene(sc.id);
@@ -346,8 +354,13 @@ function openSettings() {
           <button class="btn btn-ghost sm" data-act="devBoost">${esc(t('set.test'))}</button>
           <button class="btn btn-ghost sm" data-act="devAll">${esc(t('set.test2'))}</button>
         </div>
+        <div class="set-btns">
+          <button class="btn btn-ghost sm" data-act="devLv30">${esc(L({ ko: '전 시설 Lv30', ja: '全施設Lv30' }))}</button>
+          <button class="btn btn-ghost sm" data-act="devSteward">${esc(L({ ko: '성주 단계', ja: '城主段階' }))}</button>
+          <button class="btn btn-ghost sm" data-act="devKing">${esc(L({ ko: '국왕 단계', ja: '国王段階' }))}</button>
+        </div>
       </div>
-      <p class="fine">${esc(t('set.about'))} · v2.0</p>
+      <p class="fine">${esc(t('set.about'))} · v3.0</p>
     </div>`;
   const node = openModal({ title: t('set.title'), body, cls: 'modal-tall' });
 
@@ -438,6 +451,36 @@ act('devAll', async () => {
   renderAll();
 });
 
+act('devLv30', async () => {
+  const ok = await confirmBox({ title: L({ ko: '테스트: 전 시설 Lv30', ja: 'テスト：全施設Lv30' }), body: L({ ko: '마을 8종을 전부 Lv30으로 올리고 골드·수정을 채웁니다. 성주 게이트 확인용이에요.', ja: '村8種をすべてLv30にし、ゴールド・水晶を補います。城主ゲートの確認用です。' }), ok: t('common.ok'), cancel: t('common.cancel') });
+  if (!ok) return;
+  A.devMaxBuildings();
+  saveNow();
+  closeModal();
+  toast(L({ ko: '전 시설 Lv30', ja: '全施設Lv30' }), { icon: 'castle' });
+  renderAll();
+});
+
+act('devSteward', async () => {
+  const ok = await confirmBox({ title: L({ ko: '테스트: 성주 단계', ja: 'テスト：城主段階' }), body: L({ ko: '전 시설 Lv30 · 성벽 · 성 Lv10 · 기사단 Lv5 · 병사 120까지 맞춥니다.', ja: '全施設Lv30・城壁・城Lv10・騎士団Lv5・兵士120まで整えます。' }), ok: t('common.ok'), cancel: t('common.cancel') });
+  if (!ok) return;
+  A.devSteward();
+  saveNow();
+  closeModal();
+  toast(L({ ko: '성주 단계 준비 완료', ja: '城主段階の準備完了' }), { icon: 'crown' });
+  renderAll();
+});
+
+act('devKing', async () => {
+  const ok = await confirmBox({ title: L({ ko: '테스트: 국왕 단계', ja: 'テスト：国王段階' }), body: L({ ko: '주변 영지 6곳 · 성 Lv10 · 기사단 Lv5를 채우고 국왕으로 즉위합니다. 대륙 전략전 테스트용이에요.', ja: '周辺領地6か所・城Lv10・騎士団Lv5を満たして国王に即位します。大陸戦略戦のテスト用です。' }), ok: t('common.ok'), cancel: t('common.cancel') });
+  if (!ok) return;
+  A.devKing();
+  saveNow();
+  closeModal();
+  toast(L({ ko: '국왕 단계 준비 완료', ja: '国王段階の準備完了' }), { icon: 'crown' });
+  renderAll();
+});
+
 act('resetGame', async () => {
   const ok = await confirmBox({ title: t('set.reset'), body: t('set.resetBody'), ok: t('common.ok'), cancel: t('common.cancel') });
   if (!ok) return;
@@ -474,6 +517,24 @@ function startLoop() {
   window.addEventListener('pagehide', () => { if (G.s) saveNow(); });
 }
 
+const campPhaseSeen = {};
+function watchCampaigns() {
+  if (!G.s) return;
+  const now = Date.now();
+  for (const c of G.s.domain.campaigns || []) {
+    if (c.claimed) continue;
+    const ph = now < c.arriveAt ? 'march' : now < c.endAt ? 'siege' : (c.win ? 'won' : 'lost');
+    const prev = campPhaseSeen[c.id];
+    const before = prev || 'none';
+    if ((before === 'march' || before === 'siege') && (ph === 'won' || ph === 'lost')) {
+      const k = KINGDOM_BY_ID[c.kingdom];
+      if (k) toast(t('toast.campaignDone', { name: L(k.name) }), { icon: ph === 'won' ? 'crown' : 'shield' });
+      refreshUI();
+    }
+    campPhaseSeen[c.id] = ph;
+  }
+}
+
 function tick() {
   if (!G.s) return;
   const now = Date.now();
@@ -483,7 +544,16 @@ function tick() {
   dt = Math.min(dt, 12 * 3600);
 
   if (refreshTimers(G.s)) { /* 날짜가 바뀌었거나 아이가 자랐다 */ }
+  watchCampaigns();
   G.s.gold += A.income() * dt;
+
+  // 약초점·마법상점이 만들어 내는 전투력 물약
+  const potionRate = B.potionRate(G.s);
+  if (potionRate > 0) {
+    G.s.potionAcc = (G.s.potionAcc || 0) + potionRate * dt / 60;
+    const made = Math.floor(G.s.potionAcc);
+    if (made > 0) { G.s.potion += made; G.s.potionAcc -= made; }
+  }
   updateHUD();
 
   const rem = document.querySelectorAll('[data-remain]');

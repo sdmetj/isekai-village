@@ -1,8 +1,8 @@
 // 공통 UI — DOM 헬퍼 · 모달/시트 · 토스트 · 액션 위임
-import { t, L, fmt, fmtInt, fmtTime, lang } from '../data/i18n.js?v=2.2.2';
-import { icon, asset, rankEmblem } from './sprites.js?v=2.2.2';
-import { GRADE_META } from '../data/fellows.js?v=2.2.2';
-import { sfx } from '../audio.js?v=2.2.2';
+import { t, L, fmt, fmtInt, fmtTime, lang } from '../data/i18n.js?v=3.0.0';
+import { icon, asset, rankEmblem } from './sprites.js?v=3.0.0';
+import { GRADE_META } from '../data/fellows.js?v=3.0.0';
+import { sfx } from '../audio.js?v=3.0.0';
 
 export { t, L, fmt, fmtInt, fmtTime, icon, lang, rankEmblem };
 
@@ -24,6 +24,13 @@ let refresher = () => {};
 export function setRefresher(fn) { refresher = fn; }
 export function refreshUI() { refresher(); }
 
+/** 짧은 진동 — 모바일에서 손맛만 더한다 (지원하지 않으면 조용히 넘어감) */
+export function haptic(ms = 12) {
+  try {
+    if (navigator && typeof navigator.vibrate === 'function') navigator.vibrate(ms);
+  } catch (e) { /* 무시 */ }
+}
+
 export const UIState = {
   tab: 'village',
   offline: null,
@@ -32,7 +39,8 @@ export const UIState = {
   felSort: 'grade',
   sheetBuilding: null,
   partyEdit: false,
-  domainTab: 'status',
+  domainTab: 'rank',
+  schoolTab: 'students',
   walkers: [],
 };
 

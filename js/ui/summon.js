@@ -1,16 +1,16 @@
 // [소환] — 천장 카운터 · 1회/10연 · 무료 · 증표 교환 · 도감
-import { FELLOWS, FELLOW_BY_ID, GRADE_META, GRADE_ORDER } from '../data/fellows.js?v=2.2.2';
-import { ELEMENT_META } from '../data/buildings.js?v=2.2.2';
-import * as A from '../core/actions.js?v=2.2.2';
-import { G } from '../core/state.js?v=2.2.2';
+import { FELLOWS, FELLOW_BY_ID, GRADE_META, GRADE_ORDER } from '../data/fellows.js?v=3.0.0';
+import { ELEMENT_META } from '../data/buildings.js?v=3.0.0';
+import * as A from '../core/actions.js?v=3.0.0';
+import { G } from '../core/state.js?v=3.0.0';
 import {
   t, L, fmt, fmtInt, icon, act, esc, openModal, closeModal, toast, bar, refreshUI, gradeTag,
-} from './common.js?v=2.2.2';
-import { summonPortal } from './sprites.js?v=2.2.2';
-import { sfx } from '../audio.js?v=2.2.2';
+} from './common.js?v=3.0.0';
+import { summonPortal } from './sprites.js?v=3.0.0';
+import { sfx } from '../audio.js?v=3.0.0';
 
 const s = () => G.s;
-const SHARDS = { R: 10, SR: 20, SSR: 40 };
+const SHARDS = { R: 10, SR: 20, SSR: 40, UR: 80 };
 
 export function renderSummon(root) {
   const st = s();
@@ -129,7 +129,7 @@ act('exchange', () => {
   const body = `
     <p class="exchange-note">${esc(t('sum.exchangeBody'))}</p>
     <div class="exchange-list">
-      ${FELLOWS.slice().sort((a, b) => GRADE_ORDER[b.grade] - GRADE_ORDER[a.grade]).map((def) => {
+      ${FELLOWS.filter((f) => f.grade !== 'UR').slice().sort((a, b) => GRADE_ORDER[b.grade] - GRADE_ORDER[a.grade]).map((def) => {
         const has = !!st.fellows[def.id];
         const g = GRADE_META[def.grade];
         const can = st.token >= 10;
