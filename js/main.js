@@ -1,26 +1,26 @@
 // 부트 · HUD · 탭 · 설정 · 이름 · 스토리 · 루프
-import { G, newState } from './core/state.js?v=3.0.5';
-import { loadSaved, saveNow, refreshTimers, offlineReward, readJSONFile, exportJSON, clearSaved } from './core/save.js?v=3.0.5';
-import * as A from './core/actions.js?v=3.0.5';
-import * as B from './core/balance.js?v=3.0.5';
-import { setLang, lang, t, L, fillNames } from './data/i18n.js?v=3.0.5';
-import { BUILDINGS } from './data/buildings.js?v=3.0.5';
+import { G, newState } from './core/state.js?v=3.0.6';
+import { loadSaved, saveNow, refreshTimers, offlineReward, readJSONFile, exportJSON, clearSaved } from './core/save.js?v=3.0.6';
+import * as A from './core/actions.js?v=3.0.6';
+import * as B from './core/balance.js?v=3.0.6';
+import { setLang, lang, t, L, fillNames } from './data/i18n.js?v=3.0.6';
+import { BUILDINGS } from './data/buildings.js?v=3.0.6';
 import {
   fmt, fmtInt, fmtTime, icon, esc, setRefresher, refreshUI, toast, openModal, closeModal,
   confirmBox, overlayOpen, UIState, act, $, rankEmblem, bindActions,
-} from './ui/common.js?v=3.0.5';
-import { renderVillage, stopMapLife, openBuildingSheet } from './ui/map.js?v=3.0.5';
-import { renderAdventure } from './ui/adventure.js?v=3.0.5';
-import { renderFellows } from './ui/fellows.js?v=3.0.5';
-import { renderSummon } from './ui/summon.js?v=3.0.5';
-import { isBattleOpen } from './ui/battle.js?v=3.0.5';
-import { isWarOpen } from './ui/war.js?v=3.0.5';
-import { openDomain } from './ui/domain.js?v=3.0.5';
-import { RANKS } from './data/domain.js?v=3.0.5';
-import { KINGDOM_BY_ID } from './data/kingdom.js?v=3.0.5';
-import { setMuted, setBgmVolume, setSfxVolume, playBgm, armAudio, isMuted, sfx, audioState } from './audio.js?v=3.0.5';
+} from './ui/common.js?v=3.0.6';
+import { renderVillage, stopMapLife, openBuildingSheet } from './ui/map.js?v=3.0.6';
+import { renderAdventure } from './ui/adventure.js?v=3.0.6';
+import { renderFellows } from './ui/fellows.js?v=3.0.6';
+import { renderSummon } from './ui/summon.js?v=3.0.6';
+import { isBattleOpen } from './ui/battle.js?v=3.0.6';
+import { isWarOpen } from './ui/war.js?v=3.0.6';
+import { openDomain, refreshDomainBody } from './ui/domain.js?v=3.0.6';
+import { RANKS } from './data/domain.js?v=3.0.6';
+import { KINGDOM_BY_ID } from './data/kingdom.js?v=3.0.6';
+import { setMuted, setBgmVolume, setSfxVolume, playBgm, armAudio, isMuted, sfx, audioState } from './audio.js?v=3.0.6';
 
-window.__build = '3.0.5';
+window.__build = '3.0.6';
 window.__audioState = audioState;
 
 const TABS = [
@@ -537,6 +537,7 @@ function watchCampaigns() {
       const k = KINGDOM_BY_ID[c.kingdom];
       if (k) toast(t('toast.campaignDone', { name: L(k.name) }), { icon: ph === 'won' ? 'crown' : 'shield' });
       refreshUI();
+      refreshDomainBody();
     }
     campPhaseSeen[c.id] = ph;
   }
@@ -571,6 +572,7 @@ function tick() {
       if (left <= 0 && node.dataset.done !== '1') {
         node.dataset.done = '1';
         refreshUI();
+        refreshDomainBody();
       }
     });
   }

@@ -3,7 +3,7 @@
 
 export const KINGDOMS = [
   {
-    id: 'k1', x: 20, y: 66, marchMin: 3, siegeMin: 7,
+    id: 'k1', x: 18, y: 71, marchMin: 3, siegeMin: 7,
     req: 18000, taxMul: 0.04, powerMul: 0.02,
     name: { ko: '아르덴 공국', ja: 'アルデン公国' },
     trait: { ko: '곡창 지대', ja: '穀倉地帯' },
@@ -14,7 +14,7 @@ export const KINGDOMS = [
     reward: { crystal: 1500, ticket: 8, crest: 1, potion: 5 },
   },
   {
-    id: 'k2', x: 38, y: 52, marchMin: 5, siegeMin: 10,
+    id: 'k2', x: 36, y: 49, marchMin: 5, siegeMin: 10,
     req: 24000, taxMul: 0.04, powerMul: 0.02,
     name: { ko: '베른 변경백령', ja: 'ベルン辺境伯領' },
     trait: { ko: '철광 산지', ja: '鉄鉱の産地' },
@@ -25,7 +25,7 @@ export const KINGDOMS = [
     reward: { crystal: 1800, ticket: 9, crest: 1, potion: 6 },
   },
   {
-    id: 'k3', x: 14, y: 34, marchMin: 7, siegeMin: 12,
+    id: 'k3', x: 15, y: 30, marchMin: 7, siegeMin: 12,
     req: 30000, taxMul: 0.05, powerMul: 0.02,
     name: { ko: '셀레스테 항국', ja: 'セレステ港国' },
     trait: { ko: '해상 교역', ja: '海上交易' },
@@ -36,7 +36,7 @@ export const KINGDOMS = [
     reward: { crystal: 2200, ticket: 10, crest: 1, potion: 7 },
   },
   {
-    id: 'k4', x: 42, y: 24, marchMin: 9, siegeMin: 14,
+    id: 'k4', x: 45, y: 20, marchMin: 9, siegeMin: 14,
     req: 36000, taxMul: 0.05, powerMul: 0.03,
     name: { ko: '리오넬 왕국', ja: 'リオネル王国' },
     trait: { ko: '기사 왕국', ja: '騎士の王国' },
@@ -47,7 +47,7 @@ export const KINGDOMS = [
     reward: { crystal: 2600, ticket: 11, crest: 2, potion: 8 },
   },
   {
-    id: 'k5', x: 66, y: 78, marchMin: 12, siegeMin: 16,
+    id: 'k5', x: 74, y: 82, marchMin: 12, siegeMin: 16,
     req: 42000, taxMul: 0.06, powerMul: 0.03,
     name: { ko: '타르시아 술탄국', ja: 'タルシア・スルタン国' },
     trait: { ko: '사막 대상단', ja: '砂漠の隊商' },
@@ -58,7 +58,7 @@ export const KINGDOMS = [
     reward: { crystal: 3000, ticket: 12, crest: 2, potion: 9 },
   },
   {
-    id: 'k6', x: 80, y: 56, marchMin: 15, siegeMin: 18,
+    id: 'k6', x: 82, y: 52, marchMin: 15, siegeMin: 18,
     req: 48000, taxMul: 0.06, powerMul: 0.03,
     name: { ko: '할브룬 대공국', ja: 'ハルブルン大公国' },
     trait: { ko: '법과 서기', ja: '法と書記' },
@@ -69,7 +69,7 @@ export const KINGDOMS = [
     reward: { crystal: 3400, ticket: 13, crest: 2, potion: 10 },
   },
   {
-    id: 'k7', x: 30, y: 84, marchMin: 20, siegeMin: 22,
+    id: 'k7', x: 27, y: 89, marchMin: 20, siegeMin: 22,
     req: 56000, taxMul: 0.07, powerMul: 0.04,
     name: { ko: '이그니스 화염국', ja: 'イグニス火炎国' },
     trait: { ko: '용광로', ja: '溶鉱炉' },
@@ -80,7 +80,7 @@ export const KINGDOMS = [
     reward: { crystal: 3800, ticket: 14, crest: 3, potion: 11 },
   },
   {
-    id: 'k8', x: 56, y: 66, marchMin: 25, siegeMin: 25,
+    id: 'k8', x: 58, y: 62, marchMin: 25, siegeMin: 25,
     req: 65000, taxMul: 0.08, powerMul: 0.05,
     name: { ko: '아스텔 제국', ja: 'アステル帝国' },
     trait: { ko: '옛 왕좌', ja: '古き玉座' },

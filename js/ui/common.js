@@ -1,8 +1,8 @@
 // 공통 UI — DOM 헬퍼 · 모달/시트 · 토스트 · 액션 위임
-import { t, L, fmt, fmtInt, fmtTime, lang } from '../data/i18n.js?v=3.0.5';
-import { icon, asset, rankEmblem } from './sprites.js?v=3.0.5';
-import { GRADE_META } from '../data/fellows.js?v=3.0.5';
-import { sfx } from '../audio.js?v=3.0.5';
+import { t, L, fmt, fmtInt, fmtTime, lang } from '../data/i18n.js?v=3.0.6';
+import { icon, asset, rankEmblem } from './sprites.js?v=3.0.6';
+import { GRADE_META } from '../data/fellows.js?v=3.0.6';
+import { sfx } from '../audio.js?v=3.0.6';
 
 export { t, L, fmt, fmtInt, fmtTime, icon, lang, rankEmblem };
 
@@ -41,6 +41,7 @@ export const UIState = {
   partyEdit: false,
   domainTab: 'rank',
   schoolTab: 'students',
+  kingdomSheet: null,
   walkers: [],
 };
 
@@ -145,6 +146,7 @@ export function openSheet(html, cls = '') {
 }
 
 export function closeSheet() {
+  UIState.kingdomSheet = null;
   if (!sheetNode) return;
   const n = sheetNode;
   sheetNode = null;
