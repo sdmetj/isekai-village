@@ -1,24 +1,24 @@
 // 부트 · HUD · 탭 · 설정 · 이름 · 스토리 · 루프
-import { G, newState } from './core/state.js?v=2.1.7';
-import { loadSaved, saveNow, refreshTimers, offlineReward, readJSONFile, exportJSON, clearSaved } from './core/save.js?v=2.1.7';
-import * as A from './core/actions.js?v=2.1.7';
-import * as B from './core/balance.js?v=2.1.7';
-import { setLang, lang, t, L } from './data/i18n.js?v=2.1.7';
-import { BUILDINGS } from './data/buildings.js?v=2.1.7';
+import { G, newState } from './core/state.js?v=2.1.8';
+import { loadSaved, saveNow, refreshTimers, offlineReward, readJSONFile, exportJSON, clearSaved } from './core/save.js?v=2.1.8';
+import * as A from './core/actions.js?v=2.1.8';
+import * as B from './core/balance.js?v=2.1.8';
+import { setLang, lang, t, L } from './data/i18n.js?v=2.1.8';
+import { BUILDINGS } from './data/buildings.js?v=2.1.8';
 import {
   fmt, fmtInt, fmtTime, icon, esc, setRefresher, refreshUI, toast, openModal, closeModal,
   confirmBox, overlayOpen, UIState, act, $, rankEmblem, bindActions,
-} from './ui/common.js?v=2.1.7';
-import { renderVillage, stopMapLife, openBuildingSheet } from './ui/map.js?v=2.1.7';
-import { renderAdventure } from './ui/adventure.js?v=2.1.7';
-import { renderFellows } from './ui/fellows.js?v=2.1.7';
-import { renderSummon } from './ui/summon.js?v=2.1.7';
-import { isBattleOpen } from './ui/battle.js?v=2.1.7';
-import { openDomain } from './ui/domain.js?v=2.1.7';
-import { RANKS } from './data/domain.js?v=2.1.7';
-import { setMuted, setBgmVolume, setSfxVolume, playBgm, armAudio, isMuted, sfx, audioState } from './audio.js?v=2.1.7';
+} from './ui/common.js?v=2.1.8';
+import { renderVillage, stopMapLife, openBuildingSheet } from './ui/map.js?v=2.1.8';
+import { renderAdventure } from './ui/adventure.js?v=2.1.8';
+import { renderFellows } from './ui/fellows.js?v=2.1.8';
+import { renderSummon } from './ui/summon.js?v=2.1.8';
+import { isBattleOpen } from './ui/battle.js?v=2.1.8';
+import { openDomain } from './ui/domain.js?v=2.1.8';
+import { RANKS } from './data/domain.js?v=2.1.8';
+import { setMuted, setBgmVolume, setSfxVolume, playBgm, armAudio, isMuted, sfx, audioState } from './audio.js?v=2.1.8';
 
-window.__build = '2.1.7';
+window.__build = '2.1.8';
 window.__audioState = audioState;
 
 const TABS = [
@@ -30,6 +30,7 @@ const TABS = [
 
 /* ---------------- 부트 ---------------- */
 let booted = false;
+let lastLang = null;
 function boot() {
   if (booted) return;
   booted = true;
@@ -112,9 +113,14 @@ function renderAll() {
   const top = scr.scrollTop;
   const tab = UIState.tab;
 
-  // 산책하는 동료들은 다시 그려도 그대로 이어지게 보존한다
-  const oldWalk = document.getElementById('map-walkers');
-  if (oldWalk) oldWalk.remove();
+  // 산책하는 동료들은 다시 그려도 그대로 이어지게 보존한다 (언어가 바뀌면 새로)
+  const langChanged = lastLang !== G.s.lang;
+  let oldWalk = document.getElementById('map-walkers');
+  if (oldWalk) {
+    oldWalk.remove();
+    if (langChanged) oldWalk = null;
+  }
+  lastLang = G.s.lang;
 
   if (tab === 'village') renderVillage(scr, oldWalk);
   else if (tab === 'adventure') { stopMapLife(); renderAdventure(scr); }
