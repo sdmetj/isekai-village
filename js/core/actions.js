@@ -763,8 +763,48 @@ export function assignStudent(id, buildingId) {
   return { ok: true, building: c.assigned };
 }
 
+/** 수업 — 골드를 내고 학생들을 한 번에 가르친다 */
+export function classCost() {
+  const n = Math.max(1, nonGradStudents().length);
+  return Math.round(500 * n);
+}
+
+export function holdClass() {
+  const s = S();
+  if (!s.domain.castle) return { ok: false, reason: 'locked' };
+  const kids = nonGradStudents();
+  if (!kids.length) return { ok: false, reason: 'empty' };
+  const cost = classCost();
+  if (s.gold < cost) return { ok: false, reason: 'gold', cost };
+  s.gold -= cost;
+  let grad = 0;
+  for (const c of kids) {
+    c.pts = Math.min(GRAD_POINTS, (c.pts || 0) + 14);
+    c.lastGrow = Date.now();
+    if (c.pts >= GRAD_POINTS && !c.grad) { c.grad = true; grad += 1; }
+  }
+  touch();
+  return { ok: true, cost, gained: 14, graduated: grad, kids: kids.length };
+}
+
 export function graduateCount() {
   return (S().domain.students || []).filter((c) => c.grad).length;
+}
+
+/** 테스트용 — 8종 개업·전 시설 Lv5까지 (QA 확인용) */
+export function devOpenAll() {
+  const s = S();
+  s.progress.stage = Math.max(s.progress.stage, 21);
+  for (const def of BUILDINGS) {
+    const b = s.buildings[def.id] || (s.buildings[def.id] = { lv: 0, staff: 0, fellow: null });
+    if (b.lv < 5) b.lv = 5;
+  }
+  s.gold += 300000;
+  s.crystal += 300;
+  touch();
+  ensureUnlocks();
+  checkAchievements();
+  return { ok: true };
 }
 
 /* ---------- 이름 ---------- */

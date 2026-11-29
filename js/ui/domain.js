@@ -232,7 +232,10 @@ function schoolTab() {
       <button class="btn btn-primary wide ${canEnroll && st.gold >= cost ? '' : 'is-disabled'}" data-act="enrollStudent" ${canEnroll ? '' : 'disabled'}>
         ${esc(t('sch.enroll'))}<small>${icon('gold')}${fmtInt(cost)}</small>
       </button>
-      <div class="fac-note">${icon('book')} ${esc(t('sch.gradNote'))}</div>
+      ${nonGrad.length ? `<button class="btn btn-soft wide" data-act="holdClass" style="margin-top:6px">
+        ${esc(t('sch.class'))}<small>${icon('gold')}${fmtInt(A.classCost())}</small>
+      </button>` : ''}
+      <div class="fac-note">${icon('book')} ${esc(t('sch.gradNote'))} · ${esc(t('sch.classNote'))}</div>
     </div>`;
 }
 
@@ -368,6 +371,20 @@ act('assignStudent', (d) => {
   const c = (st.domain.students || []).find((x) => x.id === d.id);
   const bd = BUILDING_BY_ID[d.bid];
   if (c && bd) toast(t('toast.assigned', { name: c.name ? L(c.name) : '', b: L(bd.name) }), { icon: 'check' });
+  refreshUI();
+  openDomain('school');
+});
+
+act('holdClass', () => {
+  const r = A.holdClass();
+  if (!r.ok) {
+    toast(r.reason === 'gold' ? t('toast.gold') : t('toast.locked'), { kind: 'warn', icon: 'gold' });
+    sfx('error');
+    return;
+  }
+  sfx('unlock');
+  if (r.graduated) toast(t('toast.graduated'), { icon: 'book' });
+  else toast(L({ ko: `${r.kids}명 수업 · 성장 +${r.gained}`, ja: `${r.kids}人授業 · 成長 +${r.gained}` }), { icon: 'book' });
   refreshUI();
   openDomain('school');
 });

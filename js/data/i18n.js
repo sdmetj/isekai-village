@@ -99,6 +99,8 @@ export const UI = {
     'sch.gradNote': '졸업한 아이는 시설 하나를 맡아 수익을 올려 줘요',
     'sch.gradNow': '졸업할 수 있어요',
     'sch.grown': '아이가 자랐어요',
+    'sch.class': '수업하기',
+    'sch.classNote': '골드를 내고 학생들을 한 번에 가르쳐요',
 
     'army.title': '병사 관리',
     'army.count': '병사 {n}',
@@ -237,6 +239,7 @@ export const UI = {
     'set.nameSaved': '이름을 바꿨어요',
     'set.test': '테스트용 빠른 진행',
     'set.testNote': '확인용이에요. 골드와 재화를 넉넉히 채워요.',
+    'set.test2': '테스트: 8종 개설 · 전 시설 Lv5',
 
     'start.title': '영지의 이름을 정해 주세요',
     'start.body': '국경 끝 빈터에 도착했어요. 여기서 시작할 이름을 적어 주세요.',
@@ -395,6 +398,8 @@ export const UI = {
     'sch.gradNote': '卒業した子は施設をひとつ任され、収入を上げてくれます',
     'sch.gradNow': '卒業できます',
     'sch.grown': '子どもが育ちました',
+    'sch.class': '授業する',
+    'sch.classNote': 'ゴールドを払って生徒をまとめて教えます',
 
     'army.title': '兵士管理',
     'army.count': '兵士 {n}',
@@ -533,6 +538,7 @@ export const UI = {
     'set.nameSaved': '名前を変えました',
     'set.test': 'テスト用の快速進行',
     'set.testNote': '確認用です。ゴールドと資源を多めに補います。',
+    'set.test2': 'テスト：8種開業・全施設Lv5',
 
     'start.title': '領地の名前を決めましょう',
     'start.body': '国境の果ての空き地に着きました。ここで使う名前を書いてください。',

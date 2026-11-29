@@ -18,6 +18,8 @@ import { openDomain } from './ui/domain.js';
 import { RANKS } from './data/domain.js';
 import { setMuted, setBgmVolume, setSfxVolume, playBgm, armAudio, isMuted, sfx } from './audio.js';
 
+window.__build = '2.0.5';
+
 const TABS = [
   { id: 'village', icon: 'castle' },
   { id: 'adventure', icon: 'sword' },
@@ -331,7 +333,10 @@ function openSettings() {
       <div class="set-block">
         <div class="set-label">${esc(t('set.test'))}</div>
         <p class="set-note">${esc(t('set.testNote'))}</p>
-        <button class="btn btn-ghost sm" data-act="devBoost">${esc(t('set.test'))}</button>
+        <div class="set-btns">
+          <button class="btn btn-ghost sm" data-act="devBoost">${esc(t('set.test'))}</button>
+          <button class="btn btn-ghost sm" data-act="devAll">${esc(t('set.test2'))}</button>
+        </div>
       </div>
       <p class="fine">${esc(t('set.about'))} · v2.0.0</p>
     </div>`;
@@ -411,6 +416,16 @@ act('devBoost', () => {
   G.s.token += 20;
   saveNow();
   toast('+1.5M G · +2500 수정 · +120 소환권', { icon: 'gift' });
+  renderAll();
+});
+
+act('devAll', async () => {
+  const ok = await confirmBox({ title: t('set.test2'), body: L({ ko: '시설 8종을 Lv5로 열고 스테이지 21까지 진행합니다. 테스트용이고 되돌릴 수 없어요.', ja: '施設8種をLv5で開き、ステージ21まで進めます。テスト用で元に戻せません。' }), ok: t('common.ok'), cancel: t('common.cancel') });
+  if (!ok) return;
+  A.devOpenAll();
+  saveNow();
+  closeModal();
+  toast(t('set.test2'), { icon: 'gift' });
   renderAll();
 });
 
