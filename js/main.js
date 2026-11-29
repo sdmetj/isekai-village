@@ -452,6 +452,11 @@ ${parsed.meta && parsed.meta.build ? `build: ${parsed.meta.build}` : ''}`;
     setLang(s.lang);
     refreshTimers(G.s);
     A.ensureUnlocks();
+    // 불러온 세이브도 부팅과 같은 조건 검사를 거친다 — 스테이지·인연으로 확정 획득하는
+    // 동료가 다음 실행까지 비어 보이지 않게.
+    A.checkFellowUnlocks();
+    A.checkBondRewards();
+    A.checkAchievements();
     G.s.pendingOffline = null;
     UIState.offline = null;
     saveNow();

@@ -236,7 +236,7 @@ function exchangeRows() {
     return `<div class="ex-row ${def.grade === 'UR' ? 'ur' : ''}">
       <div class="ex-badge" style="--gc:${g.color}">${def.grade}</div>
       <div class="ex-name">${esc(L(def.name))}<small>${esc(L(def.title))}</small></div>
-      <div class="ex-state">${has ? esc(t('sum.owned')) : `${icon('token')} ${cost}`}</div>
+      <div class="ex-state">${has ? esc(t('sum.owned', { n: SHARDS[def.grade] })) : `${icon('token')} ${cost}`}</div>
       <button class="btn btn-soft sm ${can ? '' : 'is-disabled'}" data-act="exchangeDo" data-id="${def.id}">${esc(t('sum.exchangeBtn'))}</button>
     </div>`;
   }).join('');
