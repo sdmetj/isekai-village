@@ -1,12 +1,12 @@
 // [영지] — 애니메 일러스트 맵 · 건물 배치 · SD 동료 산책 · 말풍선
-import { BUILDINGS, BUILDING_BY_ID } from '../data/buildings.js?v=2.1.4';
-import { FELLOW_BY_ID } from '../data/fellows.js?v=2.1.4';
-import * as B from '../core/balance.js?v=2.1.4';
-import * as A from '../core/actions.js?v=2.1.4';
-import { G } from '../core/state.js?v=2.1.4';
-import { t, L, fmt, fmtInt, fmtTime, icon, act, esc, UIState, openModal, closeModal, toast, bar, refreshUI, openSheet, closeSheet, confirmBox } from './common.js?v=2.1.4';
-import { asset, buildingImg, chibiImg, rankEmblem } from './sprites.js?v=2.1.4';
-import { sfx } from '../audio.js?v=2.1.4';
+import { BUILDINGS, BUILDING_BY_ID } from '../data/buildings.js?v=2.1.5';
+import { FELLOW_BY_ID } from '../data/fellows.js?v=2.1.5';
+import * as B from '../core/balance.js?v=2.1.5';
+import * as A from '../core/actions.js?v=2.1.5';
+import { G } from '../core/state.js?v=2.1.5';
+import { t, L, fmt, fmtInt, fmtTime, icon, act, esc, UIState, openModal, closeModal, toast, bar, refreshUI, openSheet, closeSheet, confirmBox } from './common.js?v=2.1.5';
+import { asset, buildingImg, chibiImg, rankEmblem } from './sprites.js?v=2.1.5';
+import { sfx } from '../audio.js?v=2.1.5';
 
 const s = () => G.s;
 
