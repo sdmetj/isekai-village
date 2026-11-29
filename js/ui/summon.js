@@ -1,28 +1,72 @@
-// [소환] — 천장 카운터 · 1회/10연 · 무료 · 증표 교환 · 도감
-import { FELLOWS, FELLOW_BY_ID, GRADE_META, GRADE_ORDER } from '../data/fellows.js?v=4.0.0-alpha';
-import { ELEMENT_META } from '../data/buildings.js?v=4.0.0-alpha';
-import * as A from '../core/actions.js?v=4.0.0-alpha';
-import { G } from '../core/state.js?v=4.0.0-alpha';
+// [소환] — 위시리스트 · 주간 순환 픽업 · 천장 분리(UR 80 / SSR 20) · 1회/10연 · 무료 · 증표 교환 · 도감
+import { FELLOWS, FELLOW_BY_ID, GRADE_META, GRADE_ORDER } from '../data/fellows.js?v=4.0.0-beta1';
+import { ELEMENT_META } from '../data/buildings.js?v=4.0.0-beta1';
+import * as A from '../core/actions.js?v=4.0.0-beta1';
+import { G } from '../core/state.js?v=4.0.0-beta1';
 import {
   t, L, fmt, fmtInt, icon, act, esc, openModal, closeModal, toast, bar, refreshUI, gradeTag,
-} from './common.js?v=4.0.0-alpha';
-import { summonPortal } from './sprites.js?v=4.0.0-alpha';
-import { sfx } from '../audio.js?v=4.0.0-alpha';
+} from './common.js?v=4.0.0-beta1';
+import { summonPortal, chibiImg } from './sprites.js?v=4.0.0-beta1';
+import { sfx } from '../audio.js?v=4.0.0-beta1';
 
 const s = () => G.s;
 const SHARDS = { R: 10, SR: 20, SSR: 40, UR: 80 };
+const GRADE_LABEL = { R: 'R', SR: 'SR', SSR: 'SSR', UR: 'UR' };
+
+function wishRow(grade, id) {
+  const def = id ? FELLOW_BY_ID[id] : null;
+  const g = GRADE_META[grade];
+  const owned = !!(def && s().fellows[def.id]);
+  return `<div class="wish-slot ${def ? 'on' : ''}" style="--gc:${g.color};--gs:${g.soft}">
+    <span class="ws-grade">${GRADE_LABEL[grade]}</span>
+    ${def
+      ? `<img class="ws-face" src="assets/chibi/${def.id}.webp" alt="" loading="lazy" />
+         <span class="ws-name">${esc(L(def.name))}${owned ? `<small>${esc(t('sum.ownedShort'))}</small>` : ''}</span>`
+      : `<span class="ws-name dim">${esc(t('sum.wishNone'))}</span>`}
+  </div>`;
+}
 
 export function renderSummon(root) {
   const st = s();
   const owned = Object.keys(st.fellows).length;
   const freeReady = A.freeSummonReady();
-  const pityLeft = 80 - st.pity;
+  const pity = A.pityInfo(st);
+  const wish = A.wishInfo(st);
+  const pick = A.pickupFellow();
+  const pickMeta = pick ? GRADE_META[pick.grade] : null;
+
   root.innerHTML = `
   <section class="view view-summon">
     <div class="pity-card">
-      <div class="sp-top"><span>${esc(t('sum.pity', { n: pityLeft }))}</span><b>${st.pity}/80</b></div>
-      ${bar(st.pity / 80, 'pity')}
+      <div class="sp-top"><span>${esc(t('sum.pityUR', { n: pity.urLeft }))}</span><b>${pity.ur}/${A.PITY_UR}</b></div>
+      ${bar(pity.ur / A.PITY_UR, 'pity')}
+      <div class="sp-top ssr"><span>${esc(t('sum.pitySSR', { n: pity.ssrLeft }))}</span><b>${pity.ssr}/${A.PITY_SSR}</b></div>
+      ${bar(pity.ssr / A.PITY_SSR, 'pity ssr')}
       <div class="sp-desc">${esc(t('sum.pityDesc'))}</div>
+    </div>
+
+    ${pick ? `
+    <div class="pickup-card" style="--gc:${pickMeta.color};--gs:${pickMeta.soft}">
+      <div class="pk-label">${icon('sparkle')} ${esc(t('sum.pickup'))}</div>
+      <div class="pk-body">
+        ${chibiImg(pick.id, 'pk-face')}
+        <div class="pk-text">
+          <div class="pk-name">${esc(L(pick.name))}<span class="pk-grade">${pick.grade}</span></div>
+          <div class="pk-title">${esc(L(pick.title))}</div>
+        </div>
+      </div>
+      <div class="pk-note">${esc(t('sum.pickupNote'))}</div>
+    </div>` : ''}
+
+    <div class="wish-card">
+      <div class="wish-head">
+        <span class="wish-title">${icon('star')} ${esc(t('sum.wish'))}</span>
+        <button class="btn btn-ghost sm" data-act="wish">${esc(t('sum.wishEdit'))}</button>
+      </div>
+      ${wishRow('UR', wish.ur)}
+      ${wishRow('SSR', wish.ssr[0] || '')}
+      ${wishRow('SSR', wish.ssr[1] || '')}
+      <div class="wish-note">${esc(t('sum.wishNote'))}</div>
     </div>
 
     <div class="sum-stage">
@@ -49,7 +93,7 @@ export function renderSummon(root) {
       <button class="btn btn-soft wide" data-act="exchange">
         ${icon('token')} ${esc(t('sum.exchange'))} <small>${st.token}/10</small>
       </button>
-      <div class="dex-head"><span>${esc(t('sum.dex', { a: owned }))}</span></div>
+      <div class="dex-head"><span>${esc(t('sum.dex', { a: owned, b: FELLOWS.length }))}</span></div>
       <div class="dex-grid">
         ${FELLOWS.slice().sort((a, b) => GRADE_ORDER[b.grade] - GRADE_ORDER[a.grade]).map((def) => {
           const has = !!st.fellows[def.id];
@@ -71,6 +115,7 @@ function resultModal(results) {
     if (best.grade === 'UR') sfx('gacha_ur');
     else if (best.grade === 'SSR') sfx('unlock');
   }, 240);
+  const pity = A.pityInfo();
   const body = `
     <div class="sum-result">
       <div class="sr-flash ${best.grade}">${GRADE_ORDER[best.grade] >= 3 ? best.grade : best.grade === 'SR' ? 'SR' : ''}</div>
@@ -80,6 +125,7 @@ function resultModal(results) {
           const g = GRADE_META[def.grade];
           return `<div class="pull-card ${r.grade}" style="--gc:${g.color};--gs:${g.soft};--i:${i}">
             <div class="pc-art"><img src="assets/chars/${def.id}.webp" alt="${esc(L(def.name))}" draggable="false" /></div>
+            ${r.via ? `<span class="pc-via ${r.via}">${esc(r.via === 'wish' ? t('sum.viaWish') : t('sum.viaPickup'))}</span>` : ''}
             <div class="pc-name">${esc(L(def.name))}</div>
             <div class="pc-tag ${r.isNew ? 'new' : 'dup'}">${esc(r.isNew ? t('sum.new') : t('sum.dup', { n: SHARDS[def.grade] }))}</div>
             <span class="pc-grade">${def.grade}</span>
@@ -87,7 +133,8 @@ function resultModal(results) {
         }).join('')}
       </div>
       <div class="pull-foot">
-        <span>${esc(t('sum.pity', { n: 80 - s().pity }))}</span>
+        <span>${esc(t('sum.pityUR', { n: pity.urLeft }))}</span>
+        <span>${esc(t('sum.pitySSR', { n: pity.ssrLeft }))}</span>
       </div>
       <div class="br-actions">
         <button class="btn btn-ghost" data-close="modal">${esc(t('common.close'))}</button>
@@ -129,6 +176,56 @@ act('sumFree', () => {
   resultModal(r.results);
 });
 
+/* ---------------- 위시리스트 ---------------- */
+function wishListBody(grade) {
+  const st = s();
+  const w = A.wishInfo(st);
+  const list = FELLOWS.filter((f) => f.grade === grade);
+  const g = GRADE_META[grade];
+  return `<div class="wish-pick-list" style="--gc:${g.color};--gs:${g.soft}">
+    ${list.map((def) => {
+      const on = grade === 'UR' ? w.ur === def.id : w.ssr.includes(def.id);
+      const owned = !!st.fellows[def.id];
+      return `<button class="wish-pick ${on ? 'on' : ''}" data-act="wishPick" data-grade="${grade}" data-id="${def.id}">
+        ${chibiImg(def.id, 'wp-face')}
+        <span class="wp-text">
+          <b>${esc(L(def.name))}</b>
+          <small>${esc(L(def.title))}${owned ? ` · ${t('sum.ownedShort')}` : ''}</small>
+        </span>
+        <span class="wp-mark">${on ? icon('check') : ''}</span>
+      </button>`;
+    }).join('')}
+  </div>`;
+}
+
+act('wish', () => {
+  const body = `
+    <p class="wish-help">${esc(t('sum.wishBody'))}</p>
+    <div class="sec-label">UR · 1</div>
+    ${wishListBody('UR')}
+    <div class="sec-label">SSR · 2</div>
+    ${wishListBody('SSR')}
+    <button class="btn btn-primary wide" data-close="modal">${esc(t('common.close'))}</button>`;
+  openModal({ title: t('sum.wish'), sub: t('sum.wishFree'), body, cls: 'modal-tall' });
+});
+
+act('wishPick', (d) => {
+  const r = A.setWish(d.grade, d.id);
+  if (!r.ok) { sfx('error'); return; }
+  sfx('click');
+  refreshUI();
+  // 모달을 다시 그려 선택 상태를 즉시 보여준다
+  const body = `
+    <p class="wish-help">${esc(t('sum.wishBody'))}</p>
+    <div class="sec-label">UR · 1</div>
+    ${wishListBody('UR')}
+    <div class="sec-label">SSR · 2</div>
+    ${wishListBody('SSR')}
+    <button class="btn btn-primary wide" data-close="modal">${esc(t('common.close'))}</button>`;
+  openModal({ title: t('sum.wish'), sub: t('sum.wishFree'), body, cls: 'modal-tall' });
+});
+
+/* ---------------- 증표 교환 ---------------- */
 act('exchange', () => {
   const st = s();
   const body = `

@@ -26,10 +26,13 @@ run "scope_check"      python3 tools/scope_check.py js
 run "import_check"     python3 tools/import_check.py js
 run "icon_text_check"  python3 tools/icon_text_check.py js
 run "i18n_check"       python3 tools/i18n_check.py
+run "fellow_check"     python3 tools/fellow_check.py
+run "ld_check"         python3 tools/ld_check.py
 run "chibi_check"      python3 tools/chibi_check.py
 run "plot_probe --verify" python3 tools/plot_probe.py --verify
 run "plot_check"       python3 tools/plot_check.py
 run "balance_sim"      python3 tools/balance_sim.py --days 30
+run "summon_sim"       python3 tools/summon_sim.py
 
 if [ $JSON -eq 1 ]; then
   printf '{"ok": %s, "checks": [%s]}\n' \

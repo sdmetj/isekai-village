@@ -1,11 +1,11 @@
 // 전략 전투 연출 — 점령전 · 국왕 대륙전(행군/공성) 공용 미니 전장
 // 아군 병사 도트 부대 + 출정 동료(최대 5인)가 함께 싸우고,
 // 플레이어가 동료의 고유 지휘 스킬을 직접 눌러 발동한다.
-import { t, L, esc, icon, haptic, contribBar, contribRows } from './common.js?v=4.0.0-alpha';
-import { asset } from './sprites.js?v=4.0.0-alpha';
-import { sfx } from '../audio.js?v=4.0.0-alpha';
-import { G } from '../core/state.js?v=4.0.0-alpha';
-import * as B from '../core/balance.js?v=4.0.0-alpha';
+import { t, L, esc, icon, haptic, contribBar, contribRows } from './common.js?v=4.0.0-beta1';
+import { asset } from './sprites.js?v=4.0.0-beta1';
+import { sfx } from '../audio.js?v=4.0.0-beta1';
+import { G } from '../core/state.js?v=4.0.0-beta1';
+import * as B from '../core/balance.js?v=4.0.0-beta1';
 
 let open = false;
 let timers = [];
@@ -474,6 +474,15 @@ export function startWar(opts) {
         // 정령의 물결: 회복 동반
         fHeal(Math.round(dmg * 0.8));
       }
+    } else if (sk.type === 'sweep') {
+      const alive = aliveEnemies().slice(0, 3);
+      const each = Math.round(dmg * 0.7);
+      alive.forEach((idx) => { hitEnemy(idx, each, 'to-enemy skill'); });
+      skillTotal += each * alive.length;
+      shake();
+      pulse('red');
+      sfx('hit');
+      fx = `${esc(t('skill.type.sweep'))} ${Math.round(each).toLocaleString()} × ${alive.length}`;
     } else if (sk.type === 'buff') {
       buffMul += sk.buff || 0.15;
       pulse('gold');

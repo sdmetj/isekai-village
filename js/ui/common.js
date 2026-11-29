@@ -1,9 +1,9 @@
 // 공통 UI — DOM 헬퍼 · 모달/시트 · 토스트 · 액션 위임
-import { t, L, fmt, fmtInt, fmtTime, lang } from '../data/i18n.js?v=4.0.0-alpha';
-import { icon, asset, rankEmblem } from './sprites.js?v=4.0.0-alpha';
-import { GRADE_META } from '../data/fellows.js?v=4.0.0-alpha';
-import { ELEMENT_META } from '../data/buildings.js?v=4.0.0-alpha';
-import { sfx } from '../audio.js?v=4.0.0-alpha';
+import { t, L, fmt, fmtInt, fmtTime, lang } from '../data/i18n.js?v=4.0.0-beta1';
+import { icon, asset, rankEmblem } from './sprites.js?v=4.0.0-beta1';
+import { GRADE_META } from '../data/fellows.js?v=4.0.0-beta1';
+import { ELEMENT_META } from '../data/buildings.js?v=4.0.0-beta1';
+import { sfx } from '../audio.js?v=4.0.0-beta1';
 
 export { t, L, fmt, fmtInt, fmtTime, icon, lang, rankEmblem };
 
@@ -186,6 +186,7 @@ export function rewardChips(got) {
     if (r.t === 'shards') return chip('star', '+' + r.n);
     if (r.t === 'building') return chip('home', esc(r.name || ''));
     if (r.t === 'soldiers') return chip('soldier', '+' + r.n);
+    if (r.t === 'imperial') return chip('crown', '+' + fmt(r.n));
     if (['gold', 'crystal', 'ticket', 'token'].includes(r.t)) return chip(r.t, '+' + fmt(r.n));
     return '';
   }).join('');

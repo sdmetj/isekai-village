@@ -1,24 +1,24 @@
 // 게임 액션 — 상태 변경은 전부 여기를 지나간다.
-import { BUILDINGS, BUILDING_BY_ID, CASTLE } from '../data/buildings.js?v=4.0.0-alpha';
-import { FELLOWS, FELLOW_BY_ID } from '../data/fellows.js?v=4.0.0-alpha';
-import { STAGE_BY_N, SCENES } from '../data/stages.js?v=4.0.0-alpha';
-import { DAILY_QUESTS, DAILY_BONUS, ACHIEVEMENTS } from '../data/quests.js?v=4.0.0-alpha';
+import { BUILDINGS, BUILDING_BY_ID, CASTLE } from '../data/buildings.js?v=4.0.0-beta1';
+import { FELLOWS, FELLOW_BY_ID } from '../data/fellows.js?v=4.0.0-beta1';
+import { STAGE_BY_N, SCENES } from '../data/stages.js?v=4.0.0-beta1';
+import { DAILY_QUESTS, DAILY_BONUS, ACHIEVEMENTS } from '../data/quests.js?v=4.0.0-beta1';
 import {
   DUNGEONS, trialReq, bossHp, BOSS_TIERS, BOSS_NAMES, BOSS_ATTEMPTS, GOLEM_HOURS,
-} from '../data/dungeons.js?v=4.0.0-alpha';
+} from '../data/dungeons.js?v=4.0.0-beta1';
 import {
   NODES, NODE_BY_ID, KNIGHT_MAX, knightCost, SCHOOL_MAX_STUDENTS, SCHOOL_TOTAL, GRAD_POINTS,
   GROW_PER_MIN, enrollCost, CHILD_NAMES, soldierCap, recruitCost, trainCost,
   ARMY_MAX_TRAIN, STEWARD_REQ, KING_REQ,
   CASTLE_MAX_LV, castleCost, castleIncomeBonus,
-} from '../data/domain.js?v=4.0.0-alpha';
+} from '../data/domain.js?v=4.0.0-beta1';
 import {
   KINGDOMS, KINGDOM_BY_ID, campaignPhase, campaignRemain, marchMs, siegeMs, kingdomBonus,
-} from '../data/kingdom.js?v=4.0.0-alpha';
-import * as B from './balance.js?v=4.0.0-alpha';
-import * as M from './mods.js?v=4.0.0-alpha';
-import { G, touch, dayKey } from './state.js?v=4.0.0-alpha';
-import { refreshTimers } from './save.js?v=4.0.0-alpha';
+} from '../data/kingdom.js?v=4.0.0-beta1';
+import * as B from './balance.js?v=4.0.0-beta1';
+import * as M from './mods.js?v=4.0.0-beta1';
+import { G, touch, dayKey } from './state.js?v=4.0.0-beta1';
+import { refreshTimers } from './save.js?v=4.0.0-beta1';
 
 export const S = () => G.s;
 export const income = () => B.totalIncome(G.s);
@@ -46,6 +46,7 @@ export function grant(reward) {
   if (reward.ticket) { s.ticket += reward.ticket; got.push({ t: 'ticket', n: reward.ticket }); }
   if (reward.token) { s.token += reward.token; got.push({ t: 'token', n: reward.token }); }
   if (reward.crest) { s.crest += reward.crest; got.push({ t: 'crest', n: reward.crest }); }
+  if (reward.imperial) { s.imperial = (s.imperial || 0) + reward.imperial; got.push({ t: 'imperial', n: reward.imperial }); }
   if (reward.potion) { s.potion += reward.potion; s.stats.potions = (s.stats.potions || 0) + reward.potion; got.push({ t: 'potion', n: reward.potion }); }
   if (reward.soldiers) {
     const cap = soldierCap(s.domain.knightLv);
@@ -75,7 +76,7 @@ export function grantFellow(id) {
     touch();
     return { isNew: false, shards: SHARD_VALUE[def.grade] || 10 };
   }
-  s.fellows[id] = { lv: 1, lb: 0, shards: 0 };
+  s.fellows[id] = { lv: 1, lb: 0, aw: 0, shards: 0 };
   if ((s.party || []).length < 5) s.party.push(id);
   emit('newFellow', def);
   touch();
@@ -232,6 +233,34 @@ export function limitBreakFellow(id) {
   return { ok: true, lb: f.lb, cap: B.maxLevelOf(f.lb) };
 }
 
+/* 각성(4B) — 한계돌파 4단계 이후 5단계. 조각 + 제국 금화, 단계당 스킬 위력 +4%·배치 +2%·전투력 +1.5% */
+export function ascendFellow(id) {
+  const s = S();
+  const f = s.fellows[id];
+  const def = FELLOW_BY_ID[id];
+  if (!f || !def) return { ok: false, reason: 'notOwned' };
+  if ((f.lb || 0) < 4) return { ok: false, reason: 'needLb', need: 4 };
+  const aw = f.aw || 0;
+  if (aw >= B.AW_MAX) return { ok: false, reason: 'max' };
+  const shards = B.AW_SHARDS[aw];
+  const imperial = B.AW_IMPERIAL[aw];
+  if (f.shards < shards) return { ok: false, reason: 'shards', need: shards };
+  if ((s.imperial || 0) < imperial) return { ok: false, reason: 'imperial', need: imperial };
+  f.shards -= shards;
+  s.imperial -= imperial;
+  f.aw = aw + 1;
+  s.stats.aw = (s.stats.aw || 0) + 1;
+  touch();
+  checkAchievements();
+  return { ok: true, aw: f.aw, power: B.fellowPower(f, def) };
+}
+
+export function ascendCost(f) {
+  const aw = (f && f.aw) || 0;
+  if (aw >= B.AW_MAX) return null;
+  return { shards: B.AW_SHARDS[aw], imperial: B.AW_IMPERIAL[aw] };
+}
+
 export function resetFellow(id) {
   const s = S();
   const f = s.fellows[id];
@@ -282,7 +311,7 @@ export function exchangeFellow(id) {
     touch();
     return { ok: true, shards: 40 };
   }
-  s.fellows[id] = { lv: 1, lb: 0, shards: 0 };
+  s.fellows[id] = { lv: 1, lb: 0, aw: 0, shards: 0 };
   if ((s.party || []).length < 5) s.party.push(id);
   emit('newFellow', def);
   touch();
@@ -424,36 +453,119 @@ export function isInParty(id) {
   return (S().party || []).includes(id);
 }
 
-/* ---------- 소환 ---------- */
-function rollGrade() {
-  const s = S();
-  if (s.pity >= 79) return 'UR';
-  const r = Math.random();
-  if (r < 0.008) return 'UR';
-  if (r < 0.048) return 'SSR';
-  if (r < 0.30) return 'SR';
-  return 'R';
+/* ---------- 소환 (4B) — 위시리스트 · 주간 순환 픽업 · 천장 분리 ---------- */
+export const SUMMON_RATES = { UR: 0.008, SSR: 0.04, SR: 0.252, R: 0.7 };
+export const PITY_UR = 80;
+export const PITY_SSR = 20;
+const PICKUP_RATE = 0.30;   // 같은 등급이 나왔을 때 픽업 동료일 확률
+const WISH_RATE = 0.50;     // 같은 등급이 나왔을 때 위시 동료일 확률
+const GO = { R: 1, SR: 2, SSR: 3, UR: 4 };
+const gradeOf = (id) => (FELLOW_BY_ID[id] || {}).grade;
+
+/** 이번 주 픽업 — SSR·UR을 등급 내림차순으로 돌린다(주마다 1명, 4~6주 뒤 같은 배너가 돌아온다) */
+export function pickupFellow(now = Date.now()) {
+  const cycle = FELLOWS.filter((f) => f.grade === 'SSR' || f.grade === 'UR')
+    .slice()
+    .sort((a, b) => (GO[b.grade] - GO[a.grade]) || a.id.localeCompare(b.id));
+  if (!cycle.length) return null;
+  const EPOCH = Date.UTC(2026, 0, 5);   // 월요일 기준
+  const weeks = Math.floor((now - EPOCH) / (7 * 86400000));
+  const idx = ((weeks % cycle.length) + cycle.length) % cycle.length;
+  return cycle[idx];
 }
 
-/** 등급별 소환 풀 — 획득 경로(unlock: 국왕·점령전 등)는 소환 결과를 막지 않는다.
-    UR 아스트레아도 0.8%·80회 천장으로 나온다. */
+/** 위시리스트 정리 — 등급이 맞지 않거나 사라진 id는 버린다(멱등) */
+export function wishInfo(s = S()) {
+  const w = (s && s.wish && typeof s.wish === 'object') ? s.wish : {};
+  const ur = gradeOf(w.ur) === 'UR' ? w.ur : '';
+  const ssr = (Array.isArray(w.ssr) ? w.ssr : []).filter((id, i, arr) => gradeOf(id) === 'SSR' && arr.indexOf(id) === i).slice(0, 2);
+  return { ur, ssr };
+}
+
+/** 위시 지정 — 같은 값을 다시 누르면 해제. 언제든 무료다. */
+export function setWish(grade, id) {
+  const s = S();
+  const w = wishInfo(s);
+  if (grade === 'UR') {
+    if (id && gradeOf(id) !== 'UR') return { ok: false, reason: 'grade' };
+    w.ur = w.ur === id ? '' : (id || '');
+  } else if (grade === 'SSR') {
+    if (id && gradeOf(id) !== 'SSR') return { ok: false, reason: 'grade' };
+    const i = w.ssr.indexOf(id);
+    if (!id) w.ssr = [];
+    else if (i >= 0) w.ssr.splice(i, 1);
+    else {
+      w.ssr.push(id);
+      if (w.ssr.length > 2) w.ssr.shift();
+    }
+  } else {
+    return { ok: false, reason: 'grade' };
+  }
+  s.wish = w;
+  touch();
+  return { ok: true, wish: w };
+}
+
+export function pityInfo(s = S()) {
+  return {
+    ur: s.pityUR || 0, ssr: s.pitySSR || 0,
+    urLeft: Math.max(0, PITY_UR - (s.pityUR || 0)),
+    ssrLeft: Math.max(0, PITY_SSR - (s.pitySSR || 0)),
+  };
+}
+
+/** 등급 추첨 — 천장 두 개를 따로 본다. minGrade는 10연 SR 보장용 */
+function rollGrade(minGrade) {
+  const s = S();
+  let g;
+  if ((s.pityUR || 0) >= PITY_UR - 1) g = 'UR';
+  else if ((s.pitySSR || 0) >= PITY_SSR - 1) g = 'SSR';
+  else {
+    const r = Math.random();
+    if (r < SUMMON_RATES.UR) g = 'UR';
+    else if (r < SUMMON_RATES.UR + SUMMON_RATES.SSR) g = 'SSR';
+    else if (r < SUMMON_RATES.UR + SUMMON_RATES.SSR + SUMMON_RATES.SR) g = 'SR';
+    else g = 'R';
+  }
+  if (minGrade && GO[g] < GO[minGrade]) g = minGrade;
+  return g;
+}
+
+/** 등급별 소환 풀 — 획득 경로(unlock: 국왕·점령전 등)는 소환 결과를 막지 않는다. */
 function summonPool(grade) {
   return FELLOWS.filter((f) => f.grade === grade);
 }
 
-function pullOne() {
-  const s = S();
-  let pool = summonPool(rollGrade());
-  // 안전 폴백 — 어떤 경우에도 빈 풀에서 뽑지 않는다 (SSR → 전체)
+function pickDef(grade) {
+  const pick = pickupFellow();
+  if (pick && pick.grade === grade && Math.random() < PICKUP_RATE) return { def: pick, via: 'pickup' };
+  const w = wishInfo();
+  if (grade === 'UR' && w.ur && Math.random() < WISH_RATE) return { def: FELLOW_BY_ID[w.ur], via: 'wish' };
+  if (grade === 'SSR' && w.ssr.length && Math.random() < WISH_RATE) {
+    return { def: FELLOW_BY_ID[w.ssr[Math.floor(Math.random() * w.ssr.length)]], via: 'wish' };
+  }
+  let pool = summonPool(grade);
+  // 안전 폴백 — 어떤 경우에도 빈 풀에서 뽑지 않는다
   if (!pool.length) pool = summonPool('SSR');
   if (!pool.length) pool = FELLOWS;
-  const def = pool[Math.floor(Math.random() * pool.length)];
-  const grade = def.grade;
-  if (grade === 'SSR' || grade === 'UR') s.pity = 0; else s.pity += 1;
+  return { def: pool[Math.floor(Math.random() * pool.length)], via: '' };
+}
+
+function pullOne(minGrade) {
+  const s = S();
+  const grade = rollGrade(minGrade);
+  const { def, via } = pickDef(grade);
+  const g = def.grade;
+  // 천장 카운터 — UR은 UR에서만, SSR은 SSR·UR에서 리셋
+  if (g === 'UR') { s.pityUR = 0; s.pitySSR = 0; }
+  else {
+    s.pityUR = (s.pityUR || 0) + 1;
+    s.pitySSR = g === 'SSR' ? 0 : (s.pitySSR || 0) + 1;
+  }
   s.stats.summons += 1;
   const r = grantFellow(def.id);
   questProgress('summon', 1);
-  return { id: def.id, grade, isNew: r.isNew };
+  return { id: def.id, grade: g, isNew: r.isNew, via };
 }
 
 export function summonCountFor(count) {
@@ -473,9 +585,13 @@ export function doSummon(count, useCrystal) {
   }
   const results = [];
   for (let i = 0; i < count; i++) results.push(pullOne());
+  // 10연은 SR 이상 1장 보장 — 전부 R이면 마지막 한 장을 다시 뽑는다
+  if (count >= 10 && results.every((r) => GO[r.grade] < GO.SR)) {
+    results[results.length - 1] = pullOne('SR');
+  }
   touch();
   checkAchievements();
-  return { ok: true, results, pity: s.pity };
+  return { ok: true, results, pity: pityInfo(s) };
 }
 
 export function freeSummonReady() {
@@ -523,6 +639,7 @@ export function clearStage(n) {
     const r = st.reward;
     got.push(...grant({
       gold: r.gold, crystal: r.crystal, ticket: r.ticket, token: r.token, crest: r.crest,
+      imperial: st.boss ? 2 : 0,
       potion: st.boss ? 3 : 1,
       fellow: r.fellow, soldiers: r.soldiers,
     }));
@@ -862,7 +979,7 @@ export function promoteKing() {
   s.crest -= st.crestNeed;
   s.domain.king = true;
   s.stats.kings = (s.stats.kings || 0) + 1;
-  const got = grant({ crystal: 5000, ticket: 30, crest: 2 });
+  const got = grant({ crystal: 5000, ticket: 30, crest: 2, imperial: 10 });
   checkFellowUnlocks();
   touch();
   checkAchievements();
@@ -1222,6 +1339,22 @@ export function devSteward() {
 }
 
 /** 테스트: 국왕 즉위 직전/직후 상태 */
+/** 테스트: 보유 동료 상위 1명(없으면 첫 동료)을 한계돌파 4단계·조각 충분 상태로 — 각성 확인용 */
+export function devAscendReady(id) {
+  const s = S();
+  const target = id || Object.keys(s.fellows)[0];
+  if (!target) return { ok: false, reason: 'none' };
+  for (const f of FELLOWS) if (!s.fellows[f.id]) s.fellows[f.id] = { lv: 1, lb: 0, aw: 0, shards: 0 };
+  const f = s.fellows[target];
+  f.lv = 50;
+  f.lb = 4;
+  f.shards = 900;
+  s.imperial = Math.max(s.imperial || 0, 300);
+  touch();
+  checkAchievements();
+  return { ok: true, id: target };
+}
+
 export function devKing() {
   const s = S();
   devSteward();
@@ -1236,6 +1369,7 @@ export function devKing() {
   s.crystal += 60000;
   s.ticket += 500;
   s.crest += 20;
+  s.imperial = Math.max(s.imperial || 0, 200);
   s.potion += 400;
   s.progress.stage = Math.max(s.progress.stage, 80);
   ensureUnlocks();
@@ -1345,6 +1479,7 @@ export function cheat(key) {
     case 'ticket': s.ticket += 100; touch(); return { ok: true, amount: 100 };
     case 'soldiers': s.domain.soldiers += 50000; touch(); return { ok: true, amount: 50000 };
     case 'potion': s.potion += 500; touch(); return { ok: true, amount: 500 };
+    case 'imperial': s.imperial = (s.imperial || 0) + 200; touch(); return { ok: true, amount: 200 };
     case 'fellows': {
       const before = Object.keys(s.fellows).length;
       for (const f of FELLOWS) grantFellow(f.id);

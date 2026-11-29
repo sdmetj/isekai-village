@@ -40,9 +40,9 @@ export const BOSS_TIERS = [
   { pct: 0.10, reward: { crystal: 400 }, label: { ko: '10%', ja: '10%' } },
   { pct: 0.30, reward: { ticket: 6 }, label: { ko: '30%', ja: '30%' } },
   { pct: 0.50, reward: { crystal: 800, token: 3 }, label: { ko: '50%', ja: '50%' } },
-  { pct: 0.70, reward: { ticket: 12, crest: 1 }, label: { ko: '70%', ja: '70%' } },
+  { pct: 0.70, reward: { ticket: 12, crest: 1, imperial: 1 }, label: { ko: '70%', ja: '70%' } },
   { pct: 0.85, reward: { token: 8, crystal: 1500 }, label: { ko: '85%', ja: '85%' } },
-  { pct: 1.00, reward: { crest: 4, crystal: 3000, ticket: 20 }, label: { ko: '100%', ja: '100%' } },
+  { pct: 1.00, reward: { crest: 4, crystal: 3000, ticket: 20, imperial: 3 }, label: { ko: '100%', ja: '100%' } },
 ];
 
 export const BOSS_NAMES = {

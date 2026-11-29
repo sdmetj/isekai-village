@@ -1,5 +1,5 @@
 // 일일 의뢰 5종 · 영지 업적
-import { FELLOWS } from './fellows.js?v=4.0.0-alpha';
+import { FELLOWS } from './fellows.js?v=4.0.0-beta1';
 
 const builtList = (s) => Object.values(s.buildings || {}).filter((b) => b && b.lv > 0);
 const sumBuildingLv = (s) => builtList(s).reduce((a, b) => a + (b.lv || 0), 0);
@@ -121,7 +121,9 @@ export const ACHIEVEMENTS = [
   { id: 'a31', goal: 20, value: owned, reward: { crystal: 300 },
     name: { ko: '스무 사람', ja: '二十人' }, desc: { ko: '동료 20명', ja: '仲間20人' } },
   { id: 'a32', goal: 30, value: owned, reward: { crest: 2, token: 3 },
-    name: { ko: '서른 사람', ja: '三十人' }, desc: { ko: '동료 30명 (도감 완성)', ja: '仲間30人（図鑑完成）' } },
+    name: { ko: '서른 사람', ja: '三十人' }, desc: { ko: '동료 30명', ja: '仲間30人' } },
+  { id: 'a32b', goal: 40, value: owned, reward: { crest: 3, token: 5, imperial: 10 },
+    name: { ko: '마흔 사람', ja: '四十人' }, desc: { ko: '동료 40명 (도감 40인)', ja: '仲間40人（図鑑40人）' } },
   { id: 'a33', goal: 1, value: urOwned, reward: { crest: 1, crystal: 500 },
     name: { ko: '전설과 함께', ja: '伝説と共に' }, desc: { ko: 'UR 동료 1명', ja: 'UR仲間1人' } },
   { id: 'a34', goal: 50, value: (s) => s.progress.stage, reward: { ticket: 4 },
@@ -148,4 +150,8 @@ export const ACHIEVEMENTS = [
     name: { ko: '물약 공장', ja: '薬の工場' }, desc: { ko: '전투력 물약 50개 사용', ja: '戦力の薬を50個使う' } },
   { id: 'a45', goal: 200, value: (s) => (s.stats.potions || 0), reward: { potion: 50, crest: 1 },
     name: { ko: '끝없는 성장', ja: '終わらない成長' }, desc: { ko: '전투력 물약 200개 사용', ja: '戦力の薬を200個使う' } },
+  { id: 'a46', goal: 1, value: (s) => (s.stats.aw || 0), reward: { imperial: 10, crystal: 600 },
+    name: { ko: '첫 각성', ja: '最初の覚醒' }, desc: { ko: '동료 각성 1단계', ja: '仲間の覚醒1段階' } },
+  { id: 'a47', goal: 10, value: (s) => (s.stats.aw || 0), reward: { imperial: 20, crest: 2 },
+    name: { ko: '별이 열 번', ja: '星十度' }, desc: { ko: '동료 각성 10단계', ja: '仲間の覚醒10段階' } },
 ];

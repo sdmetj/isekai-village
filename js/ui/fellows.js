@@ -1,18 +1,20 @@
 // [동료] — 15인 도감 · 상세 · 육성 · 배치 · 편성
-import { FELLOWS, FELLOW_BY_ID, GRADE_META } from '../data/fellows.js?v=4.0.0-alpha';
-import { BUILDING_BY_ID, ELEMENT_META } from '../data/buildings.js?v=4.0.0-alpha';
-import * as B from '../core/balance.js?v=4.0.0-alpha';
-import * as A from '../core/actions.js?v=4.0.0-alpha';
-import { G } from '../core/state.js?v=4.0.0-alpha';
+import { FELLOWS, FELLOW_BY_ID, GRADE_META } from '../data/fellows.js?v=4.0.0-beta1';
+import { BUILDING_BY_ID, ELEMENT_META } from '../data/buildings.js?v=4.0.0-beta1';
+import * as B from '../core/balance.js?v=4.0.0-beta1';
+import * as A from '../core/actions.js?v=4.0.0-beta1';
+import { G } from '../core/state.js?v=4.0.0-beta1';
 import {
   t, L, fmt, fmtInt, icon, act, esc, UIState, openModal, closeModal, toast, bar, refreshUI, portrait, gradeTag, confirmBox, haptic,
-} from './common.js?v=4.0.0-alpha';
-import { chibiImg } from './sprites.js?v=4.0.0-alpha';
-import { fillNames } from '../data/i18n.js?v=4.0.0-alpha';
-import { sfx } from '../audio.js?v=4.0.0-alpha';
+} from './common.js?v=4.0.0-beta1';
+import { chibiImg } from './sprites.js?v=4.0.0-beta1';
+import { fillNames } from '../data/i18n.js?v=4.0.0-beta1';
+import { sfx } from '../audio.js?v=4.0.0-beta1';
 
 const s = () => G.s;
 
+/* ---------- 도감 필터 (4B) — 속성 · 등급 · 역할 · 미보유 · 검색 ---------- */
+const FILTER_DEFAULTS = { el: 'all', grade: 'all', role: 'all', own: 'all' };
 function sortList(list) {
   const mode = UIState.felSort || 'grade';
   const ownedRank = (x) => (x.f ? 1 : 0);
@@ -20,18 +22,105 @@ function sortList(list) {
     if (ownedRank(a) !== ownedRank(b)) return ownedRank(b) - ownedRank(a);
     if (mode === 'level') return (b.f ? b.f.lv : 0) - (a.f ? a.f.lv : 0);
     if (mode === 'power') return (b.power || 0) - (a.power || 0);
+    if (mode === 'aw') return ((b.f && b.f.aw) || 0) - ((a.f && a.f.aw) || 0) || (b.power || 0) - (a.power || 0);
     const go = { R: 1, SR: 2, SSR: 3, UR: 4 };
     if (go[a.def.grade] !== go[b.def.grade]) return go[b.def.grade] - go[a.def.grade];
     return (b.f ? b.f.lv : 0) - (a.f ? a.f.lv : 0);
   });
 }
+function fstate() {
+  UIState.felEl = UIState.felEl || FILTER_DEFAULTS.el;
+  UIState.felGrade = UIState.felGrade || FILTER_DEFAULTS.grade;
+  UIState.felRole = UIState.felRole || FILTER_DEFAULTS.role;
+  UIState.felOwn = UIState.felOwn || FILTER_DEFAULTS.own;
+  if (UIState.felQuery == null) UIState.felQuery = '';
+  return UIState;
+}
 
-export function renderFellows(root) {
+function matches(def, f) {
+  const st = fstate();
+  if (st.felEl !== 'all' && def.el !== st.felEl) return false;
+  if (st.felGrade !== 'all' && def.grade !== st.felGrade) return false;
+  if (st.felRole !== 'all' && def.role !== st.felRole) return false;
+  if (st.felOwn === 'missing' && f) return false;
+  if (st.felOwn === 'owned' && !f) return false;
+  const q = String(st.felQuery || '').trim().toLowerCase();
+  if (q) {
+    const hay = `${L(def.name)} ${L(def.title)} ${def.id}`.toLowerCase();
+    if (!hay.includes(q)) return false;
+  }
+  return true;
+}
+
+function segBtn(kind, value, label, on) {
+  return `<button class="seg ${on ? 'on' : ''}" data-act="felFilter" data-k="${kind}" data-v="${value}">${esc(label)}</button>`;
+}
+
+function filterBar() {
+  const st = fstate();
+  const els = ['happy', 'diligent', 'wisdom', 'brave', 'free'];
+  const grades = ['R', 'SR', 'SSR', 'UR'];
+  const roles = ['manage', 'battle', 'balance'];
+  return `
+    <div class="fel-filters">
+      <input class="fel-search" type="search" value="${esc(st.felQuery)}" placeholder="${esc(t('fel.search'))}" data-input="felQuery" aria-label="${esc(t('fel.search'))}" />
+      <div class="segbar slim wrap">
+        ${segBtn('el', 'all', t('fel.filterAll'), st.felEl === 'all')}
+        ${els.map((k) => segBtn('el', k, L(ELEMENT_META[k].name), st.felEl === k)).join('')}
+      </div>
+      <div class="segbar slim wrap">
+        ${segBtn('grade', 'all', t('fel.filterAll'), st.felGrade === 'all')}
+        ${grades.map((k) => segBtn('grade', k, k, st.felGrade === k)).join('')}
+      </div>
+      <div class="segbar slim wrap">
+        ${segBtn('role', 'all', t('fel.filterAll'), st.felRole === 'all')}
+        ${roles.map((k) => segBtn('role', k, t('role.' + k), st.felRole === k)).join('')}
+        ${segBtn('own', st.felOwn === 'missing' ? 'all' : 'missing', t('fel.onlyMissing'), st.felOwn === 'missing')}
+      </div>
+    </div>`;
+}
+
+function gridHtml() {
   const st = s();
+  const fs = fstate();
   const list = sortList(FELLOWS.map((def) => {
     const f = st.fellows[def.id];
     return { def, f, power: f ? B.fellowPower(f, def) : 0 };
-  }));
+  })).filter(({ def, f }) => matches(def, f));
+  if (!list.length) return `<div class="fel-empty">${esc(t('fel.noMatch'))}</div>`;
+  return list.map(({ def, f, power }) => {
+    const g = GRADE_META[def.grade];
+    const on = !!f;
+    const inParty = A.isInParty(def.id);
+    return `<button class="fcard ${on ? '' : 'unowned'}" data-act="fellow" data-id="${def.id}" style="--gc:${g.color};--gs:${g.soft}">
+      <div class="fcard-art">
+        ${on ? `<img src="assets/chars/${def.id}.webp" alt="${esc(L(def.name))}" loading="lazy" draggable="false" />`
+          : `<img class="fcard-ghost" src="assets/chars/${def.id}.webp" alt="" loading="lazy" draggable="false" />
+             <span class="fcard-lockbadge">${icon('lock')}</span>`}
+        <span class="fcard-grade">${def.grade}</span>
+        ${on && f.aw ? `<span class="fcard-aw">★${f.aw}</span>` : ''}
+        ${inParty && on ? `<span class="fcard-party">${icon('sword')}</span>` : ''}
+      </div>
+      <div class="fcard-body">
+        <div class="fcard-name">${esc(L(def.name))}</div>
+        ${on
+          ? `<div class="fcard-meta"><span>Lv ${f.lv}</span><span>${icon('power')}${fmt(power)}</span></div>`
+          : `<div class="fcard-meta dim">${esc(t('fel.notOwned'))}</div>`}
+      </div>
+      <span class="el-dot" style="--ec:${ELEMENT_META[def.el].color}"></span>
+    </button>`;
+  }).join('');
+}
+
+/** 검색·필터는 그리드만 다시 그린다 — 입력 중 포커스를 잃지 않는다 */
+export function renderFellowGrid() {
+  const box = document.getElementById('felGrid');
+  if (box) box.innerHTML = gridHtml();
+}
+
+export function renderFellows(root) {
+  const st = s();
+  fstate();
   const owned = Object.keys(st.fellows).length;
   const mode = UIState.felSort || 'grade';
 
@@ -39,41 +128,20 @@ export function renderFellows(root) {
   <section class="view view-fel">
     <div class="fel-head">
       <div class="fel-count-box">
-        <span class="fc-label">${esc(t('fel.count', { a: owned }))}</span>
+        <span class="fc-label">${esc(t('fel.count', { a: owned, b: FELLOWS.length }))}</span>
         <span class="fc-bar">${bar(owned / FELLOWS.length, 'thin')}</span>
       </div>
       <div class="fel-power">${icon('power')}<b>${fmtInt(A.power())}</b></div>
       <div class="fel-potion">${icon('potion')}<b>${fmt(st.potion)}</b></div>
     </div>
-    ${owned >= FELLOWS.length ? `<div class="dex-complete">${icon('crown')} ${esc(L({ ko: '도감 완성 · 서른 사람', ja: '図鑑完成・三十人' }))} <small>${esc(L({ ko: '모든 동료가 영지에 있어요', ja: '全員が領地にいます' }))}</small></div>` : ''}
+    ${owned >= FELLOWS.length ? `<div class="dex-complete">${icon('crown')} ${esc(t('fel.dexDone', { n: FELLOWS.length }))} <small>${esc(t('fel.dexDoneSub'))}</small></div>` : ''}
     <div class="segbar slim">
       <button class="seg ${mode === 'grade' ? 'on' : ''}" data-act="felSort" data-mode="grade">${esc(t('fel.sortGrade'))}</button>
       <button class="seg ${mode === 'level' ? 'on' : ''}" data-act="felSort" data-mode="level">${esc(t('fel.sortLevel'))}</button>
       <button class="seg ${mode === 'power' ? 'on' : ''}" data-act="felSort" data-mode="power">${esc(t('fel.sortPower'))}</button>
     </div>
-    <div class="fel-grid">
-      ${list.map(({ def, f, power }) => {
-        const g = GRADE_META[def.grade];
-        const on = !!f;
-        const inParty = A.isInParty(def.id);
-        return `<button class="fcard ${on ? '' : 'unowned'}" data-act="fellow" data-id="${def.id}" style="--gc:${g.color};--gs:${g.soft}">
-          <div class="fcard-art">
-            ${on ? `<img src="assets/chars/${def.id}.webp" alt="${esc(L(def.name))}" loading="lazy" draggable="false" />`
-              : `<img class="fcard-ghost" src="assets/chars/${def.id}.webp" alt="" loading="lazy" draggable="false" />
-                 <span class="fcard-lockbadge">${icon('lock')}</span>`}
-            <span class="fcard-grade">${def.grade}</span>
-            ${inParty && on ? `<span class="fcard-party">${icon('sword')}</span>` : ''}
-          </div>
-          <div class="fcard-body">
-            <div class="fcard-name">${esc(L(def.name))}</div>
-            ${on
-              ? `<div class="fcard-meta"><span>Lv ${f.lv}</span><span>${icon('power')}${fmt(power)}</span></div>`
-              : `<div class="fcard-meta dim">${esc(t('fel.notOwned'))}</div>`}
-          </div>
-          <span class="el-dot" style="--ec:${ELEMENT_META[def.el].color}"></span>
-        </button>`;
-      }).join('')}
-    </div>
+    ${filterBar()}
+    <div class="fel-grid" id="felGrid">${gridHtml()}</div>
   </section>`;
 }
 
@@ -97,6 +165,8 @@ export function openFellow(id) {
   const lbCrystal = ownedNow && f.lb < 4 ? B.LB_CRYSTAL[f.lb] : 0;
   const canLv = ownedNow && f.lv < cap;
   const inParty = ownedNow && A.isInParty(id);
+  const asc = ownedNow ? A.ascendCost(f) : null;
+  const canAw = !!(ownedNow && asc && f.lb >= 4 && f.shards >= asc.shards && st.imperial >= asc.imperial);
   const lines = (def.lines && (def.lines[G.s.lang === 'ja' ? 'ja' : 'ko'] || def.lines.ko)) || [];
   const lordName = st.lordName || L({ ko: '영주', ja: '領主' });
 
@@ -136,7 +206,7 @@ export function openFellow(id) {
           <span class="fsk-grade">${def.grade}</span>
           <span class="fsk-type">${esc(t('skill.type.' + def.skill.type))}</span>
         </div>
-        <div class="fsk-name">${esc(L(def.skill.name))}</div>
+        <div class="fsk-name">${esc(L(def.skill.name))}${ownedNow && (f.aw || 0) >= 3 ? ` <span class="fsk-aw">${['', 'Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ', 'Ⅴ'][Math.min(5, f.aw)]}</span>` : ''}</div>
         <div class="fsk-desc">${esc(L(def.skill.desc))}</div>
         <div class="fsk-meta">
           <span>${esc(t('skill.coef', { n: Math.round(def.skill.coef * 100) }))}</span>
@@ -174,6 +244,30 @@ export function openFellow(id) {
           <span class="fd-lbnum">${esc(t('fel.lbShort', { n: f.lb }))}</span>
         </div>
         <div class="fd-assign-txt">${assignedB ? esc(t('fel.assignedTo', { b: L(assignedB.name) })) : esc(t('fel.notAssigned'))}</div>
+      </div>
+
+      <div class="fd-aw ${(f.aw || 0) > 0 ? 'on' : ''}">
+        <div class="fd-aw-top">
+          <span class="fd-aw-label">${icon('star')} ${esc(t('fel.aw'))}</span>
+          <b class="fd-aw-num">${f.aw || 0}/5</b>
+        </div>
+        <div class="fd-aw-stars">${[1, 2, 3, 4, 5].map((i) => `<span class="awstar ${i <= (f.aw || 0) ? 'on' : ''}">★</span>`).join('')}</div>
+        <div class="fd-aw-fx">${esc(t('fel.awEffect', {
+          a: Math.round(B.AW_SKILL * 100 * (f.aw || 0)),
+          b: Math.round(B.AW_PLACE * 100 * (f.aw || 0)),
+          c: Math.round(B.AW_POWER * 100 * (f.aw || 0)),
+        }))}</div>
+        ${f.lb < 4
+          ? `<div class="fd-hint">${esc(t('fel.awNeedLb'))}</div>`
+          : (f.aw || 0) >= B.AW_MAX
+            ? `<div class="max-note">${esc(t('fel.awMax'))}</div>`
+            : `<div class="fd-aw-cost">
+                <span>${icon('star')}${f.shards}/${asc ? asc.shards : 0}</span>
+                <span class="crys">${icon('crown')}${st.imperial}/${asc ? asc.imperial : 0}</span>
+              </div>
+              <button class="btn btn-soft wide ${canAw ? '' : 'is-disabled'}" data-act="awup" data-id="${id}" ${canAw ? '' : 'disabled'}>
+                ${esc(t('fel.awBtn'))}<small>${esc(t('fel.awStep', { n: (f.aw || 0) + 1 }))}</small>
+              </button>`}
       </div>
 
       <div class="fd-shards">
@@ -238,6 +332,26 @@ export function openFellow(id) {
 
 act('fellow', (d) => { sfx('open'); openFellow(d.id); });
 act('felSort', (d) => { UIState.felSort = d.mode; refreshUI(); });
+act('felFilter', (d) => {
+  const map = { el: 'felEl', grade: 'felGrade', role: 'felRole', own: 'felOwn' };
+  const key = map[d.k];
+  if (!key) return;
+  UIState[key] = d.v;
+  sfx('click');
+  renderFellowGrid();
+  document.querySelectorAll('.fel-filters .seg').forEach((b) => {
+    const on = (b.dataset.k === d.k && b.dataset.v === d.v);
+    b.classList.toggle('on', on);
+  });
+});
+
+// 검색 — 입력 중에는 그리드만 갈아 끼워 포커스를 지킨다
+document.addEventListener('input', (e) => {
+  const el = e.target.closest('[data-input="felQuery"]');
+  if (!el) return;
+  UIState.felQuery = el.value;
+  renderFellowGrid();
+});
 
 act('potionFeed', (d) => {
   const n = Number(d.n) || 1;
@@ -293,6 +407,20 @@ act('lbup', (d) => {
   }
   sfx('win');
   toast(`${t('fel.lb')} ${r.lb}`, { icon: 'star' });
+  openFellow(d.id);
+  refreshUI();
+});
+
+act('awup', (d) => {
+  const r = A.ascendFellow(d.id);
+  if (!r.ok) {
+    const map = { shards: 'toast.shards', imperial: 'toast.imperial', needLb: 'toast.awNeedLb', max: 'toast.max' };
+    toast(t(map[r.reason] || 'toast.locked'), { kind: 'warn' });
+    sfx('error');
+    return;
+  }
+  sfx('unlock');
+  toast(t('toast.awUp', { n: r.aw }), { icon: 'star' });
   openFellow(d.id);
   refreshUI();
 });

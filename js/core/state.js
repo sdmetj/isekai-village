@@ -1,5 +1,5 @@
 // 게임 상태 — 생성 · 시간 키 · 마이그레이션 (v1·v2 저장도 이어서 쓸 수 있다)
-import { FELLOWS } from '../data/fellows.js?v=4.0.0-alpha';
+import { FELLOWS } from '../data/fellows.js?v=4.0.0-beta1';
 
 export const SAVE_KEY = 'isekai_territory_save_v2';
 export const LEGACY_KEY = 'isekai_village_save_v1';
@@ -102,9 +102,15 @@ export function newState() {
     boss: { week: weekKey(), used: 0, total: 0, claimed: [] },
     quests: { day: dayKey(), prog: { clear: 0, dungeon: 0, summon: 0, upgrade: 0, level: 0, conquest: 0, potion: 0 }, claimedIds: [], bonusClaimed: false },
     achieve: {},
-    pity: 0,
+    // 천장은 등급별로 따로 센다 (4B): UR 80 · SSR 20
+    pityUR: 0,
+    pitySSR: 0,
+    // 위시리스트 — UR 1 + SSR 2, 언제든 무료 변경
+    wish: { ur: '', ssr: [] },
+    // 제국 금화 — 각성 승급 재화 (황제 단계 상점·정치가 더 채운다)
+    imperial: 0,
     pendingOffline: null,
-    stats: { summons: 0, upgrades: 0, lb: 0, stageClears: 0, dungeons: 0, bossAttacks: 0, offlineClaims: 0, conquests: 0, wars: 0, kings: 0 },
+    stats: { summons: 0, upgrades: 0, lb: 0, aw: 0, stageClears: 0, dungeons: 0, bossAttacks: 0, offlineClaims: 0, conquests: 0, wars: 0, kings: 0 },
     flags: { seenIntro: false, ending: false, freeDay: '', scenes: {}, named: false },
     sound: { muted: false, bgm: 0.42, sfx: 0.7 },
     // V4 골격 — Phase 4A에서는 자리(기본값)만 만들고, 실제 시스템은 4C·4D에서 채운다.
@@ -164,6 +170,7 @@ export function normalize(raw) {
     s.fellows[id] = {
       lv: Math.max(1, Math.min(50, Math.floor(f.lv || 1))),
       lb: Math.max(0, Math.min(4, Math.floor(f.lb || 0))),
+      aw: Math.max(0, Math.min(6, Math.floor(f.aw || 0))),
       shards: Math.max(0, Math.floor(f.shards || 0)),
       pt: Math.max(0, Math.min(9999, Math.floor(f.pt || 0))),
     };
@@ -259,7 +266,15 @@ export function normalize(raw) {
   s.crest = Math.max(0, Number(s.crest) || 0);
   s.potion = Math.max(0, Number(s.potion) || 0);
   s.potionAcc = Math.max(0, Number(s.potionAcc) || 0);
-  s.pity = Math.max(0, Math.min(79, Number(s.pity) || 0));
+  // 천장 분리 — 구 세이브의 pity 하나는 UR 천장으로 이어받는다(멱등)
+  const legacyPity = raw.pityUR != null ? raw.pityUR : raw.pity;
+  s.pityUR = Math.max(0, Math.min(79, Math.floor(Number(legacyPity) || 0)));
+  s.pitySSR = Math.max(0, Math.min(19, Math.floor(Number(raw.pitySSR) || 0)));
+  delete s.pity;
+  const wRaw = (raw.wish && typeof raw.wish === 'object') ? raw.wish : {};
+  const ssrWish = Array.isArray(wRaw.ssr) ? wRaw.ssr.filter((x) => typeof x === 'string').slice(0, 2) : [];
+  s.wish = { ur: typeof wRaw.ur === 'string' ? wRaw.ur : '', ssr: ssrWish };
+  s.imperial = Math.max(0, Math.floor(Number(raw.imperial) || 0));
   if (!s.pendingOffline || typeof s.pendingOffline !== 'object') s.pendingOffline = null;
   return s;
 }

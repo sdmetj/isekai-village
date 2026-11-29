@@ -2,14 +2,14 @@
 // 수익·전투력·병력의 모든 배율을 여기 한 곳에서 더하고, 항목별 기여도(breakdown)를 함께 낸다.
 // UI(수익 분해·기여도 분해)와 전투 판정이 같은 데이터를 쓰므로 화면과 판정이 어긋나지 않는다.
 // 새 시스템(정책·연구·인연·시장)은 이 파일의 리듀서에 항목을 한 줄 더하면 끝난다.
-import { BUILDINGS, BUILDING_BY_ID, ELEMENT_META } from '../data/buildings.js?v=4.0.0-alpha';
-import { FELLOW_BY_ID } from '../data/fellows.js?v=4.0.0-alpha';
-import { NODES, GRAD_BONUS, gradIncomeBonus } from '../data/domain.js?v=4.0.0-alpha';
+import { BUILDINGS, BUILDING_BY_ID, ELEMENT_META } from '../data/buildings.js?v=4.0.0-beta1';
+import { FELLOW_BY_ID } from '../data/fellows.js?v=4.0.0-beta1';
+import { NODES, GRAD_BONUS, gradIncomeBonus } from '../data/domain.js?v=4.0.0-beta1';
 import {
   knightIncomeBonus, knightPowerBonus, knightArmyBonus,
   castleIncomeBonus, castlePowerBonus, castleArmyBonus, armyPower,
-} from '../data/domain.js?v=4.0.0-alpha';
-import { kingdomBonus } from '../data/kingdom.js?v=4.0.0-alpha';
+} from '../data/domain.js?v=4.0.0-beta1';
+import { kingdomBonus } from '../data/kingdom.js?v=4.0.0-beta1';
 
 /* ---------- 기본 수치 ---------- */
 export const GRADE_POWER = { R: 150, SR: 450, SSR: 1150, UR: 3200 };
@@ -21,6 +21,14 @@ export const ROLE_POWER = { manage: 0.8, battle: 1.25, balance: 1.0 };
 export const ROLE_BONUS = { manage: 1.35, battle: 0.85, balance: 1.0 };
 export const LB_SHARDS = [20, 40, 80, 120];
 export const LB_CRYSTAL = [60, 120, 240, 480];
+/* 각성(4B) — 한계돌파 4단계 이후 5단계. 조각 + 제국 금화 */
+export const AW_MAX = 5;
+export const AW_MAX_RESEARCH = 6;   // 연구 `마도 5`에서 상한 +1
+export const AW_SHARDS = [120, 180, 260, 360, 480];
+export const AW_IMPERIAL = [20, 30, 45, 60, 80];
+export const AW_POWER = 0.015;      // 단계당 전투력 +1.5%
+export const AW_SKILL = 0.04;       // 단계당 고유 스킬 위력 +4%
+export const AW_PLACE = 0.02;       // 단계당 배치 보너스 +2%
 export const LEVEL_GROWTH = 0.09;
 export const LB_POWER = 0.30;
 export const STAFF_MAX = 15;
@@ -80,13 +88,14 @@ export function fellowPower(f, def) {
   const base = GRADE_POWER[def.grade] || 150;
   const lv = f.lv || 1;
   const skill = 1 + (GRADE_SKILL[def.grade] || 0);
-  return Math.round(base * (1 + LEVEL_GROWTH * (lv - 1)) * (1 + LB_POWER * (f.lb || 0)) * (1 + POTION_POWER * (f.pt || 0)) * (ROLE_POWER[def.role] || 1) * skill);
+  const aw = 1 + AW_POWER * (f.aw || 0);
+  return Math.round(base * (1 + LEVEL_GROWTH * (lv - 1)) * (1 + LB_POWER * (f.lb || 0)) * aw * (1 + POTION_POWER * (f.pt || 0)) * (ROLE_POWER[def.role] || 1) * skill);
 }
 
-/** 고유 스킬 1회분 위력 (동료 전투력 × 스킬 계수) */
+/** 고유 스킬 1회분 위력 (동료 전투력 × 스킬 계수 × 각성 보정) */
 export function skillPower(f, def) {
   if (!f || !def || !def.skill) return 0;
-  return Math.round(fellowPower(f, def) * (def.skill.coef || 1));
+  return Math.round(fellowPower(f, def) * (def.skill.coef || 1) * (1 + AW_SKILL * (f.aw || 0)));
 }
 
 /** 출정 편성의 동료 + 고유 스킬 목록 (전략전·아레나 공용) */
@@ -103,7 +112,7 @@ export function partySkills(state) {
 export function placementBonusPct(f, def, buildingEl) {
   if (!f || !def) return 0;
   const lv = f.lv || 1;
-  const raw = (0.24 + 0.012 * (lv - 1)) * (1 + 0.15 * (f.lb || 0)) * (1 + POTION_PLACE * (f.pt || 0)) * (ROLE_BONUS[def.role] || 1);
+  const raw = (0.24 + 0.012 * (lv - 1)) * (1 + 0.15 * (f.lb || 0)) * (1 + AW_PLACE * (f.aw || 0)) * (1 + POTION_PLACE * (f.pt || 0)) * (ROLE_BONUS[def.role] || 1);
   const matched = def.el === buildingEl;
   return raw * (matched ? 1 : 0.3);
 }

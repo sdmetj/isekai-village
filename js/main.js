@@ -1,26 +1,26 @@
 // 부트 · HUD · 탭 · 설정 · 이름 · 스토리 · 루프
-import { G, newState } from './core/state.js?v=4.0.0-alpha';
-import { loadSaved, saveNow, refreshTimers, offlineReward, readJSONFile, exportJSON, clearSaved, pushBackup, maybeAutoBackup, importSummary, backupInfo } from './core/save.js?v=4.0.0-alpha';
-import * as A from './core/actions.js?v=4.0.0-alpha';
-import * as B from './core/balance.js?v=4.0.0-alpha';
-import { setLang, lang, t, L, fillNames } from './data/i18n.js?v=4.0.0-alpha';
-import { BUILDINGS } from './data/buildings.js?v=4.0.0-alpha';
+import { G, newState } from './core/state.js?v=4.0.0-beta1';
+import { loadSaved, saveNow, refreshTimers, offlineReward, readJSONFile, exportJSON, clearSaved, pushBackup, maybeAutoBackup, importSummary, backupInfo } from './core/save.js?v=4.0.0-beta1';
+import * as A from './core/actions.js?v=4.0.0-beta1';
+import * as B from './core/balance.js?v=4.0.0-beta1';
+import { setLang, lang, t, L, fillNames } from './data/i18n.js?v=4.0.0-beta1';
+import { BUILDINGS } from './data/buildings.js?v=4.0.0-beta1';
 import {
   fmt, fmtInt, fmtTime, icon, esc, setRefresher, refreshUI, toast, openModal, closeModal,
   confirmBox, overlayOpen, UIState, act, $, rankEmblem, bindActions,
-} from './ui/common.js?v=4.0.0-alpha';
-import { renderVillage, stopMapLife, openBuildingSheet, timePhase } from './ui/map.js?v=4.0.0-alpha';
-import { renderAdventure } from './ui/adventure.js?v=4.0.0-alpha';
-import { renderFellows } from './ui/fellows.js?v=4.0.0-alpha';
-import { renderSummon } from './ui/summon.js?v=4.0.0-alpha';
-import { isBattleOpen } from './ui/battle.js?v=4.0.0-alpha';
-import { isWarOpen } from './ui/war.js?v=4.0.0-alpha';
-import { openDomain, refreshDomainBody, checkSiegeAutoOpen } from './ui/domain.js?v=4.0.0-alpha';
-import { RANKS } from './data/domain.js?v=4.0.0-alpha';
-import { KINGDOM_BY_ID } from './data/kingdom.js?v=4.0.0-alpha';
-import { setMuted, setBgmVolume, setSfxVolume, playBgm, armAudio, isMuted, sfx, audioState } from './audio.js?v=4.0.0-alpha';
+} from './ui/common.js?v=4.0.0-beta1';
+import { renderVillage, stopMapLife, openBuildingSheet, timePhase } from './ui/map.js?v=4.0.0-beta1';
+import { renderAdventure } from './ui/adventure.js?v=4.0.0-beta1';
+import { renderFellows } from './ui/fellows.js?v=4.0.0-beta1';
+import { renderSummon } from './ui/summon.js?v=4.0.0-beta1';
+import { isBattleOpen } from './ui/battle.js?v=4.0.0-beta1';
+import { isWarOpen } from './ui/war.js?v=4.0.0-beta1';
+import { openDomain, refreshDomainBody, checkSiegeAutoOpen } from './ui/domain.js?v=4.0.0-beta1';
+import { RANKS } from './data/domain.js?v=4.0.0-beta1';
+import { KINGDOM_BY_ID } from './data/kingdom.js?v=4.0.0-beta1';
+import { setMuted, setBgmVolume, setSfxVolume, playBgm, armAudio, isMuted, sfx, audioState } from './audio.js?v=4.0.0-beta1';
 
-window.__build = '4.0.0-alpha';
+window.__build = '4.0.0-beta1';
 window.__audioState = audioState;
 // 디버그·QA용: 수익/전투/병력 집게 결과를 그대로 확인할 수 있게 노출한다
 window.__mods = () => (G.s ? B.mods(G.s) : null);
@@ -387,6 +387,9 @@ function openSettings() {
           <button class="btn btn-ghost sm" data-act="devSteward">${esc(L({ ko: '성주 단계', ja: '城主段階' }))}</button>
           <button class="btn btn-ghost sm" data-act="devKing">${esc(L({ ko: '국왕 단계', ja: '国王段階' }))}</button>
         </div>
+        <div class="set-btns">
+          <button class="btn btn-ghost sm" data-act="devAscend">${esc(L({ ko: '각성 준비 (한계4·조각·금화)', ja: '覚醒準備（限界4・欠片・金貨）' }))}</button>
+        </div>
       </div>
       <p class="fine">${esc(t('set.about'))} · v${esc(window.__build)}</p>
     </div>`;
@@ -530,6 +533,16 @@ act('devKing', async () => {
   saveNow();
   closeModal();
   toast(L({ ko: '국왕 단계 준비 완료', ja: '国王段階の準備完了' }), { icon: 'crown' });
+  renderAll();
+});
+
+act('devAscend', async () => {
+  const ok = await confirmBox({ title: L({ ko: '테스트: 각성 준비', ja: 'テスト：覚醒準備' }), body: L({ ko: '동료 전원을 보유 상태로 만들고, 첫 동료를 한계돌파 4단계·조각 900·제국 금화 300으로 맞춥니다. 각성 확인용이에요.', ja: '仲間全員を所持状態にし、最初の仲間を限界突破4段階・欠片900・帝国金貨300にします。覚醒確認用です。' }), ok: t('common.ok'), cancel: t('common.cancel') });
+  if (!ok) return;
+  const r = A.devAscendReady();
+  saveNow();
+  closeModal();
+  toast(r.ok ? L({ ko: '각성 준비 완료', ja: '覚醒準備完了' }) : L({ ko: '동료가 없어요', ja: '仲間がいません' }), { icon: 'star' });
   renderAll();
 });
 

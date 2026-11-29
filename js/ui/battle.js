@@ -1,13 +1,13 @@
 // 전투 — 3초 자동 + 즉시 스킵 · 5인 편성 아레나
 // 편성 동료가 타이밍마다 고유 스킬을 발동한다 (컷인 배너 + 플래시 + 실제 수치).
-import { FELLOW_BY_ID, GRADE_META } from '../data/fellows.js?v=4.0.0-alpha';
-import { STAGE_BY_N, MOB_NAMES } from '../data/stages.js?v=4.0.0-alpha';
-import * as A from '../core/actions.js?v=4.0.0-alpha';
-import * as B from '../core/balance.js?v=4.0.0-alpha';
-import { G } from '../core/state.js?v=4.0.0-alpha';
-import { t, L, fmt, fmtInt, icon, esc, haptic, contribBar, contribRows } from './common.js?v=4.0.0-alpha';
-import { monsterImg, chibiImg, asset } from './sprites.js?v=4.0.0-alpha';
-import { sfx } from '../audio.js?v=4.0.0-alpha';
+import { FELLOW_BY_ID, GRADE_META } from '../data/fellows.js?v=4.0.0-beta1';
+import { STAGE_BY_N, MOB_NAMES } from '../data/stages.js?v=4.0.0-beta1';
+import * as A from '../core/actions.js?v=4.0.0-beta1';
+import * as B from '../core/balance.js?v=4.0.0-beta1';
+import { G } from '../core/state.js?v=4.0.0-beta1';
+import { t, L, fmt, fmtInt, icon, esc, haptic, contribBar, contribRows } from './common.js?v=4.0.0-beta1';
+import { monsterImg, chibiImg, asset } from './sprites.js?v=4.0.0-beta1';
+import { sfx } from '../audio.js?v=4.0.0-beta1';
 
 let timers = [];
 let open = false;
@@ -194,6 +194,17 @@ export function startBattle(stage, onDone) {
       pulse('red');
       sfx('skill');
       fx = `${skillTypeLabel('aoe')} ${fmtInt(each)} × ${alive.length}`;
+    } else if (sk.type === 'sweep') {
+      const alive = eUnits.map((u, i) => (eHp[i] > 0 ? i : -1)).filter((i) => i >= 0).slice(0, 3);
+      const each = Math.round(dmg * 0.7);
+      const pct = Math.max(6, Math.min(58, (each / enemyUnitHp) * 100));
+      alive.forEach((i) => {
+        eHp[i] = Math.max(0, eHp[i] - pct);
+        floatNum(eUnits[i], each, 'to-enemy skill');
+      });
+      pulse('red');
+      sfx('hit');
+      fx = `${skillTypeLabel('sweep')} ${fmtInt(each)} × ${alive.length}`;
     } else if (sk.type === 'buff') {
       pulse('gold');
       aUnits.forEach((u) => { u.classList.add('aura'); setTimeout(() => u.classList.remove('aura'), 1100); });
