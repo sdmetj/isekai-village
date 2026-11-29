@@ -312,6 +312,7 @@ export const UI = {
     'dsp.team': '{n}팀',
 
     'bld.assist': '내정 조수',
+    'bld.chiefCands': '주임 후보',
     'bld.assistEmpty': '조수를 앉히면 주임 보너스를 30% 더 받아요',
     'bld.assistNote': '주임 보너스의 30% · 주임과 속성이 다르면 +5%, 같으면 −3%',
     'bld.assistLock': '성주가 되면 조수 자리가 열려요',
@@ -949,6 +950,7 @@ export const UI = {
     'dsp.team': '{n}組',
 
     'bld.assist': '内政助手',
+    'bld.chiefCands': '主任候補',
     'bld.assistEmpty': '助手を座らせると主任ボーナスを30%多く受け取れます',
     'bld.assistNote': '主任ボーナスの30% · 主任と属性が違えば+5%、同じなら−3%',
     'bld.assistLock': '城主になると助手の席が開きます',

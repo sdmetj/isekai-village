@@ -475,18 +475,7 @@ export function openBuildingSheet(id) {
             </div>
             <button class="btn btn-ghost sm" data-act="unassign" data-id="${id}">${esc(t('bld.remove'))}</button>
           </div>` : `<div class="assign-empty">${esc(t('bld.fellowEmpty'))}</div>`}
-        ${chiefCands.map(({ fdef, f, bn }) => {
-          const mt = fdef.el === def.el;
-          return `<button class="assign-pick" data-act="assign" data-id="${id}" data-fid="${fdef.id}">
-            <span class="pick-dot" style="--ec:${B.ELEMENT_META[fdef.el].color}"></span>
-            <span class="pick-name">${esc(L(fdef.name))}</span>
-            <span class="pick-lv">Lv ${f.lv}</span>
-            <span class="pick-bonus ${mt ? 'on' : ''}">+${Math.round(bn * 100)}%</span>
-          </button>`;
-        }).join('')}
-        ${typeof allChiefCount === 'number' && allChiefCount > chiefCands.length
-          ? `<div class="assign-more">${esc(L({ ko: `보너스 높은 ${chiefCands.length}명만 보여요 (전체 ${allChiefCount}명)`, ja: `ボーナスの高い${chiefCands.length}人だけ表示（全${allChiefCount}人）` }))}</div>`
-          : ''}
+
       </div>
 
       <div class="sec-label mt">${esc(t('bld.assist'))} ${assist ? `<b>+${Math.round(assist.pct * 100)}%</b>` : ''}</div>
@@ -511,6 +500,22 @@ export function openBuildingSheet(id) {
         </div>
         <div class="fac-note">${esc(t('bld.assistNote'))}</div>`
         : `<div class="fac-note">${icon('lock')} ${esc(t('bld.assistLock'))}</div>`}
+
+      <div class="sec-label mt">${esc(t('bld.chiefCands'))} <small>${esc(L({ ko: '보너스 높은 순', ja: 'ボーナスの高い順' }))}</small></div>
+      <div class="assign-list">
+        ${chiefCands.map(({ fdef, f, bn }) => {
+          const mt = fdef.el === def.el;
+          return `<button class="assign-pick" data-act="assign" data-id="${id}" data-fid="${fdef.id}">
+            <span class="pick-dot" style="--ec:${B.ELEMENT_META[fdef.el].color}"></span>
+            <span class="pick-name">${esc(L(fdef.name))}</span>
+            <span class="pick-lv">Lv ${f.lv}</span>
+            <span class="pick-bonus ${mt ? 'on' : ''}">+${Math.round(bn * 100)}%</span>
+          </button>`;
+        }).join('')}
+        ${allChiefCount > chiefCands.length
+          ? `<div class="assign-more">${esc(L({ ko: `보너스 높은 ${chiefCands.length}명만 보여요 (전체 ${allChiefCount}명)`, ja: `ボーナスの高い${chiefCands.length}人だけ表示（全${allChiefCount}人）` }))}</div>`
+          : ''}
+      </div>
 
       ${gradB > 0 ? `<div class="grad-note">${icon('book')} ${esc(t('bld.gradBonus'))} +${Math.round(gradB * 100)}%${grads.map((c) => ` · ${esc(c.name ? L(c.name) : '')}`).join('')}</div>` : ''}
       <div class="sheet-close"><button class="btn btn-ghost wide" data-close="sheet">${esc(t('common.close'))}</button></div>
