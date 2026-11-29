@@ -1,14 +1,14 @@
 // [동료] — 15인 도감 · 상세 · 육성 · 배치 · 편성
-import { FELLOWS, FELLOW_BY_ID, GRADE_META } from '../data/fellows.js';
-import { BUILDING_BY_ID, ELEMENT_META } from '../data/buildings.js';
-import * as B from '../core/balance.js';
-import * as A from '../core/actions.js';
-import { G } from '../core/state.js';
+import { FELLOWS, FELLOW_BY_ID, GRADE_META } from '../data/fellows.js?v=2.1.0';
+import { BUILDING_BY_ID, ELEMENT_META } from '../data/buildings.js?v=2.1.0';
+import * as B from '../core/balance.js?v=2.1.0';
+import * as A from '../core/actions.js?v=2.1.0';
+import { G } from '../core/state.js?v=2.1.0';
 import {
   t, L, fmt, fmtInt, icon, act, esc, UIState, openModal, closeModal, toast, bar, refreshUI, portrait, gradeTag, confirmBox,
-} from './common.js';
-import { chibiImg } from './sprites.js';
-import { sfx } from '../audio.js';
+} from './common.js?v=2.1.0';
+import { chibiImg } from './sprites.js?v=2.1.0';
+import { sfx } from '../audio.js?v=2.1.0';
 
 const s = () => G.s;
 

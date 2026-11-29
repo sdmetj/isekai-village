@@ -1,5 +1,5 @@
 // 아이콘 · 문양 · 게임 이미지 경로
-export const ASSET_VER = 'v2.0.0';
+export const ASSET_VER = 'v2.1.0';
 
 export function asset(path) {
   return `${path}${path.includes('?') ? '&' : '?'}v=${ASSET_VER}`;
@@ -56,21 +56,21 @@ export function icon(name, cls = '') {
 
 /* ---------------- 계급 문장 ---------------- */
 export function rankEmblem(tier = 0) {
-  const crown = `<path d="M8 34 L13 20 L24 30 L35 20 L40 34 Z" fill="url(#emGold)" stroke="#7A5212" stroke-width="1.6" stroke-linejoin="round"/>
-    <circle cx="24" cy="17" r="3.4" fill="#FFF3C4" stroke="#7A5212" stroke-width="1.3"/>`;
-  const walls = `<path d="M10 40V28h5v-4h5v4h8v-4h5v4h5v12z" fill="#EAF1FA" stroke="#4A5A74" stroke-width="1.4" stroke-linejoin="round"/>`;
-  const star = `<path d="M24 14l3.4 7 7.6 1-5.6 5.3 1.4 7.5-6.8-3.7-6.8 3.7 1.4-7.5-5.6-5.3 7.6-1z" fill="url(#emGold)" stroke="#7A5212" stroke-width="1.2"/>`;
-  const halo = `<circle cx="24" cy="26" r="19" fill="none" stroke="url(#emGold)" stroke-width="2" opacity="0.9"/>`;
+  const rings = ['#C9A05A', '#E8C07A', '#F2DCA4', '#FFF0C6'];
+  const ring = rings[Math.min(3, tier)];
+  const dots = Array.from({ length: Math.min(4, tier + 1) }, (_, i) =>
+    `<circle cx="${24 + (i - (Math.min(4, tier + 1) - 1) / 2) * 6}" cy="35" r="1.7" fill="${ring}"/>`).join('');
   return `<svg viewBox="0 0 48 48" class="emblem" aria-hidden="true"><defs>
     <linearGradient id="emGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF0BE"/><stop offset="0.5" stop-color="#E7BE6C"/><stop offset="1" stop-color="#B4862F"/></linearGradient>
-    <radialGradient id="emBg" cx="50%" cy="40%" r="60%"><stop offset="0" stop-color="#3B4670"/><stop offset="1" stop-color="#1B2138"/></radialGradient>
+    <radialGradient id="emBg" cx="50%" cy="38%" r="65%"><stop offset="0" stop-color="#3E4A78"/><stop offset="1" stop-color="#141a2e"/></radialGradient>
   </defs>
-  <circle cx="24" cy="24" r="22" fill="url(#emBg)" stroke="#C9A05A" stroke-width="2"/>
-  ${tier === 0 ? `${walls}${crown}` : ''}
-  ${tier === 1 ? `${walls}${star}` : ''}
-  ${tier === 2 ? `${walls}${crown}<path d="M24 12v-4" stroke="#E7BE6C" stroke-width="2"/>` : ''}
-  ${tier === 3 ? `${crown}${star}` : ''}
-  ${halo}
+  <circle cx="24" cy="24" r="22" fill="url(#emBg)" stroke="${ring}" stroke-width="2.2"/>
+  <circle cx="24" cy="24" r="18.4" fill="none" stroke="rgba(255,240,200,.25)" stroke-width="0.8"/>
+  <path d="M11.5 29.5 L14.5 16.5 L20 23 L24 13.5 L28 23 L33.5 16.5 L36.5 29.5 Z"
+        fill="url(#emGold)" stroke="#7A5212" stroke-width="1.4" stroke-linejoin="round"/>
+  <rect x="12.5" y="30" width="23" height="3.4" rx="1.4" fill="url(#emGold)" stroke="#7A5212" stroke-width="1"/>
+  <circle cx="24" cy="10.6" r="1.8" fill="#FFF6CE" stroke="#7A5212" stroke-width="0.7"/>
+  ${dots}
   </svg>`;
 }
 

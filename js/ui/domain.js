@@ -1,14 +1,14 @@
 // [영지 정보] — 계급·성 / 기사단 / 학교 / 영토(병사·점령전)
-import { CASTLE, BUILDING_BY_ID } from '../data/buildings.js';
-import { RANKS, FUTURE_RANKS, NODES, KNIGHT_MAX, knightCost, knightPowerBonus, knightArmyBonus, SCHOOL_MAX_STUDENTS, enrollCost, soldierCap, GRAD_POINTS, gradIncomeBonus } from '../data/domain.js';
-import * as B from '../core/balance.js';
-import * as A from '../core/actions.js';
-import { G } from '../core/state.js';
+import { CASTLE, BUILDING_BY_ID } from '../data/buildings.js?v=2.1.0';
+import { RANKS, FUTURE_RANKS, NODES, KNIGHT_MAX, knightCost, knightPowerBonus, knightArmyBonus, SCHOOL_MAX_STUDENTS, enrollCost, soldierCap, GRAD_POINTS, gradIncomeBonus } from '../data/domain.js?v=2.1.0';
+import * as B from '../core/balance.js?v=2.1.0';
+import * as A from '../core/actions.js?v=2.1.0';
+import { G } from '../core/state.js?v=2.1.0';
 import {
   t, L, fmt, fmtInt, icon, act, esc, UIState, openModal, closeModal, toast, bar, refreshUI,
-} from './common.js';
-import { buildingImg, rankEmblem } from './sprites.js';
-import { sfx } from '../audio.js';
+} from './common.js?v=2.1.0';
+import { buildingImg, rankEmblem } from './sprites.js?v=2.1.0';
+import { sfx } from '../audio.js?v=2.1.0';
 
 const s = () => G.s;
 
@@ -21,6 +21,7 @@ export function openDomain(tab) {
   const node = openModal({
     title: '',
     cls: 'modal-domain',
+    bare: true,
     body: `<div class="domain" id="domain-body">${domainHTML()}</div>`,
     dismissible: true,
   });
@@ -86,7 +87,7 @@ function rankTab() {
         <div class="bc-body">
           <div class="bc-title">${esc(L(CASTLE.wall.name))}</div>
           <p class="bc-desc">${esc(L(CASTLE.wall.desc))}</p>
-          <div class="bc-cost">${icon('gold')}${fmtInt(CASTLE.wall.cost.gold)}${icon('crystal')}${CASTLE.wall.cost.crystal}</div>
+          <div class="bc-cost">${icon('gold')}${fmtInt(CASTLE.wall.cost.gold)} G<span class="dot">·</span>${icon('crystal')}${CASTLE.wall.cost.crystal}</div>
           <div class="bc-checks">
             ${checkRow(wall.checks.buildings.ok, t('dom.buildings', { a: wall.checks.buildings.now, b: wall.checks.buildings.need }))}
             ${checkRow(wall.checks.minLv.ok, t('dom.minLv', { n: wall.checks.minLv.need }), wall.checks.minLv.now, wall.checks.minLv.need)}
@@ -108,7 +109,7 @@ function rankTab() {
           <div class="bc-body">
             <div class="bc-title">${esc(L(CASTLE.castle.name))} <span class="promo-tag">${esc(L({ ko: '승급', ja: '昇格' }))}</span></div>
             <p class="bc-desc">${esc(L(CASTLE.castle.desc))}</p>
-            <div class="bc-cost">${icon('gold')}${fmtInt(CASTLE.castle.cost.gold)}${icon('crystal')}${CASTLE.castle.cost.crystal}</div>
+            <div class="bc-cost">${icon('gold')}${fmtInt(CASTLE.castle.cost.gold)} G<span class="dot">·</span>${icon('crystal')}${CASTLE.castle.cost.crystal}</div>
           </div>
           <button class="btn btn-primary sm bc-btn ${st.gold >= CASTLE.castle.cost.gold && st.crystal >= CASTLE.castle.cost.crystal ? '' : 'is-disabled'}" data-act="buildCastle">${esc(t('dom.promote'))}</button>
         </div>`
