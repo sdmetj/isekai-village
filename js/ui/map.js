@@ -259,8 +259,8 @@ function startWalkers(preserved) {
     holder.addEventListener('click', (e) => {
       const node = e.target.closest('.walker');
       if (!node) return;
-      const { id } = node.dataset;
-      if (ACT.fellow) ACT.fellow({ id });
+      const id = node.dataset.fid;
+      if (id && ACT.fellow) ACT.fellow({ id });
     });
   }
 }
