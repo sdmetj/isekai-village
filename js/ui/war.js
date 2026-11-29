@@ -283,13 +283,18 @@ export function startWar(opts) {
 
   /* ---------- live: 행군·공성 중 지휘 화면 ---------- */
   let siegeTick = 0;
+  const liveEnd = live ? Date.now() + (o.remain || 0) : 0;
   function beginSiegeLoop() {
     if (!live) return;
+    if (liveEnd && Date.now() >= liveEnd) { siegeAssault(); return; }
     siegeTick += 1;
     const aliveE = aliveEnemies();
     if (aliveE.length) {
       const idx = aliveE[Math.floor(Math.random() * aliveE.length)];
-      hitEnemy(idx, Math.round(enemyMax * (0.02 + Math.random() * 0.03)));
+      // 지켜보는 동안 수비대가 다 쓰러지지 않게 30%는 남긴다
+      if (eHp[idx] > enemyMax * 0.3) {
+        hitEnemy(idx, Math.round(enemyMax * (0.02 + Math.random() * 0.03)));
+      }
       if (siegeTick % 2 === 0) {
         const u = enemyUnits[idx];
         if (u) { u.classList.add('strike'); setTimeout(() => u && u.classList.remove('strike'), 220); }
@@ -299,6 +304,17 @@ export function startWar(opts) {
     if (u) u.classList.add('guard-up');
     paint();
     later(beginSiegeLoop, 900);
+  }
+
+  /** 지켜보던 공성이 끝나면 그 자리에서 결전으로 넘어간다 */
+  function siegeAssault() {
+    const liveBox = root.querySelector('.cmd-live');
+    if (liveBox) liveBox.textContent = t('war.siegeDone');
+    banner.querySelector('span').textContent = t('war.clash');
+    banner.classList.add('clash', 'on');
+    later(() => banner.classList.remove('on'), 800);
+    phase = 'clash';
+    later(clashLoop, 500);
   }
 
   /* ---------- result: 격돌 ---------- */

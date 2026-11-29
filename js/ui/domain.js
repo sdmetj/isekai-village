@@ -856,7 +856,11 @@ act('watchSiege', (d) => {
     mode: 'live',
     phase: phase ? phase.phase : 'siege',
     remain: phase ? phase.remain : 0,
-    onDone: () => { refreshUI(); openDomain('kingdom'); },
+    onDone: () => {
+      UIState.siegeSeen = Object.assign({}, UIState.siegeSeen, { [camp.id]: true });
+      refreshUI();
+      openDomain('kingdom');
+    },
   });
 });
 
@@ -870,6 +874,7 @@ act('viewBattle', (d) => {
   sfx('open');
   closeSheet();
   const opts = siegeOpts(k, camp);
+  UIState.siegeSeen = Object.assign({}, UIState.siegeSeen, { [camp.id]: true });
   startWar({
     ...opts,
     win: !!camp.win,
