@@ -166,6 +166,7 @@ export function openFellow(id) {
   const canLv = ownedNow && f.lv < cap;
   const inParty = ownedNow && A.isInParty(id);
   const asc = ownedNow ? A.ascendCost(f) : null;
+  const shardGoal = !ownedNow ? 0 : (f.lb < 4 ? lbShards : (asc ? asc.shards : 0));
   const canAw = !!(ownedNow && asc && f.lb >= 4 && f.shards >= asc.shards && st.imperial >= asc.imperial);
   const lines = (def.lines && (def.lines[G.s.lang === 'ja' ? 'ja' : 'ko'] || def.lines.ko)) || [];
   const lordName = st.lordName || L({ ko: '영주', ja: '領主' });
@@ -271,9 +272,9 @@ export function openFellow(id) {
       </div>
 
       <div class="fd-shards">
-        <div class="fd-shard-top"><span>${esc(t('fel.shards', { a: f.shards, b: f.lb < 4 ? lbShards : 0 }))}</span>
-        <span class="crys">${icon('crystal')}${f.lb < 4 ? lbCrystal : 0}</span></div>
-        ${f.lb < 4 ? bar(f.shards / lbShards) : `<div class="max-note">${esc(t('common.max'))}</div>`}
+        <div class="fd-shard-top"><span>${esc(t('fel.shards', { a: f.shards, b: shardGoal }))}</span>
+        <span class="crys">${shardGoal ? `${icon(f.lb < 4 ? 'crystal' : 'crown')}${f.lb < 4 ? lbCrystal : asc.imperial}` : ''}</span></div>
+        ${shardGoal ? bar(Math.min(1, f.shards / shardGoal)) : `<div class="max-note">${esc(t('common.max'))}</div>`}
       </div>
 
       <div class="fd-actions">
