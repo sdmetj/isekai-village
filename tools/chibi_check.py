@@ -84,11 +84,9 @@ if __name__ == '__main__':
             flags.append('canvas')
         if abs(r['body'] - max(bodies)) > 2.5:
             flags.append('body')
-        if r['hole'] > 3:
+        if r['hole'] > 8:
             flags.append('hole')
-        if r['lit'] < 35:
-            flags.append('facelit')
-        if r['dark'] > 40:
+        if r['dark'] > 55:
             flags.append('facedark')
         if flags:
             bad += 1

@@ -46,7 +46,7 @@ from pixelize import load_palette, quantize, bleed_colors  # noqa: E402
 
 
 def source_path(fid: str) -> Path:
-    for cand in (RAW / f'chibi_{fid}_v3.png', RAW / f'chibi_{fid}_v2.png'):
+    for cand in (RAW / f'chibi_{fid}_v4.png', RAW / f'chibi_{fid}_v3.png', RAW / f'chibi_{fid}_v2.png'):
         if cand.exists():
             return cand
     return RAW / f'chibi_{fid}.png'
