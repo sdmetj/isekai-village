@@ -141,7 +141,9 @@ function voice(bus, opts) {
     sub.stop(t0 + dur + rel + 0.05);
     nodes.push(sub);
   }
-  nodes.push(out);
+  const endsAt = t0 + dur + rel + 0.06;
+  for (const n of nodes) n.__endsAt = endsAt;
+  out.__endsAt = endsAt;
   return nodes;
 }
 
@@ -161,6 +163,9 @@ function hit(bus, opts) {
   src.connect(f); f.connect(g); g.connect(bus);
   src.start(t0);
   src.stop(t0 + dur + 0.1);
+  const ends = t0 + dur + 0.12;
+  src.__endsAt = ends;
+  g.__endsAt = ends;
   return [src, g];
 }
 
@@ -272,7 +277,11 @@ function killBgm(fade = 0.12) {
 }
 
 function register(nodes) {
-  for (const n of nodes) bgm.nodes.add(n);
+  for (const n of nodes) {
+    bgm.nodes.add(n);
+    // 끝난 노드는 토큰에서 스스로 빠진다(장시간 재생 시 Set 무한 증가 방지)
+    if ('onended' in n) n.onended = () => { try { bgm.nodes.delete(n); } catch (e) { /* noop */ } };
+  }
 }
 
 /** 한 마디 예약 — 모든 시각은 절대 초(pass out) */
@@ -314,6 +323,7 @@ function pump() {
     return;
   }
   const token = bgm.token;
+  if (bgm.nodes.size > 600) pruneNodes();
   const horizon = ctx.currentTime + LOOKAHEAD;
   while (bgm.nextBar < horizon) {
     const when = bgm.nextBar;
@@ -321,6 +331,14 @@ function pump() {
     bgm.nextBar += barLen(bgm.track);
   }
   bgm.timer = setTimeout(() => { if (token === bgm.token) pump(); }, TICK_MS);
+}
+
+function pruneNodes() {
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  for (const n of Array.from(bgm.nodes)) {
+    if (n.__endsAt && n.__endsAt < now - 0.5) bgm.nodes.delete(n);
+  }
 }
 
 export function playBgm(name) {
