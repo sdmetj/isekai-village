@@ -1,14 +1,14 @@
 // [동료] — 15인 도감 · 상세 · 육성 · 배치 · 편성
-import { FELLOWS, FELLOW_BY_ID, GRADE_META } from '../data/fellows.js?v=2.1.1';
-import { BUILDING_BY_ID, ELEMENT_META } from '../data/buildings.js?v=2.1.1';
-import * as B from '../core/balance.js?v=2.1.1';
-import * as A from '../core/actions.js?v=2.1.1';
-import { G } from '../core/state.js?v=2.1.1';
+import { FELLOWS, FELLOW_BY_ID, GRADE_META } from '../data/fellows.js?v=2.1.2';
+import { BUILDING_BY_ID, ELEMENT_META } from '../data/buildings.js?v=2.1.2';
+import * as B from '../core/balance.js?v=2.1.2';
+import * as A from '../core/actions.js?v=2.1.2';
+import { G } from '../core/state.js?v=2.1.2';
 import {
   t, L, fmt, fmtInt, icon, act, esc, UIState, openModal, closeModal, toast, bar, refreshUI, portrait, gradeTag, confirmBox,
-} from './common.js?v=2.1.1';
-import { chibiImg } from './sprites.js?v=2.1.1';
-import { sfx } from '../audio.js?v=2.1.1';
+} from './common.js?v=2.1.2';
+import { chibiImg } from './sprites.js?v=2.1.2';
+import { sfx } from '../audio.js?v=2.1.2';
 
 const s = () => G.s;
 
@@ -56,7 +56,8 @@ export function renderFellows(root) {
         return `<button class="fcard ${on ? '' : 'unowned'}" data-act="fellow" data-id="${def.id}" style="--gc:${g.color};--gs:${g.soft}">
           <div class="fcard-art">
             ${on ? `<img src="assets/chars/${def.id}.webp" alt="${esc(L(def.name))}" loading="lazy" draggable="false" />`
-              : `<div class="fcard-sil">${icon('lock')}</div>`}
+              : `<img class="fcard-ghost" src="assets/chars/${def.id}.webp" alt="" loading="lazy" draggable="false" />
+                 <span class="fcard-lockbadge">${icon('lock')}</span>`}
             <span class="fcard-grade">${def.grade}</span>
             ${inParty && on ? `<span class="fcard-party">${icon('sword')}</span>` : ''}
           </div>

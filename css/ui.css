@@ -807,8 +807,8 @@ body::before {
 .b-unit.ally .bu-hp i { background: linear-gradient(90deg, #6fc39a, #c3f0d8); }
 .bu-spr { position: relative; width: 100%; display: grid; place-items: center; }
 .bu-spr .cimg, .bu-spr .mimg { width: 100%; height: auto; object-fit: contain; filter: drop-shadow(0 4px 6px rgba(0,0,0,.45)); }
-.b-unit.enemy .bu-spr .mimg { max-height: 96px; width: auto; }
-.b-unit.is-boss .bu-spr .mimg { max-height: 116px; filter: drop-shadow(0 6px 12px rgba(232,121,143,.35)); }
+.b-unit.enemy .bu-spr .mimg { max-height: 112px; width: auto; }
+.b-unit.is-boss .bu-spr .mimg { max-height: 132px; filter: drop-shadow(0 6px 12px rgba(232,121,143,.35)); }
 .bu-lv { position: absolute; bottom: 0; right: 6%; font-size: 8px; font-weight: 800; color: #fff2cf;
   background: rgba(8,12,22,.75); border-radius: 4px; padding: 0 3px; }
 .bu-name { font-size: 8px; color: #c3cadb; margin-top: 1px; white-space: nowrap; overflow: hidden; }
@@ -1060,6 +1060,17 @@ body::before {
 .story-body { text-align: left; font-size: 12.5px; line-height: 1.85; color: #4a3f2a; margin-bottom: 16px; }
 .story-body p { margin: 0 0 4px; }
 .story-card .btn-primary { color: #3a2708; }
+
+/* 스크롤바 숨김 (모바일 앱처럼) */
+::-webkit-scrollbar { width: 0; height: 0; }
+.screen, .modal-body, .sheet, .dom-body { scrollbar-width: none; -ms-overflow-style: none; }
+
+.fcard-ghost { filter: grayscale(1) brightness(.32) contrast(.9); opacity: .6; }
+.fcard-lockbadge { position: absolute; inset: 0; display: grid; place-items: center; z-index: 2;
+  color: #dfe5f2; font-size: 17px; text-shadow: 0 2px 8px rgba(0,0,0,.8); }
+.dex-ghost { filter: grayscale(1) brightness(.32); opacity: .7; }
+.dex-cell .dex-q { position: absolute; inset: 0; display: grid; place-items: center; font-size: 10px;
+  color: #e7ecf7; text-shadow: 0 1px 4px #000; }
 
 /* ---------------- 반응형 ---------------- */
 @media (max-width: 429px) {

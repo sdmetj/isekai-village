@@ -1,5 +1,5 @@
 // 아이콘 · 문양 · 게임 이미지 경로
-export const ASSET_VER = 'v2.1.0';
+export const ASSET_VER = 'v2.1.2';
 
 export function asset(path) {
   return `${path}${path.includes('?') ? '&' : '?'}v=${ASSET_VER}`;

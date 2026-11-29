@@ -1,14 +1,14 @@
 // [영지 정보] — 계급·성 / 기사단 / 학교 / 영토(병사·점령전)
-import { CASTLE, BUILDING_BY_ID } from '../data/buildings.js?v=2.1.1';
-import { RANKS, FUTURE_RANKS, NODES, KNIGHT_MAX, knightCost, knightPowerBonus, knightArmyBonus, SCHOOL_MAX_STUDENTS, enrollCost, soldierCap, GRAD_POINTS, gradIncomeBonus } from '../data/domain.js?v=2.1.1';
-import * as B from '../core/balance.js?v=2.1.1';
-import * as A from '../core/actions.js?v=2.1.1';
-import { G } from '../core/state.js?v=2.1.1';
+import { CASTLE, BUILDING_BY_ID } from '../data/buildings.js?v=2.1.2';
+import { RANKS, FUTURE_RANKS, NODES, KNIGHT_MAX, knightCost, knightPowerBonus, knightArmyBonus, SCHOOL_MAX_STUDENTS, enrollCost, soldierCap, GRAD_POINTS, gradIncomeBonus } from '../data/domain.js?v=2.1.2';
+import * as B from '../core/balance.js?v=2.1.2';
+import * as A from '../core/actions.js?v=2.1.2';
+import { G } from '../core/state.js?v=2.1.2';
 import {
   t, L, fmt, fmtInt, icon, act, esc, UIState, openModal, closeModal, toast, bar, refreshUI,
-} from './common.js?v=2.1.1';
-import { buildingImg, rankEmblem } from './sprites.js?v=2.1.1';
-import { sfx } from '../audio.js?v=2.1.1';
+} from './common.js?v=2.1.2';
+import { buildingImg, rankEmblem } from './sprites.js?v=2.1.2';
+import { sfx } from '../audio.js?v=2.1.2';
 
 const s = () => G.s;
 
