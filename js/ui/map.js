@@ -1,12 +1,12 @@
 // [영지] — 애니메 일러스트 맵 · 건물 배치 · SD 동료 산책 · 말풍선
-import { BUILDINGS, BUILDING_BY_ID } from '../data/buildings.js?v=2.1.6';
-import { FELLOW_BY_ID } from '../data/fellows.js?v=2.1.6';
-import * as B from '../core/balance.js?v=2.1.6';
-import * as A from '../core/actions.js?v=2.1.6';
-import { G } from '../core/state.js?v=2.1.6';
-import { t, L, fmt, fmtInt, fmtTime, icon, act, esc, UIState, openModal, closeModal, toast, bar, refreshUI, openSheet, closeSheet, confirmBox } from './common.js?v=2.1.6';
-import { asset, buildingImg, chibiImg, rankEmblem } from './sprites.js?v=2.1.6';
-import { sfx } from '../audio.js?v=2.1.6';
+import { BUILDINGS, BUILDING_BY_ID } from '../data/buildings.js?v=2.1.7';
+import { FELLOW_BY_ID } from '../data/fellows.js?v=2.1.7';
+import * as B from '../core/balance.js?v=2.1.7';
+import * as A from '../core/actions.js?v=2.1.7';
+import { G } from '../core/state.js?v=2.1.7';
+import { t, L, fmt, fmtInt, fmtTime, icon, act, esc, UIState, openModal, closeModal, toast, bar, refreshUI, openSheet, closeSheet, confirmBox } from './common.js?v=2.1.7';
+import { asset, buildingImg, chibiImg, rankEmblem } from './sprites.js?v=2.1.7';
+import { sfx } from '../audio.js?v=2.1.7';
 
 const s = () => G.s;
 
@@ -14,7 +14,7 @@ const WAYPOINTS = [
   { x: 50, y: 63 }, { x: 39, y: 58 }, { x: 61, y: 58 }, { x: 45, y: 69 },
   { x: 55, y: 69 }, { x: 33, y: 64 }, { x: 67, y: 64 }, { x: 50, y: 79 },
   { x: 31, y: 74 }, { x: 69, y: 74 }, { x: 50, y: 86 }, { x: 39, y: 83 },
-  { x: 61, y: 83 }, { x: 46, y: 53 }, { x: 54, y: 53 },
+  { x: 61, y: 83 }, { x: 33, y: 52 }, { x: 67, y: 52 },
 ];
 
 let bubbleTimer = null;
@@ -148,7 +148,7 @@ export function fitMapCanvas() {
   const W = stage.clientWidth;
   const H = stage.clientHeight;
   if (!W || !H) return;
-  const k = Math.min(W / 2, H / 3);
+  const k = Math.min(W / 2, H / 3) * 1.03;
   const w = k * 2;
   const h = k * 3;
   canvas.style.width = w + 'px';
