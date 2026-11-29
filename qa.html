@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<title>QA — 이세계 영지</title>
+<style>
+  body { margin: 0; background: #333a44; font-family: sans-serif; display: flex; gap: 18px; padding: 14px; }
+  .col { display: flex; flex-direction: column; gap: 6px; }
+  .cap { color: #fff; font-size: 12px; letter-spacing: 1px; }
+  iframe { border: 0; background: #000; display: block; box-shadow: 0 0 0 2px #556; }
+</style>
+</head>
+<body>
+  <div class="col"><div class="cap">393 x 852 (iPhone 15)</div>
+    <iframe id="a" src="./index.html?qa=393" width="393" height="852"></iframe></div>
+  <div class="col"><div class="cap">520 x 900 (넓은 모바일)</div>
+    <iframe id="b" src="./index.html?qa=520" width="520" height="900"></iframe></div>
+  <script>
+    // iframe 안에서 실제 뷰포트(393x852 / 520x900)로 렌더된다
+  </script>
+</body>
+</html>

@@ -11,9 +11,10 @@ import { sfx } from '../audio.js';
 const s = () => G.s;
 
 const WAYPOINTS = [
-  { x: 50, y: 56 }, { x: 37, y: 55 }, { x: 63, y: 55 }, { x: 50, y: 68 },
-  { x: 36, y: 72 }, { x: 64, y: 72 }, { x: 50, y: 80 }, { x: 30, y: 62 },
-  { x: 70, y: 62 }, { x: 44, y: 48 }, { x: 57, y: 48 }, { x: 44, y: 88 }, { x: 58, y: 88 },
+  { x: 50, y: 63 }, { x: 39, y: 58 }, { x: 61, y: 58 }, { x: 45, y: 69 },
+  { x: 55, y: 69 }, { x: 33, y: 64 }, { x: 67, y: 64 }, { x: 50, y: 79 },
+  { x: 31, y: 74 }, { x: 69, y: 74 }, { x: 50, y: 86 }, { x: 39, y: 83 },
+  { x: 61, y: 83 }, { x: 46, y: 53 }, { x: 54, y: 53 },
 ];
 
 let bubbleTimer = null;
@@ -80,7 +81,7 @@ export function renderVillage(root, preservedWalkers) {
             </button>`;
           }).join('')}
           ${wall.built ? `
-          <button class="map-gate" data-act="openDomain" data-tab="status">
+          <button class="map-gate" data-act="openDomain" data-tab="rank">
             <span class="gate-sign">${esc(t('village.gate'))}</span>
             <span class="gate-icon">${icon('shield')}</span>
           </button>` : ''}
@@ -107,7 +108,7 @@ export function renderVillage(root, preservedWalkers) {
       </div>` : ''}
 
       ${!wall.built && wall.reqOk ? `
-      <button class="wall-cta" data-act="openDomain" data-tab="status">
+      <button class="wall-cta" data-act="openDomain" data-tab="rank">
         ${icon('castle')}<span>${esc(t('village.buildWall'))}</span>
       </button>` : ''}
 

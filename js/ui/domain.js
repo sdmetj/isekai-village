@@ -15,7 +15,8 @@ const s = () => G.s;
 const TABS = ['rank', 'knight', 'school', 'territory'];
 
 export function openDomain(tab) {
-  UIState.domainTab = tab || UIState.domainTab || 'rank';
+  const next = TABS.includes(tab) ? tab : (TABS.includes(UIState.domainTab) ? UIState.domainTab : 'rank');
+  UIState.domainTab = next;
   const st = s();
   const node = openModal({
     title: '',
@@ -36,7 +37,7 @@ function checkRow(ok, label, now, need) {
 
 function domainHTML() {
   const st = s();
-  const tab = UIState.domainTab;
+  const tab = TABS.includes(UIState.domainTab) ? UIState.domainTab : 'rank';
   const rank = B.rankOf(st);
   const tier = B.rankTier(st);
   return `
