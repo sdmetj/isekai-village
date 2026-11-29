@@ -1,12 +1,12 @@
 // [영지] — 애니메 일러스트 맵 · 건물 배치 · SD 동료 산책 · 말풍선
-import { BUILDINGS, BUILDING_BY_ID } from '../data/buildings.js?v=2.1.0';
-import { FELLOW_BY_ID } from '../data/fellows.js?v=2.1.0';
-import * as B from '../core/balance.js?v=2.1.0';
-import * as A from '../core/actions.js?v=2.1.0';
-import { G } from '../core/state.js?v=2.1.0';
-import { t, L, fmt, fmtInt, fmtTime, icon, act, esc, UIState, openModal, closeModal, toast, bar, refreshUI, openSheet, closeSheet, confirmBox } from './common.js?v=2.1.0';
-import { asset, buildingImg, chibiImg, rankEmblem } from './sprites.js?v=2.1.0';
-import { sfx } from '../audio.js?v=2.1.0';
+import { BUILDINGS, BUILDING_BY_ID } from '../data/buildings.js?v=2.1.1';
+import { FELLOW_BY_ID } from '../data/fellows.js?v=2.1.1';
+import * as B from '../core/balance.js?v=2.1.1';
+import * as A from '../core/actions.js?v=2.1.1';
+import { G } from '../core/state.js?v=2.1.1';
+import { t, L, fmt, fmtInt, fmtTime, icon, act, esc, UIState, openModal, closeModal, toast, bar, refreshUI, openSheet, closeSheet, confirmBox } from './common.js?v=2.1.1';
+import { asset, buildingImg, chibiImg, rankEmblem } from './sprites.js?v=2.1.1';
+import { sfx } from '../audio.js?v=2.1.1';
 
 const s = () => G.s;
 
@@ -191,8 +191,9 @@ function startWalkers(preserved) {
 
   const nodes = Array.from(holder.querySelectorAll('.walker'));
   if (fresh) {
+    const starts = [{ x: 50, y: 63 }, { x: 33, y: 64 }, { x: 67, y: 64 }, { x: 50, y: 79 }];
     nodes.forEach((node, i) => {
-      const start = WAYPOINTS[(i * 3) % WAYPOINTS.length];
+      const start = starts[i % starts.length];
       node.style.left = start.x + '%';
       node.style.top = start.y + '%';
       node.style.opacity = '0';

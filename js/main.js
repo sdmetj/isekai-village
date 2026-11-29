@@ -1,24 +1,24 @@
 // 부트 · HUD · 탭 · 설정 · 이름 · 스토리 · 루프
-import { G, newState } from './core/state.js?v=2.1.0';
-import { loadSaved, saveNow, refreshTimers, offlineReward, readJSONFile, exportJSON, clearSaved } from './core/save.js?v=2.1.0';
-import * as A from './core/actions.js?v=2.1.0';
-import * as B from './core/balance.js?v=2.1.0';
-import { setLang, lang, t, L } from './data/i18n.js?v=2.1.0';
-import { BUILDINGS } from './data/buildings.js?v=2.1.0';
+import { G, newState } from './core/state.js?v=2.1.1';
+import { loadSaved, saveNow, refreshTimers, offlineReward, readJSONFile, exportJSON, clearSaved } from './core/save.js?v=2.1.1';
+import * as A from './core/actions.js?v=2.1.1';
+import * as B from './core/balance.js?v=2.1.1';
+import { setLang, lang, t, L } from './data/i18n.js?v=2.1.1';
+import { BUILDINGS } from './data/buildings.js?v=2.1.1';
 import {
   fmt, fmtInt, fmtTime, icon, esc, setRefresher, refreshUI, toast, openModal, closeModal,
   confirmBox, overlayOpen, UIState, act, $, rankEmblem, bindActions,
-} from './ui/common.js?v=2.1.0';
-import { renderVillage, stopMapLife, openBuildingSheet } from './ui/map.js?v=2.1.0';
-import { renderAdventure } from './ui/adventure.js?v=2.1.0';
-import { renderFellows } from './ui/fellows.js?v=2.1.0';
-import { renderSummon } from './ui/summon.js?v=2.1.0';
-import { isBattleOpen } from './ui/battle.js?v=2.1.0';
-import { openDomain } from './ui/domain.js?v=2.1.0';
-import { RANKS } from './data/domain.js?v=2.1.0';
-import { setMuted, setBgmVolume, setSfxVolume, playBgm, armAudio, isMuted, sfx, audioState } from './audio.js?v=2.1.0';
+} from './ui/common.js?v=2.1.1';
+import { renderVillage, stopMapLife, openBuildingSheet } from './ui/map.js?v=2.1.1';
+import { renderAdventure } from './ui/adventure.js?v=2.1.1';
+import { renderFellows } from './ui/fellows.js?v=2.1.1';
+import { renderSummon } from './ui/summon.js?v=2.1.1';
+import { isBattleOpen } from './ui/battle.js?v=2.1.1';
+import { openDomain } from './ui/domain.js?v=2.1.1';
+import { RANKS } from './data/domain.js?v=2.1.1';
+import { setMuted, setBgmVolume, setSfxVolume, playBgm, armAudio, isMuted, sfx, audioState } from './audio.js?v=2.1.1';
 
-window.__build = '2.1.0';
+window.__build = '2.1.1';
 window.__audioState = audioState;
 
 const TABS = [
@@ -78,6 +78,7 @@ function boot() {
   act('editName', () => openNameModal(false));
 
   document.addEventListener('click', (e) => {
+    if (e.target.closest('[data-close]')) setTimeout(showPendingScene, 450);
     const tab = e.target.closest('[data-tab]:not([data-act])');
     if (tab) {
       UIState.tab = tab.dataset.tab;
