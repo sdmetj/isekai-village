@@ -239,7 +239,7 @@ export function startWar(opts) {
         <span class="ci-fx">${esc(effect)}</span>
       </span>`;
     cutin.classList.add('on');
-    later(() => cutin.classList.remove('on'), 1650);
+    later(() => cutin.classList.remove('on'), 2100);
   }
 
   function aliveEnemies() { return eHp.map((h, i) => (h > 0 ? i : -1)).filter((i) => i >= 0); }

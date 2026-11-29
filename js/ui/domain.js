@@ -827,9 +827,11 @@ act('claimCampaign', (d) => {
 function siegeOpts(k, camp) {
   const ar = A.army();
   const my = camp && camp.power ? camp.power : ar.power;
+  const now = Date.now();
+  const ph = camp ? (now < camp.arriveAt ? 'march' : 'siege') : 'siege';
   return {
     title: L(k.name),
-    subtitle: `${L(k.trait)} · ${t('king.siege')}`,
+    subtitle: `${L(k.trait)} · ${t(ph === 'march' ? 'king.march' : 'king.siege')}`,
     myPower: my,
     enemyPower: k.req,
     win: camp ? !!camp.win : my >= k.req,
@@ -850,12 +852,12 @@ act('watchSiege', (d) => {
   if (!k) return;
   sfx('open');
   closeSheet();
-  const phase = A.kingdomList().find((x) => x.id === k.id);
+  const livePhase = A.kingdomList().find((x) => x.id === k.id) || null;
   startWar({
     ...siegeOpts(k, camp),
     mode: 'live',
-    phase: phase ? phase.phase : 'siege',
-    remain: phase ? phase.remain : 0,
+    phase: livePhase ? livePhase.phase : 'siege',
+    remain: livePhase ? livePhase.remain : 0,
     onDone: () => {
       UIState.siegeSeen = Object.assign({}, UIState.siegeSeen, { [camp.id]: true });
       refreshUI();
