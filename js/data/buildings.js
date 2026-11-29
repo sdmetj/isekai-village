@@ -38,7 +38,7 @@ export const BUILDINGS = [
     },
   },
   {
-    id: 'magic', el: 'wisdom', b0: 42, unlockStage: 9, art: 'magic', pos: { x: 12, y: 91, s: 0.96 },
+    id: 'magic', el: 'wisdom', b0: 42, unlockStage: 9, art: 'magic', pos: { x: 14.5, y: 91, s: 0.96 },
     name: { ko: '마법 상점', ja: '魔法商店' },
     desc: {
       ko: '값이 붙은 마법서와, 값을 매길 수 없는 것들이 같이 진열돼 있다.',
