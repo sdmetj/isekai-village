@@ -66,6 +66,11 @@ export function renderSummon(root) {
 
 function resultModal(results) {
   const best = results.reduce((a, r) => (GRADE_ORDER[r.grade] > GRADE_ORDER[a.grade] ? r : a), results[0]);
+  // 등급별 팡파르 — UR은 금백 컷인 전용 음색(V4 4A-4)
+  setTimeout(() => {
+    if (best.grade === 'UR') sfx('gacha_ur');
+    else if (best.grade === 'SSR') sfx('unlock');
+  }, 240);
   const body = `
     <div class="sum-result">
       <div class="sr-flash ${best.grade}">${GRADE_ORDER[best.grade] >= 3 ? best.grade : best.grade === 'SR' ? 'SR' : ''}</div>

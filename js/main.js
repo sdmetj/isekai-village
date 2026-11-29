@@ -73,6 +73,7 @@ function boot() {
 
   act('tab', (d) => {
     if (UIState.tab === d.tab) return;
+    sfx('page');
     UIState.tab = d.tab;
     UIState.partyEdit = false;
     const scr = document.getElementById('screen');
