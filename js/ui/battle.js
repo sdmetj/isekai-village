@@ -91,8 +91,7 @@ export function startBattle(stage, onDone) {
   const cutin = root.querySelector('#b-cutin');
   const flash = root.querySelector('#b-flash');
   let tick = 0;
-  const TICKS = 12;
-  const planned = skills.map((c, i) => ({ c, at: 3 + i * 2 }));
+  const TICKS = 16;
 
   function paint() {
     eUnits.forEach((u, i) => {
@@ -195,7 +194,7 @@ export function startBattle(stage, onDone) {
       aHp.forEach((h, i) => { aHp[i] = Math.min(100, h + 6); floatNum(aUnits[i], '+' + healed, 'heal'); });
       pulse('green');
       sfx('potion');
-      fx = `+${fmtInt(healed)}`;
+      fx = L({ ko: `회복 +${fmtInt(healed)}`, ja: `回復 +${fmtInt(healed)}` });
     } else if (sk.type === 'debuff') {
       pulse('violet');
       eUnits.forEach((u) => { u.classList.add('weaken'); setTimeout(() => u.classList.remove('weaken'), 1400); });
@@ -220,7 +219,7 @@ export function startBattle(stage, onDone) {
           <span class="ci-skill">${esc(L(sk.name))}</span>
           <span class="ci-fx">${esc(fx)}</span>
         </span>`;
-      setTimeout(() => { if (cutin) cutin.classList.remove('on'); }, 1250);
+      setTimeout(() => { if (cutin) cutin.classList.remove('on'); }, 1500);
     }
     haptic(16);
     paint();
@@ -234,12 +233,9 @@ export function startBattle(stage, onDone) {
     } else {
       if (tick <= 7) strike(); else { hurt(); if (tick % 2 === 0) strike(); }
     }
-    planned.forEach((entry) => {
-      if (entry.at === tick) fireSkill(entry);
-    });
     paint();
     if (tick >= TICKS) { finishBattle(); return; }
-    timers.push(setTimeout(step, 200));
+    timers.push(setTimeout(step, 260));
   }
 
   function finishBattle() {
@@ -341,6 +337,11 @@ export function startBattle(stage, onDone) {
     document.body.classList.remove('battle-on');
     if (cb) cb();
   }
+
+  // 동료 고유 스킬 — 전투 중 0.78초 간격으로 차례로 발동
+  skills.forEach((c, i) => {
+    timers.push(setTimeout(() => fireSkill({ c }), 780 + i * 780));
+  });
 
   root.querySelector('#b-skip').addEventListener('click', finishBattle);
   const clash = root.querySelector('#b-clash');

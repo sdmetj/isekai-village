@@ -12,7 +12,7 @@ export const GRADE_POWER = { R: 150, SR: 450, SSR: 1150, UR: 3200 };
 /** 고유 스킬이 전투력에 얹는 비율 — 스킵해도 결과에 반영된다 */
 export const GRADE_SKILL = { R: 0.06, SR: 0.10, SSR: 0.16, UR: 0.24 };
 /** 전략전(점령전·국왕 공성)에서 출정 동료가 보태는 선봉 화력 비율 */
-export const VANGUARD_RATE = 0.4;
+export const VANGUARD_RATE = 1.0;
 export const ROLE_POWER = { manage: 0.8, battle: 1.25, balance: 1.0 };
 export const ROLE_BONUS = { manage: 1.35, battle: 0.85, balance: 1.0 };
 export const LB_SHARDS = [20, 40, 80, 120];

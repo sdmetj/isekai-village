@@ -237,7 +237,7 @@ export function startWar(opts) {
         <span class="ci-fx">${esc(effect)}</span>
       </span>`;
     cutin.classList.add('on');
-    later(() => cutin.classList.remove('on'), 1400);
+    later(() => cutin.classList.remove('on'), 1650);
   }
 
   function aliveEnemies() { return eHp.map((h, i) => (h > 0 ? i : -1)).filter((i) => i >= 0); }
@@ -316,7 +316,7 @@ export function startWar(opts) {
       if (fellowHit) {
         const fi = Math.floor(Math.random() * Math.max(1, fellows.length));
         const c = fellows[fi];
-        dmg = Math.round(((c.dmg || c.power) / 4) * (0.85 + Math.random() * 0.35) * (1 + buffMul));
+        dmg = Math.round((soldierMax / 4) * (0.85 + Math.random() * 0.35) * (1 + buffMul));
         const fu = fellowUnits[fi];
         if (fu) {
           fu.classList.add('strike');
@@ -422,7 +422,8 @@ export function startWar(opts) {
     if (now < cdUntil[i]) return;
     cdUntil[i] = now + (c.skill.cd || 9) * 1000;
     const sk = c.skill;
-    const dmg = Math.round(c.dmg || c.power);
+    // 지휘 스킬 위력 = 동료 고유 스킬 위력 + 병력 지휘 보정
+    const dmg = Math.round((c.dmg || c.power) + (o.myPower || 0) * 0.06 * ((sk.coef || 1) / 2));
     let fx = '';
 
     if (sk.type === 'nuke') {
@@ -458,7 +459,7 @@ export function startWar(opts) {
     } else if (sk.type === 'heal') {
       const healed = fHeal(Math.round(dmg));
       pulse('green');
-      fx = `${t('war.healOn', { n: 0 }).replace('+0', '')}+${Math.round(healed).toLocaleString()}`;
+      fx = L({ ko: `회복 +${Math.round(healed).toLocaleString()}`, ja: `回復 +${Math.round(healed).toLocaleString()}` });
       sfx('potion');
     } else if (sk.type === 'debuff') {
       enemyAtkMul = Math.max(0.4, enemyAtkMul * (1 - (sk.buff || 0.15)));
