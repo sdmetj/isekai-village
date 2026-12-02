@@ -1,12 +1,12 @@
 // 황제 단계 통합 틱 (V4 Phase 4D) — 정치·시장·연구·상점·심연을 한 번에 굴린다.
 // main.js 틱과 오프라인 정산이 같은 함수를 부르므로, 앱을 꺼 둔 시간도 같은 순서로 처리된다.
-import { marketTick, marketInfo } from './market.js?v=4.1.0';
-import { researchTick, researchInfo } from './research.js?v=4.1.0';
-import { politicsTick, policyInfo, petitionInfo, rebelInfo, emperorStatus, sentimentOf } from './politics.js?v=4.1.0';
-import { storeTick, storeInfo } from './store.js?v=4.1.0';
-import { abyssWeekTick, abyssInfo } from './abyss.js?v=4.1.0';
-import { relicInfo } from './relics.js?v=4.1.0';
-import { researchAgg } from '../data/research.js?v=4.1.0';
+import { marketTick, marketInfo } from './market.js?v=4.2.0';
+import { researchTick, researchInfo } from './research.js?v=4.2.0';
+import { politicsTick, policyInfo, petitionInfo, rebelInfo, emperorStatus, sentimentOf } from './politics.js?v=4.2.0';
+import { storeTick, storeInfo } from './store.js?v=4.2.0';
+import { abyssWeekTick, abyssInfo } from './abyss.js?v=4.2.0';
+import { relicInfo } from './relics.js?v=4.2.0';
+import { researchAgg } from '../data/research.js?v=4.2.0';
 
 export function imperialTick(s, now = Date.now()) {
   if (!s) return null;

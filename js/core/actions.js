@@ -1,35 +1,35 @@
 // 게임 액션 — 상태 변경은 전부 여기를 지나간다.
-import { BUILDINGS, BUILDING_BY_ID, CASTLE } from '../data/buildings.js?v=4.1.0';
-import { FELLOWS, FELLOW_BY_ID } from '../data/fellows.js?v=4.1.0';
+import { BUILDINGS, BUILDING_BY_ID, CASTLE } from '../data/buildings.js?v=4.2.0';
+import { FELLOWS, FELLOW_BY_ID } from '../data/fellows.js?v=4.2.0';
 import {
   BONDS, BOND_BY_ID, bondStage, BOND_INCOME, BOND_POWER, BOND_REWARD,
-} from '../data/bonds.js?v=4.1.0';
-import { STAGE_BY_N, SCENES } from '../data/stages.js?v=4.1.0';
-import { DAILY_QUESTS, DAILY_BONUS, ACHIEVEMENTS } from '../data/quests.js?v=4.1.0';
+} from '../data/bonds.js?v=4.2.0';
+import { STAGE_BY_N, SCENES } from '../data/stages.js?v=4.2.0';
+import { DAILY_QUESTS, DAILY_BONUS, ACHIEVEMENTS } from '../data/quests.js?v=4.2.0';
 import {
   DUNGEONS, trialReq, bossHp, BOSS_TIERS, BOSS_NAMES, BOSS_ATTEMPTS, GOLEM_HOURS,
-} from '../data/dungeons.js?v=4.1.0';
+} from '../data/dungeons.js?v=4.2.0';
 import {
   NODES, NODE_BY_ID, KNIGHT_MAX, knightCost, SCHOOL_MAX_STUDENTS, SCHOOL_TOTAL, GRAD_POINTS,
   GROW_PER_MIN, enrollCost, CHILD_NAMES, soldierCap, recruitCost, trainCost,
   ARMY_MAX_TRAIN, STEWARD_REQ, KING_REQ,
   CASTLE_MAX_LV, PALACE_MAX_LV, castleCost, castleIncomeBonus,
-} from '../data/domain.js?v=4.1.0';
+} from '../data/domain.js?v=4.2.0';
 import {
   KINGDOMS, KINGDOM_BY_ID, campaignPhase, campaignRemain, marchMs, siegeMs, kingdomBonus,
-} from '../data/kingdom.js?v=4.1.0';
+} from '../data/kingdom.js?v=4.2.0';
 import {
   DISPATCH_SLOTS, TEAM_SIZE, GREAT_RATE, GREAT_MUL, DISPATCH_AFFECTION,
   MISSION_BY_ID, missionFor, tagMatch, teamCap, tagsOf,
-} from '../data/dispatch.js?v=4.1.0';
-import { EPISODES, EPISODE_BY_ID } from '../data/episodes.js?v=4.1.0';
-import * as B from './balance.js?v=4.1.0';
-import * as M from './mods.js?v=4.1.0';
-import * as P from './politics.js?v=4.1.0';
-import * as IMP from './imperial.js?v=4.1.0';
-import { useGift, giftCredits } from './store.js?v=4.1.0';
-import { G, touch, dayKey } from './state.js?v=4.1.0';
-import { refreshTimers } from './save.js?v=4.1.0';
+} from '../data/dispatch.js?v=4.2.0';
+import { EPISODES, EPISODE_BY_ID } from '../data/episodes.js?v=4.2.0';
+import * as B from './balance.js?v=4.2.0';
+import * as M from './mods.js?v=4.2.0';
+import * as P from './politics.js?v=4.2.0';
+import * as IMP from './imperial.js?v=4.2.0';
+import { useGift, giftCredits } from './store.js?v=4.2.0';
+import { G, touch, dayKey } from './state.js?v=4.2.0';
+import { refreshTimers } from './save.js?v=4.2.0';
 
 export const S = () => G.s;
 export const income = () => B.totalIncome(G.s);

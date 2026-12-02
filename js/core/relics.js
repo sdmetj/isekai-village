@@ -1,10 +1,10 @@
 // 유물 코어 (V4 Phase 4D) — 감정(재료 5) · 강화(골드+재료) · 장착 · 분해
 import {
   RELICS, RELIC_BY_ID, RELIC_SLOTS, RELIC_MAX_LV, RELIC_GACHA_MATS, relicUpgradeCost, relicRefund, relicAgg,
-} from '../data/relics.js?v=4.1.0';
-import { researchAgg } from '../data/research.js?v=4.1.0';
-import * as B from './balance.js?v=4.1.0';
-import { G, touch } from './state.js?v=4.1.0';
+} from '../data/relics.js?v=4.2.0';
+import { researchAgg } from '../data/research.js?v=4.2.0';
+import * as B from './balance.js?v=4.2.0';
+import { G, touch } from './state.js?v=4.2.0';
 
 const S = () => G.s;
 

@@ -3,19 +3,19 @@
 import {
   POLICIES, POLICY_BY_ID, POLICY_SLOTS_BASE, POLICY_SLOTS_MAX, POLICY_SWAP_CREST,
   SENTIMENT, sentimentMods, petitionsForDay, PETITION_BY_ID, policyAgg,
-} from '../data/policy.js?v=4.1.0';
-import { RESEARCH_BY_ID, researchAgg } from '../data/research.js?v=4.1.0';
+} from '../data/policy.js?v=4.2.0';
+import { RESEARCH_BY_ID, researchAgg } from '../data/research.js?v=4.2.0';
 import {
   KINGDOMS, CONTINENT_BONUS,
-} from '../data/kingdom.js?v=4.1.0';
-import { NODES } from '../data/domain.js?v=4.1.0';
-import { SCHOOL_TOTAL } from '../data/domain.js?v=4.1.0';
+} from '../data/kingdom.js?v=4.2.0';
+import { NODES } from '../data/domain.js?v=4.2.0';
+import { SCHOOL_TOTAL } from '../data/domain.js?v=4.2.0';
 import {
   REBEL_PERIOD_MS, REBEL_CRIT_SENTIMENT, REBEL_WALL, REBEL_WIN, REBEL_LOSE_MS,
   REBEL_AUTO_MS, rebelPower,
-} from '../data/abyss.js?v=4.1.0';
-import * as B from './balance.js?v=4.1.0';
-import { G, touch, dayKey } from './state.js?v=4.1.0';
+} from '../data/abyss.js?v=4.2.0';
+import * as B from './balance.js?v=4.2.0';
+import { G, touch, dayKey } from './state.js?v=4.2.0';
 
 const S = () => G.s;
 export const EMPEROR_SENTIMENT = 55;

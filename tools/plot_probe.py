@@ -18,7 +18,7 @@ from collections import deque
 
 from PIL import Image
 
-ART = (960, 1440)
+ART = (960, 1680)
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MAPS = {
     'base': 'assets/map/map_base.webp',

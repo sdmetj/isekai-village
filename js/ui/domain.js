@@ -1,26 +1,27 @@
 // [영지 정보] — 계급·성 / 기사단 / 학교(수강생·졸업생 관리) / 영토(병사·점령전) / 대륙(국왕)
-import { CASTLE, BUILDING_BY_ID, BUILDINGS, ELEMENT_META } from '../data/buildings.js?v=4.1.0';
+import { CASTLE, BUILDING_BY_ID, BUILDINGS, ELEMENT_META } from '../data/buildings.js?v=4.2.0';
 import {
   RANKS, FUTURE_RANKS, NODES, KNIGHT_MAX, knightCost, knightPowerBonus, knightArmyBonus,
   knightIncomeBonus, SCHOOL_MAX_STUDENTS, SCHOOL_TOTAL, enrollCost, soldierCap, GRAD_POINTS,
   gradIncomeBonus, GRAD_BONUS, CASTLE_MAX_LV, castleCost, castleIncomeBonus, KING_REQ,
-} from '../data/domain.js?v=4.1.0';
-import { KINGDOMS, kingdomBonus } from '../data/kingdom.js?v=4.1.0';
-import * as B from '../core/balance.js?v=4.1.0';
-import * as A from '../core/actions.js?v=4.1.0';
-import { G } from '../core/state.js?v=4.1.0';
+} from '../data/domain.js?v=4.2.0';
+import { KINGDOMS, kingdomBonus } from '../data/kingdom.js?v=4.2.0';
+import * as B from '../core/balance.js?v=4.2.0';
+import * as A from '../core/actions.js?v=4.2.0';
+import { G } from '../core/state.js?v=4.2.0';
 import {
   t, L, fmt, fmtInt, fmtTime, icon, act, esc, UIState, openModal, closeModal, openSheet, closeSheet,
-  toast, bar, refreshUI, confirmBox, contribBar, contribRows, elemChip,
-} from './common.js?v=4.1.0';
-import { buildingImg, rankEmblem, chibiImg } from './sprites.js?v=4.1.0';
-import { startWar, isWarOpen } from './war.js?v=4.1.0';
-import { KINGDOM_BY_ID } from '../data/kingdom.js?v=4.1.0';
-import { FELLOWS, FELLOW_BY_ID } from '../data/fellows.js?v=4.1.0';
-import { TAG_LABEL, TEAM_SIZE } from '../data/dispatch.js?v=4.1.0';
-import { saveNow } from '../core/save.js?v=4.1.0';
-import { sfx } from '../audio.js?v=4.1.0';
-import { empireHTML } from './empire.js?v=4.1.0';
+  toast, bar, refreshUI, confirmBox, contribBar, contribRows, elemChip, ACT,
+} from './common.js?v=4.2.0';
+import { residentCount, showQuests, showAchievements } from './map.js?v=4.2.0';
+import { buildingImg, rankEmblem, chibiImg } from './sprites.js?v=4.2.0';
+import { startWar, isWarOpen } from './war.js?v=4.2.0';
+import { KINGDOM_BY_ID } from '../data/kingdom.js?v=4.2.0';
+import { FELLOWS, FELLOW_BY_ID } from '../data/fellows.js?v=4.2.0';
+import { TAG_LABEL, TEAM_SIZE } from '../data/dispatch.js?v=4.2.0';
+import { saveNow } from '../core/save.js?v=4.2.0';
+import { sfx } from '../audio.js?v=4.2.0';
+import { empireHTML } from './empire.js?v=4.2.0';
 
 const s = () => G.s;
 /** 마이너스 금액 — 0에 가까우면 그냥 0 */
@@ -963,7 +964,92 @@ function openKingdomSheet(id) {
   UIState.kingdomSheet = id;
 }
 
+/* ---------------- 내정 서랍 (v4.2.0) ---------------- */
+/** 첫 화면에서 걷어낸 복잡한 시스템을 한 서랍에 모은다. 항목을 누르면 서랍이 닫히고 상세가 열린다. */
+function stewardCard(go, iconName, title, note, cls = '') {
+  return `<button class="st-card ${cls}" data-act="stewardGo" data-go="${go}">
+    <span class="sc-ic">${icon(iconName)}</span>
+    <span class="sc-tx"><b>${esc(title)}</b>${note ? `<small>${esc(note)}</small>` : ''}</span>
+    ${icon('chevron', 'sc-go')}
+  </button>`;
+}
+
+export function openSteward() {
+  const st = s();
+  if (!st) return;
+  UIState.stewardOpen = true;
+  const tier = B.rankTier(st);
+  const rank = B.rankOf(st);
+  const inc = B.incomeMods(st);
+  const qs = A.questList();
+  const qDone = qs.filter((q) => q.done).length;
+  const ach = A.achievementList();
+  const aDone = ach.filter((a) => a.done).length;
+  const kb = A.kingdomBonusNow();
+  const questReady = qs.length && qDone === qs.length && !st.quests.bonusClaimed;
+
+  const body = `
+    <div class="steward">
+      <div class="st-head">
+        <span class="st-crest">${rankEmblem(tier)}</span>
+        <div class="st-id">
+          <div class="st-name">${esc(st.territory || L({ ko: '새벽빛 영지', ja: '暁の領地' }))}</div>
+          <div class="st-sub">${esc(L(rank.title))}${st.lordName ? ' · ' + esc(st.lordName) : ''}</div>
+        </div>
+        <button class="icon-btn" data-close="sheet" aria-label="${esc(t('common.close'))}">${icon('x')}</button>
+      </div>
+
+      <div class="st-stats">
+        <div class="st-stat"><span>${icon('gold')}${esc(t('common.perSec'))}</span><b>+${fmt(inc.net)}</b></div>
+        <div class="st-stat"><span>${icon('soldier')}${esc(t('top.soldiers'))}</span><b data-res="soldier">${fmtInt(st.domain.soldiers)}</b></div>
+        <div class="st-stat"><span>${icon('potion')}${esc(L({ ko: '물약', ja: '薬' }))}</span><b data-res="potion">${fmt(st.potion)}</b></div>
+        <div class="st-stat"><span>${icon('users')}${esc(L({ ko: '인구', ja: '人口' }))}</span><b>${fmt(residentCount(st))}</b></div>
+      </div>
+
+      <div class="sec-label">${esc(L({ ko: '영지 운영', ja: '領地運営' }))}</div>
+      <div class="st-grid">
+        ${stewardCard('domain:rank', 'crown', L(TAB_LABEL.rank), L(rank.name))}
+        ${stewardCard('domain:knight', 'shield', L(TAB_LABEL.knight), `Lv ${st.domain.knightLv || 1}`)}
+        ${stewardCard('domain:school', 'book', L(TAB_LABEL.school), `${(st.domain.students || []).filter((c) => c.grad).length}/${SCHOOL_TOTAL}`)}
+        ${stewardCard('domain:territory', 'flag', L(TAB_LABEL.territory), `${Math.round(kingdomBonus(st).incomeMul * 100)}%`)}
+        ${stewardCard('domain:dispatch', 'users', L(TAB_LABEL.dispatch), `${A.dispatchCap(st)}/3`)}
+        ${stewardCard('domain:kingdom', 'globe', L(TAB_LABEL.kingdom), `${kb.count}/8`)}
+        ${st.domain.king ? stewardCard('domain:empire', 'star', L(TAB_LABEL.empire), L({ ko: '정치·시장·연구', ja: '政治・市場・研究' })) : ''}
+        ${stewardCard('store', 'shop', L({ ko: '상점', ja: '商店' }), L({ ko: '수정·골드 교환', ja: '水晶・金貨交換' }))}
+      </div>
+
+      <div class="sec-label mt">${esc(L({ ko: '기록', ja: '記録' }))}</div>
+      <div class="st-list">
+        ${stewardCard('quests', 'scroll', t('adv.quests'), `${qDone}/${qs.length}`, questReady ? 'dot' : '')}
+        ${stewardCard('ach', 'star', t('adv.achievements'), `${aDone}/${ach.length}`)}
+        ${stewardCard('settings', 'gear', t('top.settings'), t('set.save'))}
+      </div>
+
+      <button class="st-cheat" data-act="stewardGo" data-go="cheat">🧪 ${esc(t('cheat.title'))}</button>
+    </div>`;
+  openSheet(body, 'sheet-steward');
+  sfx('open');
+}
+
 /* ---------------- 액션 ---------------- */
+act('openSteward', () => {
+  openSteward();
+});
+
+act('stewardGo', (d) => {
+  closeSheet();
+  const go = d.go || '';
+  setTimeout(() => {
+    UIState.stewardOpen = false;
+    if (go.startsWith('domain:')) { openDomain(go.slice(7)); return; }
+    if (go === 'quests') { showQuests(); return; }
+    if (go === 'ach') { showAchievements(); return; }
+    if (go === 'store' && ACT.storeOpen) { ACT.storeOpen({}); return; }
+    if (go === 'settings' && ACT.settings) { ACT.settings({}); return; }
+    if (go === 'cheat') { openCheatSheet(); }
+  }, 180);
+});
+
 act('openDomain', (d) => {
   sfx('open');
   openDomain(d.tab);

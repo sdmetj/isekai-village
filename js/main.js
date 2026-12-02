@@ -1,28 +1,28 @@
 // 부트 · HUD · 탭 · 설정 · 이름 · 스토리 · 루프
-import { G, newState } from './core/state.js?v=4.1.0';
-import { loadSaved, saveNow, refreshTimers, offlineReward, readJSONFile, exportJSON, clearSaved, pushBackup, maybeAutoBackup, importSummary, backupInfo } from './core/save.js?v=4.1.0';
-import * as A from './core/actions.js?v=4.1.0';
-import * as B from './core/balance.js?v=4.1.0';
-import { setLang, lang, t, L, fillNames } from './data/i18n.js?v=4.1.0';
-import { BUILDINGS } from './data/buildings.js?v=4.1.0';
+import { G, newState } from './core/state.js?v=4.2.0';
+import { loadSaved, saveNow, refreshTimers, offlineReward, readJSONFile, exportJSON, clearSaved, pushBackup, maybeAutoBackup, importSummary, backupInfo } from './core/save.js?v=4.2.0';
+import * as A from './core/actions.js?v=4.2.0';
+import * as B from './core/balance.js?v=4.2.0';
+import { setLang, lang, t, L, fillNames } from './data/i18n.js?v=4.2.0';
+import { BUILDINGS } from './data/buildings.js?v=4.2.0';
 import {
   fmt, fmtInt, fmtTime, icon, esc, setRefresher, refreshUI, toast, openModal, closeModal,
   confirmBox, overlayOpen, UIState, act, $, rankEmblem, bindActions,
-} from './ui/common.js?v=4.1.0';
-import { renderVillage, stopMapLife, openBuildingSheet, timePhase, takeWalkersRebuilt } from './ui/map.js?v=4.1.0';
-import { renderAdventure } from './ui/adventure.js?v=4.1.0';
-import { renderFellows } from './ui/fellows.js?v=4.1.0';
-import { renderSummon } from './ui/summon.js?v=4.1.0';
-import { isBattleOpen } from './ui/battle.js?v=4.1.0';
-import { isWarOpen } from './ui/war.js?v=4.1.0';
-import { openDomain, refreshDomainBody, checkSiegeAutoOpen } from './ui/domain.js?v=4.1.0';
-import { imperialTick } from './core/imperial.js?v=4.1.0';
-import { RANKS } from './data/domain.js?v=4.1.0';
-import { RESEARCH_BY_ID } from './data/research.js?v=4.1.0';
-import { KINGDOM_BY_ID } from './data/kingdom.js?v=4.1.0';
-import { setMuted, setBgmVolume, setSfxVolume, playBgm, armAudio, isMuted, sfx, audioState } from './audio.js?v=4.1.0';
+} from './ui/common.js?v=4.2.0';
+import { renderVillage, stopMapLife, openBuildingSheet, timePhase, takeWalkersRebuilt } from './ui/map.js?v=4.2.0';
+import { renderAdventure } from './ui/adventure.js?v=4.2.0';
+import { renderFellows } from './ui/fellows.js?v=4.2.0';
+import { renderSummon } from './ui/summon.js?v=4.2.0';
+import { isBattleOpen } from './ui/battle.js?v=4.2.0';
+import { isWarOpen } from './ui/war.js?v=4.2.0';
+import { openDomain, refreshDomainBody, checkSiegeAutoOpen } from './ui/domain.js?v=4.2.0';
+import { imperialTick } from './core/imperial.js?v=4.2.0';
+import { RANKS } from './data/domain.js?v=4.2.0';
+import { RESEARCH_BY_ID } from './data/research.js?v=4.2.0';
+import { KINGDOM_BY_ID } from './data/kingdom.js?v=4.2.0';
+import { setMuted, setBgmVolume, setSfxVolume, playBgm, armAudio, isMuted, sfx, audioState } from './audio.js?v=4.2.0';
 
-window.__build = '4.1.0';
+window.__build = '4.2.0';
 window.__audioState = audioState;
 // 디버그·QA용: 수익/전투/병력 집게 결과를 그대로 확인할 수 있게 노출한다
 window.__mods = () => (G.s ? B.mods(G.s) : null);
@@ -187,32 +187,20 @@ function renderTopbar() {
   if (!bar || !G.s) return;
   const st = G.s;
   const tier = B.rankTier(st);
-  const rank = B.rankOf(st);
   bar.innerHTML = `
-    <div class="hud-main">
-      <button class="hud-emblem" data-act="openDomain" aria-label="${esc(t('dom.title'))}">
-        ${rankEmblem(tier)}
-        ${tier >= 3 ? `<span class="he-emp">${icon('crown')}</span>` : ''}
-        <span class="he-lv">Lv ${territoryLevel()}</span>
+    <div class="hud-bar">
+      <button class="hud-lv" data-act="openSteward" aria-label="${esc(L({ ko: '내정', ja: '内政' }))}">
+        <span class="hl-em">${rankEmblem(tier)}${tier >= 3 ? `<i class="hl-emp">${icon('crown')}</i>` : ''}</span>
+        <span class="hl-tx"><b>Lv ${territoryLevel()}</b><small>${esc(L(B.rankOf(st).name))}</small></span>
       </button>
-      <button class="hud-title" data-act="editName">
-        <small>${esc(L(rank.title))}${st.lordName ? ' · ' + esc(st.lordName) : ''}</small>
-        <b>${esc(st.territory || L({ ko: '새벽빛 영지', ja: '暁の領地' }))}</b>
-      </button>
-      <div class="hud-btns">
-        <button class="hud-btn hud-shop" data-act="storeOpen" aria-label="${esc(L({ ko: '상점', ja: '商店' }))}">${icon('shop')}</button>
-        <button class="hud-btn" data-act="toggleSound" aria-label="${esc(t('top.sound'))}">${icon(st.sound.muted ? 'mute' : 'sound')}</button>
-        <button class="hud-btn lang" data-act="toggleLang">${st.lang === 'ja' ? 'JP' : 'KR'}</button>
-        <button class="hud-btn" data-act="settings" aria-label="${esc(t('top.settings'))}">${icon('gear')}</button>
+      <div class="hud-res">
+        <button class="res gold" data-act="openIncome" aria-label="${esc(t('mods.title'))}">
+          ${icon('gold')}<b data-res="gold">${fmt(st.gold)}</b>
+          <small>+<i data-res="income">${fmt(A.income())}</i>${t('common.perSec')}</small>
+        </button>
+        <span class="res crystal">${icon('crystal')}<b data-res="crystal">${fmt(st.crystal)}</b></span>
       </div>
-    </div>
-    <div class="hud-res">
-      <span class="res gold"><i>${icon('gold')}</i><b data-res="gold">${fmt(st.gold)}</b></span>
-      <span class="res crystal"><i>${icon('crystal')}</i><b data-res="crystal">${fmt(st.crystal)}</b></span>
-      <span class="res ticket"><i>${icon('ticket')}</i><b data-res="ticket">${fmt(st.ticket)}</b></span>
-      <span class="res token"><i>${icon('token')}</i><b data-res="token">${fmt(st.token)}</b></span>
-      <span class="res soldier"><i>${icon('soldier')}</i><b data-res="soldier">${fmt(st.domain.soldiers)}</b></span>
-      <span class="res income" data-act="openIncome" role="button" tabindex="0"><i>${icon('clock')}</i><b data-res="income">${fmt(A.income())}</b><small>${t('common.perSec')}</small></span>
+      <button class="hud-gear" data-act="settings" aria-label="${esc(t('top.settings'))}">${icon('gear')}</button>
     </div>`;
 }
 

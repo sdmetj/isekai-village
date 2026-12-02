@@ -1,16 +1,16 @@
 // [영지] — 애니메 일러스트 맵 · 발판·foot 좌표계 · SD 동료 산책 · 낮/밤 · 말풍선
-import { BUILDINGS, BUILDING_BY_ID } from '../data/buildings.js?v=4.1.0';
-import { FELLOW_BY_ID } from '../data/fellows.js?v=4.1.0';
-import * as B from '../core/balance.js?v=4.1.0';
-import * as A from '../core/actions.js?v=4.1.0';
-import { G } from '../core/state.js?v=4.1.0';
-import { t, L, fmt, fmtInt, fmtTime, icon, act, ACT, esc, UIState, openModal, closeModal, toast, bar, refreshUI, openSheet, closeSheet } from './common.js?v=4.1.0';
-import { fillNames } from '../data/i18n.js?v=4.1.0';
-import { asset, buildingImg, chibiImg, rankEmblem } from './sprites.js?v=4.1.0';
-import { sfx } from '../audio.js?v=4.1.0';
+import { BUILDINGS, BUILDING_BY_ID } from '../data/buildings.js?v=4.2.0';
+import { FELLOW_BY_ID } from '../data/fellows.js?v=4.2.0';
+import * as B from '../core/balance.js?v=4.2.0';
+import * as A from '../core/actions.js?v=4.2.0';
+import { G } from '../core/state.js?v=4.2.0';
+import { t, L, fmt, fmtInt, fmtTime, icon, act, ACT, esc, UIState, openModal, closeModal, toast, bar, refreshUI, openSheet, closeSheet } from './common.js?v=4.2.0';
+import { fillNames } from '../data/i18n.js?v=4.2.0';
+import { asset, buildingImg, chibiImg, rankEmblem } from './sprites.js?v=4.2.0';
+import { sfx } from '../audio.js?v=4.2.0';
 import {
   MAP_ART, BUILDING_ART_W, padOf, stageOf, zOfFoot, zOfPctY,
-} from '../data/map_plots.js?v=4.1.0';
+} from '../data/map_plots.js?v=4.2.0';
 
 const s = () => G.s;
 
@@ -20,13 +20,13 @@ const ay = (v) => `${+(v / MAP_ART.h * 100).toFixed(3)}%`;
 const aw = (v) => `${+(v / MAP_ART.w * 100).toFixed(3)}%`;
 const ah = (v) => `${+(v / MAP_ART.h * 100).toFixed(3)}%`;
 
+/* v4.2.0 — 광장 가운데 분수 둘레를 도는 생활 동선. 발판(건물 터)과 분수 위를
+   지나지 않도록 가운데 회랑·분수 링 안쪽만 쓴다. */
 const WAYPOINTS = [
-  { x: 50, y: 63 }, { x: 39, y: 58 }, { x: 61, y: 58 }, { x: 45, y: 69 },
-  { x: 55, y: 69 }, { x: 33, y: 64 }, { x: 67, y: 64 }, { x: 50, y: 79 },
-  { x: 31, y: 74 }, { x: 69, y: 74 }, { x: 50, y: 86 }, { x: 39, y: 83 },
-  { x: 61, y: 83 }, { x: 33, y: 52 }, { x: 67, y: 52 },
-  // 생활 동선 — 분수·성문·노점 앞
-  { x: 44, y: 56 }, { x: 56, y: 56 }, { x: 50, y: 44 }, { x: 46, y: 60 }, { x: 54, y: 60 },
+  { x: 50, y: 72.6 } , { x: 45, y: 74.3 } , { x: 55, y: 74.3 } ,
+  { x: 42, y: 77.7 } , { x: 58, y: 77.7 } , { x: 47, y: 71.7 } , { x: 53, y: 71.7 } ,
+  { x: 36, y: 76.9 } , { x: 64, y: 76.9 } , { x: 40, y: 71.7 } , { x: 60, y: 71.7 } ,
+  { x: 44, y: 81.2 } , { x: 56, y: 81.2 } , { x: 49, y: 83.7 } , { x: 52, y: 85.5 } ,
 ];
 
 let bubbleTimer = null;
@@ -61,21 +61,17 @@ export function residentCount(st) {
 
 export function renderVillage(root, preservedWalkers) {
   const st = s();
-  const inc = A.income();
-  const qs = A.questList();
-  const qDone = qs.filter((q) => q.done).length;
-  const ach = A.achievementList();
-  const aDone = ach.filter((a) => a.done).length;
   const off = UIState.offline;
   const wall = A.wallStatus();
   const stage = stageOf(st);
   const bgSrc = asset(`assets/map/${mapBgName()}.webp`);
   const padsSrc = asset(`assets/map/map_pads_${stage}.webp`);
-  const gateTop = stage === 'base' ? 30 : stage === 'wall' ? 40 : 42;
+  const gateTop = stage === 'base' ? 32 : stage === 'wall' ? 42.5 : 44.5;
 
   root.innerHTML = `
   <section class="view view-map">
     <div class="map-stage" data-phase="${timePhase()}">
+      <div class="map-backdrop" style="background-image:url('${bgSrc}')" aria-hidden="true"></div>
       <div class="map-canvas" id="map-canvas" data-stage="${stage}" style="background-image:url('${bgSrc}')">
         <div class="map-pads" style="background-image:url('${padsSrc}')"></div>
         <div class="map-buildings">
@@ -106,7 +102,7 @@ export function renderVillage(root, preservedWalkers) {
             </button>`;
           }).join('')}
           ${wall.built ? `
-          <button class="map-gate" data-act="openDomain" data-tab="rank" style="top:${gateTop}%">
+          <button class="map-gate" data-act="openSteward" style="top:${gateTop}%">
             <span class="gate-sign">${esc(t('village.gate'))}</span>
             <span class="gate-icon">${icon('shield')}</span>
           </button>` : ''}
@@ -118,12 +114,15 @@ export function renderVillage(root, preservedWalkers) {
         </div>
       </div>
 
-      <div class="map-stats">
-        <span class="ms-chip">${icon('users')}<b>${fmt(residentCount(st))}</b><small>${L({ ko: '사람', ja: '人' })}</small></span>
-        <span class="ms-chip income" data-act="openIncome" role="button" tabindex="0" aria-label="${esc(t('mods.title'))}">${icon('gold')}<b data-res="income">${fmt(inc)}</b><small>${t('common.perSec')}</small></span>
-        <span class="ms-chip">${icon('soldier')}<b data-res="soldier">${fmt(st.domain.soldiers)}</b><small>${t('top.soldiers')}</small></span>
-        <span class="ms-chip potion">${icon('potion')}<b data-res="potion">${fmt(st.potion)}</b><small>${L({ ko: '물약', ja: '薬' })}</small></span>
-        <button class="ms-info" data-act="openDomain">${icon('flag')}<span>${esc(t('top.info'))}</span></button>
+      <div class="map-floating">
+        <button class="estate-pill" data-act="openSteward">
+          <span class="ep-crest">${rankEmblem(B.rankTier(st))}</span>
+          <span class="ep-tx">
+            <b>${esc(st.territory || L({ ko: '새벽빛 영지', ja: '暁の領地' }))}</b>
+            <small>${esc(L(B.rankOf(st).name))}${st.lordName ? ' · ' + esc(st.lordName) : ''}</small>
+          </span>
+          <span class="ep-go">${esc(L({ ko: '내정', ja: '内政' }))}${icon('chevron')}</span>
+        </button>
       </div>
 
       ${off ? `
@@ -149,18 +148,6 @@ export function renderVillage(root, preservedWalkers) {
         ${icon('crown')}<span>${esc(L({ ko: '국왕 즉위', ja: '国王即位' }))}</span>
       </button>` : ''}
 
-      <div class="map-side">
-        ${st.domain.king ? `<button class="side-btn" data-act="openDomain" data-tab="kingdom">
-          ${icon('globe')}<b>${A.kingdomBonusNow().count}/8</b>
-        </button>` : ''}
-        <button class="side-btn ${qs.every((q) => q.done) && !st.quests.bonusClaimed ? 'dot' : ''}" data-act="openQuests">
-          ${icon('scroll')}<b>${qDone}/${qs.length}</b>
-        </button>
-        <button class="side-btn" data-act="openAchievements">
-          ${icon('star')}<b>${aDone}/${ach.length}</b>
-        </button>
-      </div>
-      <div class="map-hint" ${off ? 'style="display:none"' : ''}>${esc(t('village.tapHint'))}</div>
     </div>
   </section>`;
 
@@ -202,7 +189,7 @@ export function fitMapCanvas() {
   const W = stage.clientWidth;
   const H = stage.clientHeight;
   if (!W || !H) return;
-  const k = Math.min(W / MAP_ART.w, H / MAP_ART.h);
+  const k = Math.max(W / MAP_ART.w, H / MAP_ART.h);
   const w = k * MAP_ART.w;
   const h = k * MAP_ART.h;
   canvas.style.width = w + 'px';
@@ -265,8 +252,8 @@ function startWalkers(preserved) {
   const nodes = Array.from(holder.querySelectorAll('.walker'));
   if (fresh) {
     const starts = [
-      { x: 50, y: 63 }, { x: 33, y: 64 }, { x: 67, y: 64 }, { x: 50, y: 79 },
-      { x: 31, y: 74 }, { x: 69, y: 74 }, { x: 39, y: 58 }, { x: 61, y: 58 },
+      { x: 50, y: 75.2 } , { x: 44, y: 80.3 } , { x: 56, y: 80.3 } , { x: 47, y: 71.7 } ,
+      { x: 53, y: 71.7 } , { x: 40, y: 85.5 } , { x: 60, y: 85.5 } , { x: 50, y: 83.7 } ,
     ];
     nodes.forEach((node, i) => {
       const start = starts[i % starts.length];
