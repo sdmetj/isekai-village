@@ -1,7 +1,7 @@
 {
-  "name": "이세계 영지",
-  "short_name": "이세계 영지",
-  "description": "빈터 하나에서 시작해 성을 세우는 세로형 수집·경영 방치 RPG. 돈은 쓰지 않고, 시간만 씁니다.",
+  "name": "아스테리아 ASTERIA",
+  "short_name": "아스테리아",
+  "description": "별이 떨어진 국경에서 성을 세우는 세로형 수집·경영 방치 RPG. 돈은 쓰지 않고, 시간만 씁니다.",
   "lang": "ko",
   "start_url": "./",
   "scope": "./",
@@ -14,7 +14,6 @@
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "icons/icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
-    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+    { "src": "icons/icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

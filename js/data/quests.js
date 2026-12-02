@@ -1,6 +1,6 @@
 // 일일 의뢰 5종 · 영지 업적
-import { FELLOWS } from './fellows.js?v=4.0.0';
-import { BONDS, bondStage } from './bonds.js?v=4.0.0';
+import { FELLOWS } from './fellows.js?v=4.1.0';
+import { BONDS, bondStage } from './bonds.js?v=4.1.0';
 
 const builtList = (s) => Object.values(s.buildings || {}).filter((b) => b && b.lv > 0);
 const sumBuildingLv = (s) => builtList(s).reduce((a, b) => a + (b.lv || 0), 0);

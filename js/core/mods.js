@@ -2,18 +2,18 @@
 // 수익·전투력·병력의 모든 배율을 여기 한 곳에서 더하고, 항목별 기여도(breakdown)를 함께 낸다.
 // UI(수익 분해·기여도 분해)와 전투 판정이 같은 데이터를 쓰므로 화면과 판정이 어긋나지 않는다.
 // 새 시스템(정책·연구·인연·시장)은 이 파일의 리듀서에 항목을 한 줄 더하면 끝난다.
-import { BUILDINGS, BUILDING_BY_ID, ELEMENT_META } from '../data/buildings.js?v=4.0.0';
-import { FELLOW_BY_ID } from '../data/fellows.js?v=4.0.0';
-import { NODES, GRAD_BONUS, gradIncomeBonus } from '../data/domain.js?v=4.0.0';
+import { BUILDINGS, BUILDING_BY_ID, ELEMENT_META } from '../data/buildings.js?v=4.1.0';
+import { FELLOW_BY_ID } from '../data/fellows.js?v=4.1.0';
+import { NODES, GRAD_BONUS, gradIncomeBonus } from '../data/domain.js?v=4.1.0';
 import {
   knightIncomeBonus, knightPowerBonus, knightArmyBonus,
   castleIncomeBonus, castlePowerBonus, castleArmyBonus, armyPower,
-} from '../data/domain.js?v=4.0.0';
-import { kingdomBonus } from '../data/kingdom.js?v=4.0.0';
-import { BONDS, BOND_INCOME, BOND_POWER, bondStage } from '../data/bonds.js?v=4.0.0';
-import { policyAgg, sentimentMods } from '../data/policy.js?v=4.0.0';
-import { researchAgg } from '../data/research.js?v=4.0.0';
-import { relicAgg } from '../data/relics.js?v=4.0.0';
+} from '../data/domain.js?v=4.1.0';
+import { kingdomBonus } from '../data/kingdom.js?v=4.1.0';
+import { BONDS, BOND_INCOME, BOND_POWER, bondStage } from '../data/bonds.js?v=4.1.0';
+import { policyAgg, sentimentMods } from '../data/policy.js?v=4.1.0';
+import { researchAgg } from '../data/research.js?v=4.1.0';
+import { relicAgg } from '../data/relics.js?v=4.1.0';
 
 /* ---------- 기본 수치 ---------- */
 export const GRADE_POWER = { R: 150, SR: 450, SSR: 1150, UR: 3200 };

@@ -1,8 +1,8 @@
 // UI 문자열 · 숫자/시간 포맷 · 언어 토글
 export const UI = {
   ko: {
-    'app.title': '이세계 영지',
-    'app.sub': '빈터 하나에서 시작하는 영지 이야기',
+    'app.title': '아스테리아',
+    'app.sub': '별이 떨어진 땅에서 시작하는 영지 이야기',
     'nav.label': '주요 메뉴',
     'tab.village': '영지',
     'tab.adventure': '모험',
@@ -437,8 +437,8 @@ export const UI = {
     'set.testNote': '확인용이에요. 골드와 재화를 넉넉히 채워요.',
     'set.test2': '테스트: 8종 개설 · 전 시설 Lv5',
 
-    'start.title': '영지의 이름을 정해 주세요',
-    'start.body': '국경 끝 빈터에 도착했어요. 여기서 시작할 이름을 적어 주세요.',
+    'start.title': '이 땅의 이름을 정해 주세요',
+    'start.body': '별이 떨어진 국경 끝, 빈터에 당도했어요. 이 땅과 당신의 이름을 적어 주세요.',
     'start.lord': '영주 이름',
     'start.territory': '영지 이름',
     'start.go': '영지 열기',
@@ -647,8 +647,8 @@ export const UI = {
   },
 
   ja: {
-    'app.title': '異世界領地',
-    'app.sub': '空き地ひとつから始まる領地の物語',
+    'app.title': 'アステリア',
+    'app.sub': '星が落ちた地から始まる領地の物語',
     'nav.label': 'メインメニュー',
     'tab.village': '領地',
     'tab.adventure': '冒険',
@@ -1083,8 +1083,8 @@ export const UI = {
     'set.testNote': '確認用です。ゴールドと資源を多めに補います。',
     'set.test2': 'テスト：8種開業・全施設Lv5',
 
-    'start.title': '領地の名前を決めましょう',
-    'start.body': '国境の果ての空き地に着きました。ここで使う名前を書いてください。',
+    'start.title': 'この地の名を決めてください',
+    'start.body': '星が落ちた国境の果て、空き地に着きました。この地とあなたの名を書いてください。',
     'start.lord': '領主の名前',
     'start.territory': '領地の名前',
     'start.go': '領地を開く',

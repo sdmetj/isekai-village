@@ -1,23 +1,23 @@
 // [황제] — 정치(칙령·민심·상소·반란) / 시장(특산품·시세·상단) / 연구(18노드·유물) + 인게임 상점 (V4 Phase 4D)
-import { POLICIES } from '../data/policy.js?v=4.0.0';
-import { ROUTES } from '../data/market.js?v=4.0.0';
-import { RESEARCH_LINES } from '../data/research.js?v=4.0.0';
-import { KINGDOM_BY_ID } from '../data/kingdom.js?v=4.0.0';
-import { FELLOW_BY_ID } from '../data/fellows.js?v=4.0.0';
-import * as A from '../core/actions.js?v=4.0.0';
-import * as P from '../core/politics.js?v=4.0.0';
-import * as MK from '../core/market.js?v=4.0.0';
-import * as RS from '../core/research.js?v=4.0.0';
-import * as RL from '../core/relics.js?v=4.0.0';
-import * as ST from '../core/store.js?v=4.0.0';
-import * as AB from '../core/abyss.js?v=4.0.0';
-import * as IMP from '../core/imperial.js?v=4.0.0';
-import { G } from '../core/state.js?v=4.0.0';
-import { t, L, fmt, fmtInt, fmtTime, icon, act, esc, toast, bar, openSheet, closeSheet, refreshUI, UIState, confirmBox } from './common.js?v=4.0.0';
-import { chibiImg } from './sprites.js?v=4.0.0';
-import { startWar } from './war.js?v=4.0.0';
-import { saveNow } from '../core/save.js?v=4.0.0';
-import { sfx } from '../audio.js?v=4.0.0';
+import { POLICIES } from '../data/policy.js?v=4.1.0';
+import { ROUTES } from '../data/market.js?v=4.1.0';
+import { RESEARCH_LINES } from '../data/research.js?v=4.1.0';
+import { KINGDOM_BY_ID } from '../data/kingdom.js?v=4.1.0';
+import { FELLOW_BY_ID } from '../data/fellows.js?v=4.1.0';
+import * as A from '../core/actions.js?v=4.1.0';
+import * as P from '../core/politics.js?v=4.1.0';
+import * as MK from '../core/market.js?v=4.1.0';
+import * as RS from '../core/research.js?v=4.1.0';
+import * as RL from '../core/relics.js?v=4.1.0';
+import * as ST from '../core/store.js?v=4.1.0';
+import * as AB from '../core/abyss.js?v=4.1.0';
+import * as IMP from '../core/imperial.js?v=4.1.0';
+import { G } from '../core/state.js?v=4.1.0';
+import { t, L, fmt, fmtInt, fmtTime, icon, act, esc, toast, bar, openSheet, closeSheet, refreshUI, UIState, confirmBox } from './common.js?v=4.1.0';
+import { chibiImg } from './sprites.js?v=4.1.0';
+import { startWar } from './war.js?v=4.1.0';
+import { saveNow } from '../core/save.js?v=4.1.0';
+import { sfx } from '../audio.js?v=4.1.0';
 
 const s = () => G.s;
 const SUBS = [

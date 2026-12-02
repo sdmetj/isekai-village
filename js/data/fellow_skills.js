@@ -162,7 +162,7 @@ export const FELLOW_SKILLS = {
   },
   n02: {
     type: 'sweep', coef: 1.27, cd: 9,
-    name: { ko: '탁자엎기', ja: '卓ひっくり返し' },
+    name: { ko: '탁자 뒤집기', ja: '卓ひっくり返し' },
     desc: { ko: '적 3기에게 127% 피해를 줘요.', ja: '敵3体に127%のダメージ。' },
   },
   n03: {
@@ -187,7 +187,7 @@ export const FELLOW_SKILLS = {
   },
   n07: {
     type: 'sweep', coef: 1.2, cd: 9,
-    name: { ko: '되감은 칼날', ja: '巻き戻る刃' },
+    name: { ko: '되감긴 칼날', ja: '巻き戻る刃' },
     desc: { ko: '적 3기에게 120% 피해를 줘요.', ja: '敵3体に120%のダメージ。' },
   },
   n08: {
@@ -227,7 +227,7 @@ export const FELLOW_SKILLS = {
   },
   n15: {
     type: 'buff', coef: 0.12, cd: 6, buff: 0.12,
-    name: { ko: '진군 북', ja: '進軍の太鼓' },
+    name: { ko: '진군의 북', ja: '進軍の太鼓' },
     desc: { ko: '아군 전체 공격력 +12%.', ja: '味方全体の攻撃力+12%。' },
   },
   n16: {
@@ -352,7 +352,7 @@ export const FELLOW_SKILLS = {
   },
   n40: {
     type: 'nuke', coef: 1.6, cd: 8,
-    name: { ko: '제과 검술', ja: '菓子剣術' },
+    name: { ko: '제과점 검술', ja: '菓子屋の剣術' },
     desc: { ko: '적 1기에게 160% 강타를 날려요.', ja: '敵1体に160%の強打。' },
   },
 
@@ -430,7 +430,7 @@ export const FELLOW_SKILLS = {
   },
   n55: {
     type: 'nuke', coef: 1.6, cd: 7,
-    name: { ko: '실칼 베기', ja: '糸刀斬り' },
+    name: { ko: '실칼날 베기', ja: '糸刃斬り' },
     desc: { ko: '적 1기에게 160% 강타를 날려요.', ja: '敵1体に160%の強打。' },
   },
   n56: {
