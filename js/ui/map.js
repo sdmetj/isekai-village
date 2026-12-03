@@ -1,16 +1,16 @@
 // [영지] — 애니메 일러스트 맵 · 발판·foot 좌표계 · SD 동료 산책 · 낮/밤 · 말풍선
-import { BUILDINGS, BUILDING_BY_ID } from '../data/buildings.js?v=4.2.0';
-import { FELLOW_BY_ID } from '../data/fellows.js?v=4.2.0';
-import * as B from '../core/balance.js?v=4.2.0';
-import * as A from '../core/actions.js?v=4.2.0';
-import { G } from '../core/state.js?v=4.2.0';
-import { t, L, fmt, fmtInt, fmtTime, icon, act, ACT, esc, UIState, openModal, closeModal, toast, bar, refreshUI, openSheet, closeSheet } from './common.js?v=4.2.0';
-import { fillNames } from '../data/i18n.js?v=4.2.0';
-import { asset, buildingImg, chibiImg, rankEmblem } from './sprites.js?v=4.2.0';
-import { sfx } from '../audio.js?v=4.2.0';
+import { BUILDINGS, BUILDING_BY_ID } from '../data/buildings.js?v=4.2.1';
+import { FELLOW_BY_ID } from '../data/fellows.js?v=4.2.1';
+import * as B from '../core/balance.js?v=4.2.1';
+import * as A from '../core/actions.js?v=4.2.1';
+import { G } from '../core/state.js?v=4.2.1';
+import { t, L, fmt, fmtInt, fmtTime, icon, act, ACT, esc, UIState, openModal, closeModal, toast, bar, refreshUI, openSheet, closeSheet } from './common.js?v=4.2.1';
+import { fillNames } from '../data/i18n.js?v=4.2.1';
+import { asset, buildingImg, chibiImg, rankEmblem } from './sprites.js?v=4.2.1';
+import { sfx } from '../audio.js?v=4.2.1';
 import {
   MAP_ART, BUILDING_ART_W, padOf, stageOf, zOfFoot, zOfPctY,
-} from '../data/map_plots.js?v=4.2.0';
+} from '../data/map_plots.js?v=4.2.1';
 
 const s = () => G.s;
 

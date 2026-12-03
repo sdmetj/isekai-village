@@ -1,17 +1,17 @@
 // [모험] — 출정 편성(5인) · 스테이지 40 · 던전 · 주간 보스
-import { CHAPTERS, STAGES, STAGE_BY_N, MOB_NAMES } from '../data/stages.js?v=4.2.0';
-import { DUNGEONS, BOSS_TIERS } from '../data/dungeons.js?v=4.2.0';
-import { FELLOW_BY_ID, GRADE_META } from '../data/fellows.js?v=4.2.0';
-import * as B from '../core/balance.js?v=4.2.0';
-import * as A from '../core/actions.js?v=4.2.0';
-import { G } from '../core/state.js?v=4.2.0';
+import { CHAPTERS, STAGES, STAGE_BY_N, MOB_NAMES } from '../data/stages.js?v=4.2.1';
+import { DUNGEONS, BOSS_TIERS } from '../data/dungeons.js?v=4.2.1';
+import { FELLOW_BY_ID, GRADE_META } from '../data/fellows.js?v=4.2.1';
+import * as B from '../core/balance.js?v=4.2.1';
+import * as A from '../core/actions.js?v=4.2.1';
+import { G } from '../core/state.js?v=4.2.1';
 import {
   t, L, fmt, fmtInt, fmtTime, icon, act, esc, UIState, toast, bar, refreshUI, portrait, gradeTag, elemChip,
-} from './common.js?v=4.2.0';
-import { monsterImg, chibiImg, asset } from './sprites.js?v=4.2.0';
-import { startBattle } from './battle.js?v=4.2.0';
-import { sfx } from '../audio.js?v=4.2.0';
-import { abyssCardHTML } from './empire.js?v=4.2.0';
+} from './common.js?v=4.2.1';
+import { monsterImg, chibiImg, asset } from './sprites.js?v=4.2.1';
+import { startBattle } from './battle.js?v=4.2.1';
+import { sfx } from '../audio.js?v=4.2.1';
+import { abyssCardHTML } from './empire.js?v=4.2.1';
 
 const s = () => G.s;
 

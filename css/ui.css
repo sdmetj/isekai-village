@@ -2337,7 +2337,12 @@ body::before {
   border: 0; box-shadow: none; pointer-events: none;
 }
 .topbar::after { display: none; }
-.hud-bar { display: flex; align-items: center; gap: 6px; pointer-events: auto; }
+/* HUD 띠 자체는 터치를 먹지 않는다 — 칩·버튼만 받는다.
+   (예전엔 띠 전체가 auto라 안전영역이 있는 아이폰에서 아래 콘텐츠의 첫 줄이 통째로 안 눌렸다) */
+.hud-bar { display: flex; align-items: center; gap: 6px; pointer-events: none; }
+.hud-bar > * { pointer-events: auto; }
+.hud-res { pointer-events: none; }
+.hud-res > * { pointer-events: auto; }
 .hud-lv {
   display: flex; align-items: center; gap: 6px; padding: 2px 10px 2px 3px;
   border-radius: 999px; background: rgba(10,16,30,.5);
@@ -2354,6 +2359,7 @@ body::before {
 .hl-tx b { font-size: 12px; font-weight: 800; color: #fff3d6; letter-spacing: .2px; }
 .hl-tx small { font-size: 8.5px; color: #cfc0a4; letter-spacing: .3px; }
 .hud-res { display: flex; align-items: center; gap: 5px; margin-left: auto; }
+/* (pointer-events: none / 자식 auto 항목은 .topbar 바로 아래 규칙에서 지정) */
 .hud-res .res {
   height: 29px; padding: 0 10px; font-size: 12.5px;
   background: rgba(10,16,30,.5);
@@ -2375,7 +2381,10 @@ body::before {
 
 /* 화면 — 디오라마가 화면 전체를 쓴다 */
 .screen { padding: 0; }
-.view { padding: 62px 10px calc(96px + var(--safe-b)); }
+/* 상단 여백은 안전영역만큼 더 준다 — 노치 아이폰(홈화면 앱)에서 HUD가 첫 줄을 덮지 않게 */
+.view { padding: calc(62px + var(--safe-t)) 10px calc(96px + var(--safe-b)); }
+/* 모험 탭 세그먼트는 손끝으로 누르기 쉽게 조금 더 높인다 */
+.view-adv .segbar .seg { min-height: 36px; }
 .view-map { padding: 0; }
 
 /* 하단 4탭 — 떠 있는 둥근 독 */

@@ -2,9 +2,9 @@
 // 한 번에 한 노드만 착수한다. 계열 안에서 앞 노드를 끝내야 다음이 열린다.
 import {
   RESEARCH, RESEARCH_BY_ID, RESEARCH_LINES, RESEARCH_COST, RESEARCH_HOURS, lineNodes, researchAgg,
-} from '../data/research.js?v=4.2.0';
-import { policyAgg } from '../data/policy.js?v=4.2.0';
-import { G, touch } from './state.js?v=4.2.0';
+} from '../data/research.js?v=4.2.1';
+import { policyAgg } from '../data/policy.js?v=4.2.1';
+import { G, touch } from './state.js?v=4.2.1';
 
 const S = () => G.s;
 

@@ -1,15 +1,15 @@
 // 시장 코어 (V4 Phase 4D) — 특산품 생산 · 시세 · 상단 자동 운행
 // 상단은 '루트 지정 후 자동 반복'이다. 구간이 끝나면 그 자리에서 팔고 다음 구간을 시작한다.
 // 앱을 꺼 두어도 시간이 지나면 도착·정산이 밀린 만큼 순서대로 처리된다(오프라인 정산).
-import { KINGDOMS, KINGDOM_BY_ID } from '../data/kingdom.js?v=4.2.0';
+import { KINGDOMS, KINGDOM_BY_ID } from '../data/kingdom.js?v=4.2.1';
 import {
   GOODS, GOOD_BY_K, ROUTES, ROUTE_BY_ID, STORAGE_CAP, COIN_EVERY_LEGS,
   priceAt, goodsRate, loadCap, unitGold, spreadPerBox, BUY_MARKUP, SELL_FEE,
-} from '../data/market.js?v=4.2.0';
-import { policyAgg } from '../data/policy.js?v=4.2.0';
-import { researchAgg } from '../data/research.js?v=4.2.0';
-import * as B from './balance.js?v=4.2.0';
-import { G, touch } from './state.js?v=4.2.0';
+} from '../data/market.js?v=4.2.1';
+import { policyAgg } from '../data/policy.js?v=4.2.1';
+import { researchAgg } from '../data/research.js?v=4.2.1';
+import * as B from './balance.js?v=4.2.1';
+import { G, touch } from './state.js?v=4.2.1';
 
 const S = () => G.s;
 const MAX_LEGS = 400;   // 오프라인 정산 상한(12시간이면 최대 18구간)
