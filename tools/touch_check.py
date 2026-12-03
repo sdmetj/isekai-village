@@ -63,9 +63,11 @@ GO = r"""(t) => { const b = document.createElement('button'); b.dataset.act = 't
 # 규칙
 #  · 하단 독(.tabbar)은 스크롤로 드러나는 고정 UI라 무시한다(스크롤 끝에서 따로 확인).
 #  · 상단 HUD(.topbar)에 가린 경우는 scrollTop=0일 때만 문제로 본다 — 그때 첫 화면이 다 눌려야 한다.
-AUDIT = r"""(scope) => {
+AUDIT = r"""([scope, clipSel]) => {
   const root = scope ? document.querySelector(scope) : document;
   if (!root) return [{ txt: '(scope 없음: ' + scope + ')', act: null, r: [0, 0, 0, 0], blockedBy: '' }];
+  const clipEl = clipSel ? document.querySelector(clipSel) : null;
+  const clip = clipEl ? clipEl.getBoundingClientRect() : null;
   const scr = document.querySelector('#screen');
   const atTop = !scr || scr.scrollTop < 4;
   const bad = [];
@@ -81,10 +83,10 @@ AUDIT = r"""(scope) => {
     if (r.bottom <= 0 || r.top >= innerHeight) continue;
     if (el.hasAttribute('disabled') || el.classList.contains('is-disabled')) continue;
     const box = {
-      l: Math.max(0, r.left), t: Math.max(0, r.top),
-      r: Math.min(innerWidth, r.right), b: Math.min(innerHeight, r.bottom),
+      l: Math.max(0, clip ? clip.left : 0, r.left), t: Math.max(0, clip ? clip.top : 0, r.top),
+      r: Math.min(innerWidth, clip ? clip.right : innerWidth, r.right), b: Math.min(innerHeight, clip ? clip.bottom : innerHeight, r.bottom),
     };
-    if (box.r - box.l < 6 || box.b - box.t < 6) continue;
+    if (box.r - box.l < 14 || box.b - box.t < 14) continue;   // 잘린 조각은 누를 수 있는 영역이 아니다
     const pts = [];
     for (const fx of [0.5, 0.25, 0.75]) for (const fy of [0.5, 0.25, 0.75]) {
       pts.push([box.l + (box.r - box.l) * fx, box.t + (box.b - box.t) * fy]);
@@ -147,8 +149,8 @@ def run(pg, base, safe_list, shot_dir):
         pg.wait_for_timeout(600)
     pg.evaluate(TRACK)
 
-    def audit(tag, scope=None):
-        bad = pg.evaluate(AUDIT, scope)
+    def audit(tag, scope=None, clip=None):
+        bad = pg.evaluate(AUDIT, [scope, clip])
         for row in bad:
             problems.append({'where': tag, **row})
         print(('  ✗ %-30s blocked %d' % (tag, len(bad))) if bad else ('  ✓ %-30s' % tag))
