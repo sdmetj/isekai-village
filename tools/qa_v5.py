@@ -188,6 +188,8 @@ def main():
         pg.evaluate("() => { const b = [...document.querySelectorAll('.end-foot button')][0]; if (b) b.click(); }")
         pg.wait_for_timeout(700)
         report['steps']['pill_after_close'] = pg.evaluate(READ)
+        pg.screenshot(path=png('adventure-record.png'))
+        report['shots'].append(png('adventure-record.png'))
         pg.evaluate(CLICK, '.end-pill')
         pg.wait_for_timeout(800)
         report['steps']['reopen'] = pg.evaluate("() => ({ card: !!document.querySelector('.end-card'), title: (document.querySelector('.end-title') || {}).textContent })")
