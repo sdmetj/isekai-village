@@ -1,10 +1,10 @@
 // 상점 코어 (V4 Phase 4D) — 수정 상점 + 골드 잡화점
 // 상한은 하루/주 단위로 리셋된다. 골드 가격은 '현재 순수익 × N초'로 후반에도 의미가 있다.
-import { STORE_ALL, STORE_BY_ID, capOf, FOOD_BUFF_MS } from '../data/store.js?v=4.2.1';
-import { GROW_PER_MIN, GRAD_POINTS } from '../data/domain.js?v=4.2.1';
-import { researchAgg } from '../data/research.js?v=4.2.1';
-import * as B from './balance.js?v=4.2.1';
-import { G, touch, dayKey, weekKey } from './state.js?v=4.2.1';
+import { STORE_ALL, STORE_BY_ID, capOf, FOOD_BUFF_MS } from '../data/store.js?v=5.0';
+import { GROW_PER_MIN, GRAD_POINTS } from '../data/domain.js?v=5.0';
+import { researchAgg } from '../data/research.js?v=5.0';
+import * as B from './balance.js?v=5.0';
+import { G, touch, dayKey, weekKey } from './state.js?v=5.0';
 
 const S = () => G.s;
 

@@ -1,13 +1,13 @@
 // 전투 — 3초 자동 + 즉시 스킵 · 5인 편성 아레나
 // 편성 동료가 타이밍마다 고유 스킬을 발동한다 (컷인 배너 + 플래시 + 실제 수치).
-import { FELLOW_BY_ID, GRADE_META } from '../data/fellows.js?v=4.2.1';
-import { STAGE_BY_N, MOB_NAMES } from '../data/stages.js?v=4.2.1';
-import * as A from '../core/actions.js?v=4.2.1';
-import * as B from '../core/balance.js?v=4.2.1';
-import { G } from '../core/state.js?v=4.2.1';
-import { t, L, fmt, fmtInt, icon, esc, haptic, contribBar, contribRows } from './common.js?v=4.2.1';
-import { monsterImg, chibiImg, asset } from './sprites.js?v=4.2.1';
-import { sfx } from '../audio.js?v=4.2.1';
+import { FELLOW_BY_ID, GRADE_META } from '../data/fellows.js?v=5.0';
+import { STAGE_BY_N, MOB_NAMES } from '../data/stages.js?v=5.0';
+import * as A from '../core/actions.js?v=5.0';
+import * as B from '../core/balance.js?v=5.0';
+import { G } from '../core/state.js?v=5.0';
+import { t, L, fmt, fmtInt, icon, esc, haptic, contribBar, contribRows } from './common.js?v=5.0';
+import { monsterImg, chibiImg, asset } from './sprites.js?v=5.0';
+import { sfx } from '../audio.js?v=5.0';
 
 let timers = [];
 let open = false;
@@ -41,7 +41,7 @@ export function startBattle(stage, onDone) {
   const enemyUnitHp = Math.max(1, res.req / enemies.length);
   const skillPool = skills.reduce((sum, c) => sum + (c.dmg || 0), 0);
 
-  session = { stage, onDone, finished: false, out: null, win, root, skillTotal: 0, fired: [], skillPool, breakdown: cb };
+  session = { stage, onDone, finished: false, out: null, win, root, skillTotal: 0, fired: [], skillPool, breakdown: cb, req: res.req };
 
   root.innerHTML = `
   <div class="battle-back">
@@ -330,7 +330,7 @@ export function startBattle(stage, onDone) {
     const powerBlock = cb ? `<div class="br-power">
       <div class="bp-top">
         <span>${icon('power')} ${esc(t('dmg.total'))} <b>${fmtInt(cb.total)}</b></span>
-        <small>${esc(t('adv.reqPower'))} ${fmtInt(stage.req)}</small>
+        <small>${esc(t('adv.reqPower'))} ${fmtInt(session && session.req != null ? session.req : stage.req)}</small>
         ${elName ? `<span class="bp-el" style="--ec:${(B.ELEMENT_META[enemyEl] || {}).color || '#8fa6c8'}">${esc(t('dmg.enemyEl', { el: elName }))}</span>` : ''}
       </div>
       ${contribBar(cb.rows, cb.total)}

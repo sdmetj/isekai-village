@@ -1,7 +1,7 @@
 // 파견 (4C-2) — 접수소가 보내는 3팀. 여유 동료 3명이 태그(속성 1 + 역할 1)를 맞춰 나가고,
 // 시간이 지나 돌아오면 골드·수정·물약·제국 금화·조각과 호감도를 들고 온다.
 // 태그를 요구보다 넉넉히 채우면 15% 확률로 대성공(보상 2배) — R/SR도 태그로 자리를 얻는다.
-import { ELEMENT_META } from './buildings.js?v=4.2.1';
+import { ELEMENT_META } from './buildings.js?v=5.0';
 
 export const DISPATCH_SLOTS = 3;
 export const TEAM_SIZE = 3;

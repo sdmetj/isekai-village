@@ -2,18 +2,19 @@
 // 수익·전투력·병력의 모든 배율을 여기 한 곳에서 더하고, 항목별 기여도(breakdown)를 함께 낸다.
 // UI(수익 분해·기여도 분해)와 전투 판정이 같은 데이터를 쓰므로 화면과 판정이 어긋나지 않는다.
 // 새 시스템(정책·연구·인연·시장)은 이 파일의 리듀서에 항목을 한 줄 더하면 끝난다.
-import { BUILDINGS, BUILDING_BY_ID, ELEMENT_META } from '../data/buildings.js?v=4.2.1';
-import { FELLOW_BY_ID } from '../data/fellows.js?v=4.2.1';
-import { NODES, GRAD_BONUS, gradIncomeBonus } from '../data/domain.js?v=4.2.1';
+import { BUILDINGS, BUILDING_BY_ID, ELEMENT_META } from '../data/buildings.js?v=5.0';
+import { FELLOW_BY_ID } from '../data/fellows.js?v=5.0';
+import { NODES, GRAD_BONUS, gradIncomeBonus } from '../data/domain.js?v=5.0';
 import {
   knightIncomeBonus, knightPowerBonus, knightArmyBonus,
   castleIncomeBonus, castlePowerBonus, castleArmyBonus, armyPower,
-} from '../data/domain.js?v=4.2.1';
-import { kingdomBonus } from '../data/kingdom.js?v=4.2.1';
-import { BONDS, BOND_INCOME, BOND_POWER, bondStage } from '../data/bonds.js?v=4.2.1';
-import { policyAgg, sentimentMods } from '../data/policy.js?v=4.2.1';
-import { researchAgg } from '../data/research.js?v=4.2.1';
-import { relicAgg } from '../data/relics.js?v=4.2.1';
+} from '../data/domain.js?v=5.0';
+import { kingdomBonus } from '../data/kingdom.js?v=5.0';
+import { BONDS, BOND_INCOME, BOND_POWER, bondStage } from '../data/bonds.js?v=5.0';
+import { policyAgg, sentimentMods } from '../data/policy.js?v=5.0';
+import { researchAgg } from '../data/research.js?v=5.0';
+import { relicAgg } from '../data/relics.js?v=5.0';
+import { cycleMods } from './cycle.js?v=5.0';
 
 /* ---------- 기본 수치 ---------- */
 export const GRADE_POWER = { R: 150, SR: 450, SSR: 1150, UR: 3200 };
@@ -364,6 +365,7 @@ export function incomeMods(state) {
   const bond = bondMods(state);
   const tax = domainTax(state);
   const imp = imperialMods(state);
+  const cyc = cycleMods(state);
   const polPct = imp.policy.income + imp.policy.prod;
   const rows = [
     { k: 'facility', amt: core, value: core },
@@ -376,6 +378,8 @@ export function incomeMods(state) {
     { k: 'nodes', pct: m.nodes, amt: sub * m.nodes, value: sub * m.nodes },
     { k: 'kingdom', pct: m.kingdom, amt: sub * m.kingdom, value: sub * m.kingdom },
     { k: 'bond', pct: bond.income, amt: sub * bond.income, value: sub * bond.income },
+    // v5.0 회차 계승 — 회차당 골드·수정 획득 +30%
+    { k: 'cycle', pct: cyc.gold, amt: sub * cyc.gold, value: sub * cyc.gold },
     { k: 'prestige', pct: m.prestige, amt: sub * m.prestige, value: sub * m.prestige },
     { k: 'policy', pct: polPct, amt: sub * polPct, value: sub * polPct },
     { k: 'research', pct: imp.research.income, amt: sub * imp.research.income, value: sub * imp.research.income },
@@ -389,7 +393,7 @@ export function incomeMods(state) {
   const net = gross - upkeep.cost;
   return {
     rows, gross, net, total: net, tax, sub, facilities: core, placement: place, assist, grad, achieve,
-    muls: m, bond, imperial: imp, upkeep, upkeepRow: { k: 'upkeep', amt: -upkeep.cost, value: -upkeep.cost },
+    muls: m, bond, imperial: imp, cycle: cyc, upkeep, upkeepRow: { k: 'upkeep', amt: -upkeep.cost, value: -upkeep.cost },
   };
 }
 
@@ -418,22 +422,25 @@ export function powerMods(state) {
   const kg = kingdomBonus(state).powerMul;
   const bd = bondMods(state).power;
   const imp = imperialMods(state);
-  const impMul = 1 + imp.power;
+  const cyc = cycleMods(state);
+  const impMul = (1 + imp.power) * (1 + cyc.power);
   const r1 = Math.round(core);
   const r2 = Math.round(core * kn);
   const r3 = Math.round(core * (1 + kn) * ca);
   const r4 = Math.round(core * (1 + kn) * (1 + ca) * kg);
   const r5 = Math.round(core * (1 + kn) * (1 + ca) * (1 + kg) * bd);
+  const mid = Math.round(core * (1 + kn) * (1 + ca) * (1 + kg) * (1 + bd) * (1 + imp.power));
   const base = Math.round(core * (1 + kn) * (1 + ca) * (1 + kg) * (1 + bd) * impMul);
   return {
-    core, base, knight: kn, castle: ca, kingdom: kg, bond: bd, imperial: imp.power,
+    core, base, knight: kn, castle: ca, kingdom: kg, bond: bd, imperial: imp.power, cycle: cyc.power,
     rows: [
       { k: 'base', amt: r1, value: core },
       { k: 'knight', pct: kn, amt: r2, value: core * kn },
       { k: 'castle', pct: ca, amt: r3, value: core * (1 + kn) * ca },
       { k: 'kingdom', pct: kg, amt: r4, value: core * (1 + kn) * (1 + ca) * kg },
       { k: 'bond', pct: bd, amt: r5, value: core * (1 + kn) * (1 + ca) * (1 + kg) * bd },
-      { k: 'imperial', pct: imp.power, amt: base - r1 - r2 - r3 - r4 - r5, value: core * (1 + kn) * (1 + ca) * (1 + kg) * (1 + bd) * imp.power },
+      { k: 'imperial', pct: imp.power, amt: mid - r1 - r2 - r3 - r4 - r5, value: core * (1 + kn) * (1 + ca) * (1 + kg) * (1 + bd) * imp.power },
+      { k: 'cycle', pct: cyc.power, amt: base - mid, value: mid * cyc.power },
     ],
   };
 }

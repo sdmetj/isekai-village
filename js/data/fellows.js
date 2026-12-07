@@ -1,7 +1,7 @@
 // 동료 메타 — 이름·등급·속성·역할·소속 시설·해금 경로
 // lines는 fellow_stories.js, skill은 fellow_skills.js에서 합쳐 FELLOWS를 만든다(기존 import 경로 유지).
-import { FELLOW_STORIES } from './fellow_stories.js?v=4.2.1';
-import { FELLOW_SKILLS } from './fellow_skills.js?v=4.2.1';
+import { FELLOW_STORIES } from './fellow_stories.js?v=5.0';
+import { FELLOW_SKILLS } from './fellow_skills.js?v=5.0';
 
 export const FELLOW_META = [
   {

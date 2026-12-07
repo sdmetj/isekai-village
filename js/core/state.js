@@ -1,5 +1,5 @@
 // 게임 상태 — 생성 · 시간 키 · 마이그레이션 (v1·v2 저장도 이어서 쓸 수 있다)
-import { FELLOWS } from '../data/fellows.js?v=4.2.1';
+import { FELLOWS } from '../data/fellows.js?v=5.0';
 
 export const SAVE_KEY = 'isekai_territory_save_v2';
 export const LEGACY_KEY = 'isekai_village_save_v1';
@@ -144,6 +144,9 @@ export function newState() {
     // 제국 금화 — 각성 승급 재화 (황제 단계 상점·정치가 더 채운다)
     imperial: 0,
     pendingOffline: null,
+    // v5.0 완결판 — 회차(뉴게임+)와 그 기록. 1회차가 기본값이고 기존 세이브는 그대로 1회차로 읽힌다.
+    cycle: 1,
+    endgame: { clears: 0, lastCycle: 0, lastAt: 0, bestPower: 0, pending: false },
     stats: { summons: 0, upgrades: 0, lb: 0, aw: 0, stageClears: 0, dungeons: 0, bossAttacks: 0, offlineClaims: 0, conquests: 0, wars: 0, kings: 0 },
     flags: { seenIntro: false, ending: false, freeDay: '', scenes: {}, named: false },
     sound: { muted: false, bgm: 0.42, sfx: 0.7 },
@@ -314,6 +317,21 @@ export function normalize(raw) {
   s.wish = { ur: typeof wRaw.ur === 'string' ? wRaw.ur : '', ssr: ssrWish };
   s.imperial = Math.max(0, Math.floor(Number(raw.imperial) || 0));
   if (!s.pendingOffline || typeof s.pendingOffline !== 'object') s.pendingOffline = null;
+
+  // v5.0 — 회차·엔딩 기록(추가형). 80스테이지를 이미 깬 옛 세이브는 1회 통일 기록을 가진 것으로 읽는다.
+  s.cycle = Math.max(1, Math.min(99, Math.floor(Number(raw.cycle) || 1)));
+  s.endgame = Object.assign({ clears: 0, lastCycle: 0, lastAt: 0, bestPower: 0, pending: false }, raw.endgame || {});
+  s.endgame.clears = Math.max(0, Math.floor(Number(s.endgame.clears) || 0));
+  s.endgame.bestPower = Math.max(0, Math.floor(Number(s.endgame.bestPower) || 0));
+  s.endgame.lastAt = Math.max(0, Number(s.endgame.lastAt) || 0);
+  s.endgame.lastCycle = Math.max(0, Math.min(s.cycle, Math.floor(Number(s.endgame.lastCycle) || 0)));
+  if (s.endgame.clears > 0 && !s.endgame.lastCycle) s.endgame.lastCycle = 1;
+  s.endgame.pending = !!s.endgame.pending;
+  if (!s.endgame.clears && s.progress.stage >= 80) {
+    s.endgame.clears = 1;
+    s.endgame.lastCycle = s.cycle;
+    s.endgame.lastAt = Number(raw.lastSeen) || Date.now();
+  }
   return s;
 }
 

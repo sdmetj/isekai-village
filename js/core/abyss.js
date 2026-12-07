@@ -3,11 +3,11 @@
 import {
   ABYSS_BASE, ABYSS_GROWTH, ABYSS_BOSS_EVERY, ABYSS_WEEK_RESET, ABYSS_FLOOR_MAX,
   abyssReq, abyssElement, abyssIsBoss, abyssName, abyssReward,
-} from '../data/abyss.js?v=4.2.1';
-import { researchAgg } from '../data/research.js?v=4.2.1';
-import * as B from './balance.js?v=4.2.1';
-import { G, touch, weekKey } from './state.js?v=4.2.1';
-import { addRelicMats } from './relics.js?v=4.2.1';
+} from '../data/abyss.js?v=5.0';
+import { researchAgg } from '../data/research.js?v=5.0';
+import * as B from './balance.js?v=5.0';
+import { G, touch, weekKey } from './state.js?v=5.0';
+import { addRelicMats } from './relics.js?v=5.0';
 
 const S = () => G.s;
 

@@ -1,27 +1,27 @@
 // [영지 정보] — 계급·성 / 기사단 / 학교(수강생·졸업생 관리) / 영토(병사·점령전) / 대륙(국왕)
-import { CASTLE, BUILDING_BY_ID, BUILDINGS, ELEMENT_META } from '../data/buildings.js?v=4.2.1';
+import { CASTLE, BUILDING_BY_ID, BUILDINGS, ELEMENT_META } from '../data/buildings.js?v=5.0';
 import {
   RANKS, FUTURE_RANKS, NODES, KNIGHT_MAX, knightCost, knightPowerBonus, knightArmyBonus,
   knightIncomeBonus, SCHOOL_MAX_STUDENTS, SCHOOL_TOTAL, enrollCost, soldierCap, GRAD_POINTS,
   gradIncomeBonus, GRAD_BONUS, CASTLE_MAX_LV, castleCost, castleIncomeBonus, KING_REQ,
-} from '../data/domain.js?v=4.2.1';
-import { KINGDOMS, kingdomBonus } from '../data/kingdom.js?v=4.2.1';
-import * as B from '../core/balance.js?v=4.2.1';
-import * as A from '../core/actions.js?v=4.2.1';
-import { G } from '../core/state.js?v=4.2.1';
+} from '../data/domain.js?v=5.0';
+import { KINGDOMS, kingdomBonus } from '../data/kingdom.js?v=5.0';
+import * as B from '../core/balance.js?v=5.0';
+import * as A from '../core/actions.js?v=5.0';
+import { G } from '../core/state.js?v=5.0';
 import {
   t, L, fmt, fmtInt, fmtTime, icon, act, esc, UIState, openModal, closeModal, openSheet, closeSheet,
   toast, bar, refreshUI, confirmBox, contribBar, contribRows, elemChip, ACT,
-} from './common.js?v=4.2.1';
-import { residentCount, showQuests, showAchievements } from './map.js?v=4.2.1';
-import { buildingImg, rankEmblem, chibiImg } from './sprites.js?v=4.2.1';
-import { startWar, isWarOpen } from './war.js?v=4.2.1';
-import { KINGDOM_BY_ID } from '../data/kingdom.js?v=4.2.1';
-import { FELLOWS, FELLOW_BY_ID } from '../data/fellows.js?v=4.2.1';
-import { TAG_LABEL, TEAM_SIZE } from '../data/dispatch.js?v=4.2.1';
-import { saveNow } from '../core/save.js?v=4.2.1';
-import { sfx } from '../audio.js?v=4.2.1';
-import { empireHTML } from './empire.js?v=4.2.1';
+} from './common.js?v=5.0';
+import { residentCount, showQuests, showAchievements } from './map.js?v=5.0';
+import { buildingImg, rankEmblem, chibiImg } from './sprites.js?v=5.0';
+import { startWar, isWarOpen } from './war.js?v=5.0';
+import { KINGDOM_BY_ID } from '../data/kingdom.js?v=5.0';
+import { FELLOWS, FELLOW_BY_ID } from '../data/fellows.js?v=5.0';
+import { TAG_LABEL, TEAM_SIZE } from '../data/dispatch.js?v=5.0';
+import { saveNow } from '../core/save.js?v=5.0';
+import { sfx } from '../audio.js?v=5.0';
+import { empireHTML } from './empire.js?v=5.0';
 
 const s = () => G.s;
 /** 마이너스 금액 — 0에 가까우면 그냥 0 */

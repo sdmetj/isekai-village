@@ -1,16 +1,16 @@
 // [동료] — 도감(필터·페이지) · 인연 · 상세 · 육성 · 배치 · 편성
-import { FELLOWS, FELLOW_BY_ID, GRADE_META } from '../data/fellows.js?v=4.2.1';
-import { BOND_LEVELS, BOND_REWARD, BOND_INCOME, BOND_POWER, BOND_BY_ID } from '../data/bonds.js?v=4.2.1';
-import { BUILDING_BY_ID, ELEMENT_META } from '../data/buildings.js?v=4.2.1';
-import * as B from '../core/balance.js?v=4.2.1';
-import * as A from '../core/actions.js?v=4.2.1';
-import { G } from '../core/state.js?v=4.2.1';
+import { FELLOWS, FELLOW_BY_ID, GRADE_META } from '../data/fellows.js?v=5.0';
+import { BOND_LEVELS, BOND_REWARD, BOND_INCOME, BOND_POWER, BOND_BY_ID } from '../data/bonds.js?v=5.0';
+import { BUILDING_BY_ID, ELEMENT_META } from '../data/buildings.js?v=5.0';
+import * as B from '../core/balance.js?v=5.0';
+import * as A from '../core/actions.js?v=5.0';
+import { G } from '../core/state.js?v=5.0';
 import {
   t, L, fmt, fmtInt, icon, act, esc, UIState, openModal, closeModal, toast, bar, refreshUI, portrait, gradeTag, confirmBox, haptic,
-} from './common.js?v=4.2.1';
-import { chibiImg } from './sprites.js?v=4.2.1';
-import { fillNames } from '../data/i18n.js?v=4.2.1';
-import { sfx } from '../audio.js?v=4.2.1';
+} from './common.js?v=5.0';
+import { chibiImg } from './sprites.js?v=5.0';
+import { fillNames } from '../data/i18n.js?v=5.0';
+import { sfx } from '../audio.js?v=5.0';
 
 const s = () => G.s;
 const PAGE_SIZE = 24;

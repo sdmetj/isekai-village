@@ -1,7 +1,7 @@
-/* 《아스테리아 ASTERIA》 v4.2 — 서비스 워커
+/* 《아스테리아 ASTERIA》 v5.0 — 서비스 워커
    온라인일 때는 네트워크 우선 → 배포 직후 최신 코드가 바로 반영됩니다.
    오프라인이면 설치 시점에 받아둔 캐시로 실행됩니다. */
-const CACHE = 'asteria-v4.2.1';
+const CACHE = 'asteria-v5.0';
 const ASSETS = [
   './',
   './index.html',
@@ -19,6 +19,7 @@ const ASSETS = [
   './js/core/store.js',
   './js/core/relics.js',
   './js/core/abyss.js',
+  './js/core/cycle.js',
   './js/core/imperial.js',
   './js/data/bonds.js',
   './js/data/dispatch.js',
@@ -46,6 +47,7 @@ const ASSETS = [
   './js/ui/common.js',
   './js/ui/domain.js',
   './js/ui/empire.js',
+  './js/ui/ending.js',
   './js/ui/fellows.js',
   './js/ui/map.js',
   './js/ui/sprites.js',

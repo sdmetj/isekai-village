@@ -1,17 +1,18 @@
 // [모험] — 출정 편성(5인) · 스테이지 40 · 던전 · 주간 보스
-import { CHAPTERS, STAGES, STAGE_BY_N, MOB_NAMES } from '../data/stages.js?v=4.2.1';
-import { DUNGEONS, BOSS_TIERS } from '../data/dungeons.js?v=4.2.1';
-import { FELLOW_BY_ID, GRADE_META } from '../data/fellows.js?v=4.2.1';
-import * as B from '../core/balance.js?v=4.2.1';
-import * as A from '../core/actions.js?v=4.2.1';
-import { G } from '../core/state.js?v=4.2.1';
+import { CHAPTERS, STAGES, STAGE_BY_N, MOB_NAMES } from '../data/stages.js?v=5.0';
+import { DUNGEONS, BOSS_TIERS } from '../data/dungeons.js?v=5.0';
+import { FELLOW_BY_ID, GRADE_META } from '../data/fellows.js?v=5.0';
+import * as B from '../core/balance.js?v=5.0';
+import * as A from '../core/actions.js?v=5.0';
+import { G } from '../core/state.js?v=5.0';
 import {
   t, L, fmt, fmtInt, fmtTime, icon, act, esc, UIState, toast, bar, refreshUI, portrait, gradeTag, elemChip,
-} from './common.js?v=4.2.1';
-import { monsterImg, chibiImg, asset } from './sprites.js?v=4.2.1';
-import { startBattle } from './battle.js?v=4.2.1';
-import { sfx } from '../audio.js?v=4.2.1';
-import { abyssCardHTML } from './empire.js?v=4.2.1';
+} from './common.js?v=5.0';
+import { monsterImg, chibiImg, asset } from './sprites.js?v=5.0';
+import { startBattle } from './battle.js?v=5.0';
+import { sfx } from '../audio.js?v=5.0';
+import { abyssCardHTML } from './empire.js?v=5.0';
+import { cycleMods } from '../core/cycle.js?v=5.0';
 
 const s = () => G.s;
 
@@ -103,8 +104,14 @@ function renderStages() {
   const chapter = CHAPTERS[ch - 1];
   const list = STAGES.filter((x) => x.ch === ch);
 
+  const cyc = cycleMods(st);
   return `
   ${partyBar()}
+  ${st.progress.stage >= 80 ? `<button class="end-pill" data-act="ending">
+    <span class="ep-ic">${icon('crown')}</span>
+    <span class="ep-tx"><b>${esc(t('end.pill'))}</b><small>${esc(t('end.pillSub', { n: cyc.cycle }))}</small></span>
+    <span class="ep-go">${icon('chevron')}</span>
+  </button>` : ''}
   <div class="ch-row">
     ${CHAPTERS.map((c) => {
       const locked = cur < c.start;
@@ -121,7 +128,8 @@ function renderStages() {
       const rw = x.reward;
       const mob = x.boss ? null : (MOB_NAMES[x.mainSprite] || null);
       const bp = B.battlePower(st, x.el);
-      const pass = bp.total >= x.req;
+      const req = view.req;   // 회차 계승 — 화면·판정이 같은 값(core/cycle.js)
+      const pass = bp.total >= req;
       return `<div class="stage-row ${cls}">
         <div class="sr-thumb ${x.boss ? 'boss' : ''}">
           ${monsterImg(x.mainSprite)}
@@ -129,7 +137,7 @@ function renderStages() {
         </div>
         <div class="sr-body">
           <div class="sr-name">${esc(L(x.boss ? x.bossName : x.name))} ${x.boss ? `<span class="boss-tag">${esc(t('adv.boss8'))}</span>` : ''} ${elemChip(x.el)}</div>
-          <div class="sr-meta">${icon('power')} ${fmtInt(x.req)}${mob ? `<span class="dot">·</span>${esc(L(mob))}` : ''}<span class="dot">·</span><b class="sr-mine ${pass ? 'ok' : 'no'}">${fmtInt(bp.total)}</b>${bp.combo.pct ? `<i class="sr-bonus">+${Math.round(bp.combo.pct * 100)}%</i>` : ''}</div>
+          <div class="sr-meta">${icon('power')} ${fmtInt(req)}${mob ? `<span class="dot">·</span>${esc(L(mob))}` : ''}<span class="dot">·</span><b class="sr-mine ${pass ? 'ok' : 'no'}">${fmtInt(bp.total)}</b>${bp.combo.pct ? `<i class="sr-bonus">+${Math.round(bp.combo.pct * 100)}%</i>` : ''}</div>
           <div class="sr-rw">
             ${rw.fellow ? `<span class="rw fel">${esc(L(FELLOW_BY_ID[rw.fellow].name))}</span>` : ''}
             ${rw.token ? `<span class="rw tok">${icon('token')}${rw.token}</span>` : ''}

@@ -1,42 +1,47 @@
 // 게임 액션 — 상태 변경은 전부 여기를 지나간다.
-import { BUILDINGS, BUILDING_BY_ID, CASTLE } from '../data/buildings.js?v=4.2.1';
-import { FELLOWS, FELLOW_BY_ID } from '../data/fellows.js?v=4.2.1';
+import { BUILDINGS, BUILDING_BY_ID, CASTLE } from '../data/buildings.js?v=5.0';
+import { FELLOWS, FELLOW_BY_ID } from '../data/fellows.js?v=5.0';
 import {
   BONDS, BOND_BY_ID, bondStage, BOND_INCOME, BOND_POWER, BOND_REWARD,
-} from '../data/bonds.js?v=4.2.1';
-import { STAGE_BY_N, SCENES } from '../data/stages.js?v=4.2.1';
-import { DAILY_QUESTS, DAILY_BONUS, ACHIEVEMENTS } from '../data/quests.js?v=4.2.1';
+} from '../data/bonds.js?v=5.0';
+import { STAGE_BY_N, SCENES } from '../data/stages.js?v=5.0';
+import { DAILY_QUESTS, DAILY_BONUS, ACHIEVEMENTS } from '../data/quests.js?v=5.0';
 import {
   DUNGEONS, trialReq, bossHp, BOSS_TIERS, BOSS_NAMES, BOSS_ATTEMPTS, GOLEM_HOURS,
-} from '../data/dungeons.js?v=4.2.1';
+} from '../data/dungeons.js?v=5.0';
 import {
   NODES, NODE_BY_ID, KNIGHT_MAX, knightCost, SCHOOL_MAX_STUDENTS, SCHOOL_TOTAL, GRAD_POINTS,
   GROW_PER_MIN, enrollCost, CHILD_NAMES, soldierCap, recruitCost, trainCost,
   ARMY_MAX_TRAIN, STEWARD_REQ, KING_REQ,
   CASTLE_MAX_LV, PALACE_MAX_LV, castleCost, castleIncomeBonus,
-} from '../data/domain.js?v=4.2.1';
+} from '../data/domain.js?v=5.0';
 import {
   KINGDOMS, KINGDOM_BY_ID, campaignPhase, campaignRemain, marchMs, siegeMs, kingdomBonus,
-} from '../data/kingdom.js?v=4.2.1';
+} from '../data/kingdom.js?v=5.0';
 import {
   DISPATCH_SLOTS, TEAM_SIZE, GREAT_RATE, GREAT_MUL, DISPATCH_AFFECTION,
   MISSION_BY_ID, missionFor, tagMatch, teamCap, tagsOf,
-} from '../data/dispatch.js?v=4.2.1';
-import { EPISODES, EPISODE_BY_ID } from '../data/episodes.js?v=4.2.1';
-import * as B from './balance.js?v=4.2.1';
-import * as M from './mods.js?v=4.2.1';
-import * as P from './politics.js?v=4.2.1';
-import * as IMP from './imperial.js?v=4.2.1';
-import { useGift, giftCredits } from './store.js?v=4.2.1';
-import { G, touch, dayKey } from './state.js?v=4.2.1';
-import { refreshTimers } from './save.js?v=4.2.1';
+} from '../data/dispatch.js?v=5.0';
+import { EPISODES, EPISODE_BY_ID } from '../data/episodes.js?v=5.0';
+import { RELIC_BY_ID } from '../data/relics.js?v=5.0';
+import * as B from './balance.js?v=5.0';
+import * as M from './mods.js?v=5.0';
+import * as P from './politics.js?v=5.0';
+import * as IMP from './imperial.js?v=5.0';
+import { useGift, giftCredits } from './store.js?v=5.0';
+import { G, touch, dayKey, newState } from './state.js?v=5.0';
+import { refreshTimers, saveNow, pushBackup } from './save.js?v=5.0';
+import { cycleMods, cycleOf, stageReqOf, supportFor, MAX_CYCLE } from './cycle.js?v=5.0';
 
 export const S = () => G.s;
 export const income = () => B.totalIncome(G.s);
 
-/** 후반 보상 공식 — 골드 = max(고정값, 현재 순수익 × N초). "왜 이 숫자인지"가 화면에 보인다. */
+/** 후반 보상 공식 — 골드 = max(고정값, 현재 순수익 × N초). "왜 이 숫자인지"가 화면에 보인다.
+    v5.0: 고정값에는 회차 보상 배율(회차당 +30%)을 곱한다. 수익 쪽은 incomeMods가 이미 배율을 포함하므로
+    두 번 곱하지 않는다. */
 export function rewardGold(sec, fixed) {
-  return Math.max(Math.round(fixed || 0), Math.round(income() * (sec || 0)));
+  const mul = cycleMods(G.s).rewardMul;
+  return Math.max(Math.round((fixed || 0) * mul), Math.round(income() * (sec || 0)));
 }
 export const power = () => B.teamPower(G.s);
 export const topFellows = (s, n) => B.topFellows(s || G.s, n || 5);
@@ -58,7 +63,12 @@ export function grant(reward) {
   const got = [];
   if (!reward) return got;
   if (reward.gold) { s.gold += reward.gold; got.push({ t: 'gold', n: reward.gold }); }
-  if (reward.crystal) { s.crystal += reward.crystal; got.push({ t: 'crystal', n: reward.crystal }); }
+  if (reward.crystal) {
+    // v5.0 회차 계승 — 수정(주 재화)은 회차당 +30%
+    const crystal = Math.round(reward.crystal * cycleMods(s).rewardMul);
+    s.crystal += crystal;
+    got.push({ t: 'crystal', n: crystal });
+  }
   if (reward.ticket) { s.ticket += reward.ticket; got.push({ t: 'ticket', n: reward.ticket }); }
   if (reward.token) { s.token += reward.token; got.push({ t: 'token', n: reward.token }); }
   if (reward.crest) { s.crest += reward.crest; got.push({ t: 'crest', n: reward.crest }); }
@@ -742,7 +752,9 @@ export function stageState(n) {
   if (!st) return null;
   const cleared = s.progress.stage >= n;
   const unlocked = n <= s.progress.stage + 1;
-  return { ...st, cleared, unlocked, current: n === s.progress.stage + 1 };
+  // 회차 계승(v5.0) — 표시·판정 모두 같은 스테이지 요구 전투력을 쓴다
+  const req = stageReqOf(s, st);
+  return { ...st, req, baseReq: st.req, cleared, unlocked, current: n === s.progress.stage + 1 };
 }
 
 export function fightStage(n) {
@@ -751,8 +763,9 @@ export function fightStage(n) {
   const s = S();
   if (n > s.progress.stage + 1) return { ok: false, reason: 'locked' };
   const cb = M.battlePower(s, st.el);
-  const win = cb.total >= st.req;
-  return { ok: true, win, my: cb.total, req: st.req, stage: st, breakdown: cb };
+  const req = stageReqOf(s, st);
+  const win = cb.total >= req;
+  return { ok: true, win, my: cb.total, req, baseReq: st.req, stage: st, breakdown: cb };
 }
 
 export function clearStage(n) {
@@ -771,18 +784,143 @@ export function clearStage(n) {
       fellow: r.fellow, soldiers: r.soldiers,
     }));
     ensureUnlocks();
-    if (r.ending) s.flags.ending = true;
+    if (r.ending || n === 80) markEndingClear();
   } else {
     const gold = rewardGold(60, st.replayGold);
     s.gold += gold;
     got.push({ t: 'gold', n: gold });
   }
   s.stats.stageClears += 1;
+  // 엔딩 통계용 최고 전투력 — 실제 편성 전투력에서만 갱신한다
+  const peak = Math.round(B.teamPower(s));
+  if (peak > (s.endgame.bestPower || 0)) s.endgame.bestPower = peak;
   questProgress('clear', 1);
   checkFellowUnlocks();
   touch();
   checkAchievements();
   return { first, got };
+}
+
+/* ---------- v5.0 완결 — 대륙 통일 엔딩 · 뉴게임+ ---------- */
+/** 80스테이지(황제) 첫 격파 — 통일 기록을 남기고 엔딩 모달을 예약한다 */
+function markEndingClear() {
+  const s = S();
+  if (!s.endgame) s.endgame = { clears: 0, lastCycle: 0, lastAt: 0, bestPower: 0, pending: false };
+  s.endgame.clears = Math.floor(Number(s.endgame.clears) || 0) + 1;
+  s.endgame.lastCycle = cycleOf(s);
+  s.endgame.lastAt = Date.now();
+  s.endgame.pending = true;
+  s.flags.ending = true;
+  // 80스테이지 장면('대륙의 심장')은 엔딩 모달이 대신한다 — 같은 글을 두 번 띄우지 않게 본 것으로 표시
+  s.flags.scenes = s.flags.scenes || {};
+  s.flags.scenes.ending = true;
+}
+
+/** 엔딩 모달을 띄울 차례인가 — main의 장면 큐가 가장 먼저 확인한다 */
+export function endingPending() {
+  const s = S();
+  return !!(s && s.endgame && s.endgame.pending);
+}
+
+/** 한 번 띄우면 예약을 지운다(두 번 뜨지 않게) */
+export function takeEndingPending() {
+  const s = S();
+  if (!s || !s.endgame || !s.endgame.pending) return false;
+  s.endgame.pending = false;
+  touch();
+  return true;
+}
+
+/** 뉴게임+ 가능 여부 — 대륙 통일(80스테이지)을 한 번이라도 마친 세이브 */
+export function canNewGamePlus() {
+  const s = S();
+  const cleared = !!(s && s.progress && Number(s.progress.stage) >= 80);
+  return { ok: cleared && cycleOf(s) < MAX_CYCLE, cleared, cycle: cycleOf(s), max: MAX_CYCLE };
+}
+
+/**
+ * 뉴게임+ 시작 — 계승: 회차 · 동료 도감(보유 기록) · 유물 도감 · 업적 · 호감도 외 육성 기록은 새 출발.
+ * 초기화: 스테이지·영지 건물·성/국왕/황제·재화·동료 육성(레벨·한계·각성·조각)·파견·인연·정치·시장·연구·상점·심연·일일 의뢰.
+ * 되돌릴 수 없는 작업이므로 직전 세이브를 백업 슬롯에 먼저 넣는다.
+ */
+export function startNewGamePlus() {
+  const s = S();
+  const gate = canNewGamePlus();
+  if (!gate.ok) return { ok: false, reason: gate.cleared ? 'max' : 'locked' };
+  pushBackup('ngplus');
+
+  const keep = {
+    cycle: gate.cycle + 1,
+    fellows: s.fellows || {},
+    relics: ((s.v4 && s.v4.relics && s.v4.relics.owned) || {}),
+    achieve: s.achieve || {},
+    stats: s.stats || {},
+    endgame: s.endgame || {},
+    wish: s.wish || { ur: '', ssr: [] },
+    lordName: s.lordName,
+    territory: s.territory,
+    lang: s.lang,
+    sound: s.sound,
+    createdAt: s.createdAt,
+  };
+
+  const fresh = newState();
+  Object.keys(s).forEach((k) => { delete s[k]; });
+  Object.assign(s, fresh);
+
+  s.cycle = keep.cycle;
+  s.lang = keep.lang === 'ja' ? 'ja' : 'ko';
+  s.lordName = keep.lordName || '';
+  s.territory = keep.territory || '';
+  s.sound = Object.assign({}, s.sound, keep.sound || {});
+  s.createdAt = Number(keep.createdAt) || Date.now();
+  s.wish = Object.assign({ ur: '', ssr: [] }, keep.wish);
+  s.flags.named = true;
+  s.flags.seenIntro = true;      // 시작 연출은 한 번만. 장·계급 이야기는 새 회차에서 다시 열린다.
+  s.flags.scenes = {};
+  s.flags.ending = false;
+
+  // 동료 도감 계승 — 보유 기록은 남기고 육성은 Lv1부터
+  s.fellows = {};
+  for (const id of Object.keys(keep.fellows)) {
+    if (!FELLOW_BY_ID[id]) continue;
+    s.fellows[id] = { lv: 1, lb: 0, aw: 0, shards: 0, pt: 0, aff: 0 };
+  }
+  const top = Object.keys(s.fellows)
+    .map((id) => ({ id, p: M.fellowPower(s.fellows[id], FELLOW_BY_ID[id]) }))
+    .sort((a, b) => b.p - a.p)
+    .slice(0, 5)
+    .map((x) => x.id);
+  s.party = top.length ? top : s.party;
+
+  // 유물 도감 계승 — 보유 기록만 남기고 레벨 1·장착 해제(재위 때 다시 끼운다)
+  s.v4.relics.owned = {};
+  for (const id of Object.keys(keep.relics)) {
+    if (RELIC_BY_ID[id]) s.v4.relics.owned[id] = 1;
+  }
+  s.v4.relics.slots = { crown: null, seal: null, chalice: null, ring: null };
+
+  s.achieve = Object.assign({}, keep.achieve);
+  s.stats = Object.assign({}, s.stats, keep.stats);
+  s.endgame = Object.assign({ clears: 0, lastCycle: 0, lastAt: 0, bestPower: 0, pending: false }, keep.endgame, { pending: false });
+
+  // 새 회차 초기 지원금
+  const sup = supportFor(s.cycle);
+  s.gold = sup.gold;
+  s.crystal = sup.crystal;
+  s.ticket = sup.ticket;
+  s.token = sup.token;
+  s.crest = sup.crest;
+  s.potion = sup.potion;
+  s.pendingOffline = null;
+  s.lastSeen = Date.now();
+
+  ensureUnlocks();
+  checkFellowUnlocks();
+  checkAchievements();
+  touch();
+  saveNow();
+  return { ok: true, cycle: s.cycle, support: sup };
 }
 
 export function sceneForProgress() {

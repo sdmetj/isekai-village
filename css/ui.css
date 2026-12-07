@@ -2546,3 +2546,133 @@ body::before {
 .knode.busy .kn-dot { animation: knPulse 1.8s ease-in-out infinite; }
 @keyframes knPulse { 0%,100% { box-shadow: 0 0 0 3px rgba(255,215,130,.15); } 50% { box-shadow: 0 0 0 7px rgba(255,215,130,.32); } }
 .kn-tag, .kn-timer { background: rgba(20,14,6,.82); border: 1px solid rgba(240,214,160,.4); color: #ffeec6; border-radius: 6px; }
+
+/* =====================================================================
+   v5.0 완결 — 대륙 통일 엔딩 · 뉴게임+ 계승 (파스텔 라이트)
+   ===================================================================== */
+
+/* 상단 HUD 회차 배지 — 2회차부터 */
+.hud-cycle {
+  height: 29px; padding: 0 9px 0 7px; display: inline-flex; align-items: center; gap: 4px;
+  border-radius: 999px; flex: none;
+  background: rgba(10,16,30,.5);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  border: 1px solid rgba(232,192,122,.5);
+  color: #ffe9b6;
+  box-shadow: 0 4px 14px rgba(0,0,0,.3), inset 0 1px 0 rgba(255,255,255,.12);
+}
+.hud-cycle .ic { width: 13px; height: 13px; }
+.hud-cycle b { font-size: 10.5px; font-weight: 800; letter-spacing: .2px; white-space: nowrap; }
+.hud-cycle:active { transform: translateY(1px); }
+@media (max-width: 429px) {
+  .hud-cycle { padding: 0 8px; }
+  .hud-cycle .ic { display: none; }
+}
+
+/* 모험 — 통일 기록 입구 */
+.end-pill {
+  display: flex; align-items: center; gap: 9px; width: 100%;
+  margin: 0 0 8px; padding: 9px 11px; border-radius: 14px; text-align: left;
+  background: linear-gradient(180deg, rgba(255,246,224,.14), rgba(255,246,224,.04));
+  border: 1px solid rgba(232,192,122,.38);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.1);
+  color: #ffeecb;
+}
+.end-pill:active { transform: translateY(1px); filter: brightness(1.08); }
+.end-pill .ep-ic {
+  width: 26px; height: 26px; flex: none; display: grid; place-items: center; border-radius: 9px;
+  background: radial-gradient(circle at 50% 35%, rgba(255,236,190,.3), rgba(255,236,190,.05));
+  border: 1px solid rgba(232,192,122,.32);
+}
+.end-pill .ep-ic .ic { width: 15px; height: 15px; }
+.end-pill .ep-tx { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.end-pill .ep-tx b { font-size: 12px; font-weight: 800; letter-spacing: .2px; }
+.end-pill .ep-tx small { font-size: 9.5px; color: #cfc0a4; }
+.end-pill .ep-go { margin-left: auto; color: #b39a6d; display: flex; }
+.end-pill .ep-go .ic { width: 13px; height: 13px; }
+
+/* 엔딩 모달 — 밝은 파스텔 카드 (짙은 갈색·금테 장식 없이) */
+.modal-end { max-width: 404px; background: transparent; border: 0; box-shadow: none; }
+.modal-end .modal-body { padding: 0; }
+.end-card {
+  padding: 20px 18px 16px; border-radius: 20px; text-align: center;
+  background:
+    radial-gradient(120% 80% at 50% 0%, rgba(255,241,214,.92), rgba(255,241,214,0) 58%),
+    linear-gradient(180deg, #fbf8f2 0%, #eef3fb 100%);
+  color: #2b3346;
+  border: 1px solid rgba(140,158,190,.42);
+  box-shadow: 0 26px 64px rgba(6,10,22,.55), inset 0 0 40px rgba(150,170,205,.10);
+}
+.end-kicker { font-size: 9px; letter-spacing: 4px; font-weight: 800; color: #9aa7bf; }
+.end-title { font-size: 22px; font-weight: 900; letter-spacing: 1.5px; color: #26304a; margin-top: 5px; }
+.end-cycle {
+  display: inline-flex; margin-top: 7px; padding: 3px 10px; border-radius: 999px;
+  font-size: 10.5px; font-weight: 800; letter-spacing: .3px; color: #55678c;
+  background: rgba(122,152,204,.14); border: 1px solid rgba(122,152,204,.3);
+}
+.end-rule {
+  width: 46px; height: 2px; margin: 12px auto 10px; border-radius: 2px;
+  background: linear-gradient(90deg, rgba(214,160,175,0), #d6a0af 45%, #9fb6d8 55%, rgba(159,182,216,0));
+}
+.end-cap { font-size: 9px; letter-spacing: 2.4px; font-weight: 800; color: #a4aec2; margin-bottom: 7px; }
+.end-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; text-align: left; }
+.end-tile {
+  display: flex; flex-direction: column; gap: 1px; padding: 8px 10px; border-radius: 12px;
+  background: rgba(255,255,255,.62); border: 1px solid rgba(146,164,196,.3);
+}
+.end-tile span { font-size: 9px; letter-spacing: .4px; color: #8894ab; }
+.end-tile b { font-size: 12.5px; font-weight: 800; color: #2c3548; }
+.end-tile small { font-size: 9px; color: #93a0b7; }
+.end-epilogue { margin: 13px 2px 15px; text-align: left; }
+.end-epilogue p { margin: 0 0 6px; font-size: 12px; line-height: 1.85; color: #4c5669; letter-spacing: .1px; }
+.end-epilogue p:last-child { margin-bottom: 0; }
+.end-foot { display: flex; flex-direction: column; gap: 7px; }
+.end-foot .btn { width: 100%; }
+.end-foot .btn-ghost { background: rgba(255,255,255,.66); border-color: rgba(146,164,196,.5); color: #46536b; }
+.end-fine { font-size: 9.5px; color: #97a3b8; margin: 7px 0 0; }
+
+/* 뉴게임+ 계승 확인 — 초기화 / 계승 대조 */
+.modal-ng .modal-body { padding-bottom: 8px; }
+.ng-lead { font-size: 12px; line-height: 1.6; color: #e3d9c6; margin: 0 0 9px; }
+.ng-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+.ng-block { border-radius: 13px; padding: 9px 9px 8px; border: 1px solid rgba(232,192,122,.2); }
+.ng-block.reset { background: linear-gradient(180deg, rgba(232,121,143,.12), rgba(232,121,143,.03)); border-color: rgba(232,121,143,.32); }
+.ng-block.keep { background: linear-gradient(180deg, rgba(122,184,208,.14), rgba(122,184,208,.03)); border-color: rgba(122,184,208,.34); }
+.ng-h { display: flex; align-items: center; gap: 4px; font-size: 10.5px; font-weight: 800; letter-spacing: .4px; margin-bottom: 5px; }
+.ng-block.reset .ng-h { color: #ffb9c6; }
+.ng-block.keep .ng-h { color: #a9e0ee; }
+.ng-h .ic { width: 12px; height: 12px; }
+.ng-row { display: flex; flex-direction: column; gap: 0; padding: 3px 0; border-top: 1px solid rgba(255,255,255,.05); }
+.ng-row:first-of-type { border-top: 0; }
+.ng-row span { font-size: 9px; color: #a9b0c6; letter-spacing: .2px; }
+.ng-row b { font-size: 11.5px; font-weight: 800; color: #f2e8d4; display: inline-flex; align-items: center; gap: 3px; }
+.ng-row b .ic { width: 12px; height: 12px; }
+.ng-row small { font-size: 8.5px; color: #8f97ad; }
+.ng-bonus {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-top: 9px;
+  padding: 8px 6px; border-radius: 12px;
+  background: rgba(255,246,224,.06); border: 1px solid rgba(232,192,122,.24);
+}
+.ng-bonus > div { display: flex; flex-direction: column; align-items: center; gap: 1px; text-align: center; }
+.ng-bonus span { font-size: 8.5px; color: #a9b0c6; letter-spacing: .2px; }
+.ng-bonus b { font-size: 13px; font-weight: 900; color: #ffe9b6; }
+.ng-bonus small { font-size: 8px; color: #8f97ad; }
+.ng-warn { margin: 9px 0 0; font-size: 10px; line-height: 1.55; color: #c9a4a4; }
+
+/* 회차 안내 (HUD 배지 →) */
+.cyc-now { display: flex; align-items: center; gap: 8px; padding: 9px 10px; border-radius: 13px;
+  background: rgba(255,246,224,.06); border: 1px solid rgba(232,192,122,.24); }
+.cyc-badge { flex: none; padding: 3px 9px; border-radius: 999px; font-size: 10.5px; font-weight: 800;
+  color: #3a2708; background: linear-gradient(180deg, #ffe3ab, #d8a951); }
+.cyc-now-tx { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.cyc-now-tx b { font-size: 12px; font-weight: 800; color: #f6ecd6; }
+.cyc-now-tx small { font-size: 9.5px; color: #a9b0c6; }
+.cyc-rows { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; }
+.cyc-row { display: flex; align-items: baseline; gap: 6px; padding: 6px 9px; border-radius: 10px;
+  background: rgba(255,255,255,.03); border: 1px solid rgba(232,192,122,.14); }
+.cyc-row span { font-size: 10.5px; color: #a9b0c6; }
+.cyc-row b { margin-left: auto; font-size: 12.5px; font-weight: 800; color: #ffe9b6; }
+.cyc-row small { font-size: 8.5px; color: #8f97ad; }
+.cyc-note { margin: 8px 0 0; font-size: 10px; line-height: 1.55; color: #9aa3ba; }
+/* 초기화 블록의 화살표는 아래로 (계승은 위로) */
+.ng-block.reset .ng-h .ic { transform: rotate(180deg); }
